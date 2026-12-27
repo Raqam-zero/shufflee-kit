@@ -1,0 +1,206 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "fontello";
+  src: url("/fonts/fontello.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "sidebar";
+  src: url("/fonts/sidebar.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --primary: rgb(55, 88, 249);
+  --primary-hover: #2847e0;
+  --secondary: #ffffff;
+  --editor-bg: #f4f5f7;
+  --sidebar-left-bg: #fbfbfb;
+  --sidebar-right-bg: #ffffff;
+  --surface-card: #ffffff;
+  --surface-subtle: #f4f5f7;
+  --border-color: #e4eaee;
+  --border-subtle: #f4f5f7;
+  --text-primary: #161e2e;
+  --text-body: #212529;
+  --text-muted: #536387;
+  --text-breadcrumb: #586e99;
+  --scrollbar-bg: #f4f5f7;
+  --scrollbar-thumb: #d6dae1;
+  --flex-accent: #22c55e;
+  --flex-accent-hover: #16a34a;
+  --flex-radius: 6px;
+}
+
+.dark-mode {
+  --editor-bg: #131313;
+  --sidebar-left-bg: #1d1d1d;
+  --sidebar-right-bg: #1d1d1d;
+  --surface-card: #262626;
+  --surface-subtle: #303030;
+  --border-color: #262626;
+  --border-subtle: #262626;
+  --text-primary: #ffffff;
+  --text-body: #dfdfdf;
+  --text-muted: #a3a3a3;
+  --text-breadcrumb: #a3a3a3;
+  --scrollbar-bg: #1d1d1d;
+  --scrollbar-thumb: #565656;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  background-color: var(--editor-bg);
+  color: var(--text-body);
+  font-family: var(--font-basier), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Exact Shuffle Fontello & Sidebar Icon Font Glyphs */
+[class^="icon-"]:before,
+[class*=" icon-"]:before {
+  font-family: "fontello";
+  font-style: normal;
+  font-weight: normal;
+  display: inline-block;
+  text-decoration: inherit;
+  width: 1em;
+  text-align: center;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1em;
+}
+
+[class^="icon-sidebar-"]:before,
+[class*=" icon-sidebar-"]:before {
+  font-family: "sidebar";
+  font-style: normal;
+  font-weight: normal;
+  display: inline-block;
+  text-decoration: inherit;
+  width: 1em;
+  text-align: center;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1em;
+}
+
+.icon-link-ext:before { content: "\f08e"; }
+.icon-history:before { content: "\e802"; }
+.icon-trash:before { content: "\f1f8"; }
+
+.icon-sidebar-arrow-expand:before { content: "\e804"; }
+.icon-sidebar-icon-trash:before { content: "\e805"; }
+.icon-sidebar-icon-root:before { content: "\e806"; }
+.icon-sidebar-icon-editable:before { content: "\e808"; }
+.icon-sidebar-icon-dom:before { content: "\e80a"; }
+.icon-sidebar-icon-box:before { content: "\e80b"; }
+.icon-sidebar-icon-image:before { content: "\e80c"; }
+.icon-sidebar-icon-text:before { content: "\e80d"; }
+.icon-sidebar-icon-info:before { content: "\e811"; }
+.icon-sidebar-ico-close:before { content: "\e812"; }
+.icon-sidebar-ico-desktop-new:before { content: "\e818"; }
+.icon-sidebar-ico-tablet-new:before { content: "\e819"; }
+.icon-sidebar-ico-phone-new:before { content: "\e81a"; }
+.icon-sidebar-drag-handler:before { content: "\e81b"; }
+.icon-sidebar-ico-lock:before { content: "\e826"; }
+.icon-sidebar-plus:before { content: "\e83d"; }
+
+/* Custom Slim Scrollbars matching Shuffle Editor */
+.shuffle-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-bg);
+}
+
+.shuffle-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.shuffle-scroll::-webkit-scrollbar-track {
+  background: var(--scrollbar-bg);
+}
+
+.shuffle-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+/* Animations matching reference */
+@keyframes fadeInAnimation {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes modalSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes dropdownIn {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInAnimation 150ms ease-out forwards;
+}
+
+.animate-modal-in {
+  animation: modalSlideIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-dropdown-in {
+  animation: dropdownIn 140ms ease-out forwards;
+}
+
+/* Flex UI Preview Canvas scope */
+.flex-canvas {
+  font-family: var(--font-poppins), sans-serif;
+}
+
+/* Canvas selected element highlight (matches 04_desktop_element_selected.png) */
+.canvas-selectable {
+  position: relative;
+  transition: outline-color 120ms ease, background-color 120ms ease;
+}
+
+.canvas-selectable:hover {
+  outline: 1px dashed rgba(34, 197, 94, 0.65);
+  outline-offset: 2px;
+}
+
+.canvas-selected {
+  outline: 1px dashed #22c55e !important;
+  outline-offset: 2px;
+  background-color: rgba(34, 197, 94, 0.06) !important;
+}
