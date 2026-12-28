@@ -1,32 +1,67 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Poppins } from "next/font/google";
+import {
+  DM_Sans,
+  Inter,
+  Oswald,
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+  Poppins,
+  Space_Grotesk,
+  Syne,
+} from "next/font/google";
 import "./globals.css";
 
 const basierCircle = localFont({
   src: [
-    {
-      path: "../../public/fonts/basiercircle-regular-webfont.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../../public/fonts/basiercircle-medium-webfont.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../../public/fonts/basiercircle-semibold-webfont.woff2",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "../../public/fonts/basiercircle-bold-webfont.woff2",
-      weight: "700",
-      style: "normal",
-    },
+    { path: "../../public/fonts/basiercircle-regular-webfont.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/basiercircle-medium-webfont.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/basiercircle-semibold-webfont.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/basiercircle-bold-webfont.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-basier",
+  display: "swap",
+});
+
+const oswald = Oswald({
+  subsets: ["latin"],
+  variable: "--font-oswald",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+const syne = Syne({
+  subsets: ["latin"],
+  variable: "--font-syne",
   display: "swap",
 });
 
@@ -38,9 +73,9 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Shuffle Editor",
+  title: "ShuffleKit — Modular Template Builder",
   description:
-    "Shuffle Visual Editor — Build Tailwind CSS & Next.js pages visually with Flex UI components.",
+    "Assemble and shuffle client websites by mixing token-driven section variants with unified typography, themes, and motion.",
 };
 
 export default function RootLayout({
@@ -48,8 +83,20 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const fontClasses = [
+    basierCircle.variable,
+    oswald.variable,
+    inter.variable,
+    spaceGrotesk.variable,
+    dmSans.variable,
+    playfair.variable,
+    plusJakarta.variable,
+    syne.variable,
+    poppins.variable,
+  ].join(" ");
+
   return (
-    <html lang="en" className={`${basierCircle.variable} ${poppins.variable}`}>
+    <html lang="en" className={fontClasses}>
       <body className="antialiased overflow-x-hidden">{children}</body>
     </html>
   );

@@ -1,0 +1,147 @@
+import type React from "react";
+
+export type EditorThemeMode = "light" | "dark";
+export type DevicePreset = "large" | "desktop" | "tablet" | "mobile";
+
+export type SectionCategory =
+  | "header"
+  | "hero"
+  | "features"
+  | "pricing"
+  | "testimonials"
+  | "cta"
+  | "footer";
+
+export type NichePack = "gym" | "restaurant" | "clinic";
+
+export type StyleTag = "dark" | "light" | "bold" | "minimal" | "luxury";
+
+export type AnimationPreset = "calm" | "bold" | "luxury";
+
+export type ThemePresetId =
+  | "obsidian-volt"
+  | "chalk-crimson"
+  | "sandstone-gold"
+  | "cobalt-ice";
+
+export type FontPairingId =
+  | "athletic-impact"
+  | "modern-studio"
+  | "editorial-luxury"
+  | "tech-sharp";
+
+export interface NavLinkItem {
+  label: string;
+  href: string;
+}
+
+export interface HeroStatItem {
+  value: string;
+  label: string;
+}
+
+export interface PricingPlanItem {
+  id: string;
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  features: string[];
+  ctaLabel: string;
+  featured?: boolean;
+}
+
+export interface SiteContent {
+  siteName: string;
+  tagline: string;
+  navLinks: NavLinkItem[];
+  headerCtaLabel: string;
+  heroBadge: string;
+  heroHeadline: string;
+  heroSubtext: string;
+  heroPrimaryCta: string;
+  heroSecondaryCta: string;
+  heroImage: string;
+  heroStats: HeroStatItem[];
+  pricingBadge: string;
+  pricingHeadline: string;
+  pricingSubtext: string;
+  pricingPlans: PricingPlanItem[];
+  footerDescription: string;
+  footerAddress: string;
+  footerEmail: string;
+  footerCopyright: string;
+  footerLinks: NavLinkItem[];
+}
+
+export interface SiteSettings {
+  themeId: ThemePresetId;
+  fontPairingId: FontPairingId;
+  radius: number;
+  containerWidth: number;
+  sectionPadding: number;
+  animationPreset: AnimationPreset;
+}
+
+export interface PageSectionInstance {
+  uid: string;
+  sectionId: string;
+  locked: boolean;
+  hidden: boolean;
+  paddingScale?: "compact" | "normal" | "spacious";
+}
+
+export interface SiteConfig {
+  version: 1;
+  sections: PageSectionInstance[];
+  settings: SiteSettings;
+  content: SiteContent;
+}
+
+export interface SavedTemplate {
+  id: string;
+  name: string;
+  savedAt: number;
+  config: SiteConfig;
+}
+
+export interface SectionComponentProps {
+  content: SiteContent;
+  compact: boolean;
+  isMobile: boolean;
+  paddingScale?: "compact" | "normal" | "spacious";
+}
+
+export interface SectionRegistryEntry {
+  id: string;
+  category: SectionCategory;
+  name: string;
+  niche: NichePack;
+  styleTags: readonly StyleTag[];
+  thumbnailLabel: string;
+  component: React.ComponentType<SectionComponentProps>;
+}
+
+export interface ThemePresetDefinition {
+  id: ThemePresetId;
+  name: string;
+  mode: "dark" | "light";
+  tokens: {
+    bg: string;
+    surface: string;
+    text: string;
+    muted: string;
+    accent: string;
+    accentContrast: string;
+    border: string;
+  };
+}
+
+export interface FontPairingDefinition {
+  id: FontPairingId;
+  name: string;
+  headingLabel: string;
+  bodyLabel: string;
+  headingVar: string;
+  bodyVar: string;
+}

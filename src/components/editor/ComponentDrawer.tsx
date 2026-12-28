@@ -1,54 +1,52 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Image from "next/image";
+import React, { useMemo } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import * as Switch from "@radix-ui/react-switch";
 import { useDraggable } from "@dnd-kit/core";
 import {
-  COLOR_VARIANTS,
-  DEFAULT_STYLE_THEME,
-  createSectionInstance,
-  getCatalogItemsForCategory,
-} from "@/data/catalog";
-import { CatalogTemplate, ColorVariant, ThemeMode } from "@/types/editor";
+  CATEGORY_LABELS,
+  getSectionsByCategory,
+} from "@/registry/sectionRegistry";
+import { buildTokenStyle } from "@/lib/tokens";
 import {
-  DesktopScreenIcon,
-  MobileScreenIcon,
-  TabletScreenIcon,
-} from "@/components/icons/ShuffleIcons";
-import { SectionRenderer } from "../canvas/SectionRenderer";
+  EditorThemeMode,
+  NichePack,
+  SectionCategory,
+  SectionRegistryEntry,
+  SiteContent,
+  SiteSettings,
+} from "@/types/shufflekit";
 
-interface DraggableCardProps {
-  item: CatalogTemplate;
+interface DraggableVariantCardProps {
+  entry: SectionRegistryEntry;
   isDark: boolean;
-  previewDevice: "desktop" | "tablet" | "mobile";
-  onInsert: (item: CatalogTemplate) => void;
+  settings: SiteSettings;
+  content: SiteContent;
+  onInsert: (entry: SectionRegistryEntry) => void;
 }
 
-function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: DraggableCardProps) {
+function DraggableVariantCard({
+  entry,
+  isDark,
+  settings,
+  content,
+  onInsert,
+}: DraggableVariantCardProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `catalog:${item.id}`,
-    data: { type: "catalog-item", template: item },
+    id: `registry:${entry.id}`,
+    data: { type: "registry-item", entry },
   });
 
-  const responsiveSection = useMemo(() => {
-    if (previewDevice === "desktop") return null;
-    return createSectionInstance(item.templateKey, {
-      variant: item.variant,
-      pattern: item.pattern,
-      componentId: item.id,
-      uid: `drawer_preview_${item.id}`,
-    });
-  }, [item, previewDevice]);
+  const SectionComp = entry.component;
+  const tokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
 
   return (
     <div
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      onClick={() => onInsert(item)}
-      className={`group relative cursor-grab active:cursor-grabbing rounded-[10px] border p-1.5 transition-all duration-150 ${
+      onClick={() => onInsert(entry)}
+      className={`group relative cursor-grab active:cursor-grabbing rounded-[10px] border p-2 transition-all duration-150 ${
         isDragging ? "opacity-45 ring-2 ring-[#3758F9]" : ""
       } ${
         isDark
@@ -56,79 +54,81 @@ function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: Draggab
           : "border-[#E4EAEE] bg-white hover:border-[#3758F9] hover:ring-2 hover:ring-[#3758F9] shadow-[0_2px_8px_rgba(15,23,42,0.05)]"
       }`}
     >
-      {previewDevice === "desktop" ? (
-        <div className="w-full overflow-hidden rounded-[6px] bg-white">
-          <Image
-            src={item.previewImage}
-            alt={item.title}
-            width={240}
-            height={135}
-            unoptimized
-            className="block h-auto w-full object-contain"
-          />
+      {/* Live Token-Skinned Miniature Preview Container */}
+      <div
+        className="w-full overflow-hidden rounded-[6px] border"
+        style={{
+          borderColor: isDark ? "#333333" : "#E2E8F0",
+          height: entry.category === "header" ? "64px" : "150px",
+        }}
+      >
+        <div
+          className="sk-canvas pointer-events-none select-none"
+          style={{
+            ...tokenStyle,
+            width: "1200px",
+            transform: "scale(0.365)",
+            transformOrigin: "top left",
+          }}
+        >
+          <SectionComp content={content} compact={false} isMobile={false} paddingScale="compact" />
         </div>
-      ) : (
-        <div className="flex justify-center rounded-[6px] bg-[#F8FAFC] p-2">
-          <div
-            className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white shadow-sm"
-            style={{
-              width: previewDevice === "mobile" ? "187px" : "355px",
-            }}
-          >
-            <div
-              style={{
-                width: previewDevice === "mobile" ? "390px" : "790px",
-                transform: previewDevice === "mobile" ? "scale(0.48)" : "scale(0.45)",
-                transformOrigin: "top left",
-              }}
+      </div>
+
+      {/* Metadata footer */}
+      <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
+        <div className="min-w-0">
+          <p className="truncate text-[12.5px] font-semibold">{entry.thumbnailLabel}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {entry.styleTags.map((tag) => (
+            <span
+              key={tag}
+              className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
+                isDark ? "bg-[#303030] text-[#A3A3A3]" : "bg-[#F1F5F9] text-[#64748B]"
+              }`}
             >
-              {responsiveSection && (
-                <SectionRenderer
-                  section={responsiveSection}
-                  device={previewDevice}
-                  selectedNodeId={null}
-                  styleTheme={DEFAULT_STYLE_THEME}
-                  readOnly
-                />
-              )}
-            </div>
-          </div>
+              {tag}
+            </span>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }
 
 interface ComponentDrawerProps {
-  theme: ThemeMode;
-  activeCategory: string | null;
-  categoryLabel: string;
+  theme: EditorThemeMode;
+  activeCategory: SectionCategory | null;
+  nicheFilter: NichePack | "all";
+  settings: SiteSettings;
+  content: SiteContent;
   onMouseEnterDrawer: () => void;
   onMouseLeaveDrawer: () => void;
   onClose: () => void;
-  onInsertTemplate: (template: CatalogTemplate, variant: ColorVariant, pattern: boolean) => void;
+  onInsertSection: (entry: SectionRegistryEntry) => void;
 }
 
 export function ComponentDrawer({
   theme,
   activeCategory,
-  categoryLabel,
+  nicheFilter,
+  settings,
+  content,
   onMouseEnterDrawer,
   onMouseLeaveDrawer,
   onClose,
-  onInsertTemplate,
+  onInsertSection,
 }: ComponentDrawerProps) {
   const isDark = theme === "dark";
-  const [selectedVariant, setSelectedVariant] = useState<ColorVariant>("white");
-  const [patternEnabled, setPatternEnabled] = useState(true);
-  const [previewDevice, setPreviewDevice] = useState<"desktop" | "tablet" | "mobile">("desktop");
 
-  const displayItems = useMemo(() => {
+  const entries = useMemo(() => {
     if (!activeCategory) return [];
-    return getCatalogItemsForCategory(activeCategory, selectedVariant, patternEnabled);
-  }, [activeCategory, selectedVariant, patternEnabled]);
+    return getSectionsByCategory(activeCategory, nicheFilter);
+  }, [activeCategory, nicheFilter]);
 
   const isOpen = Boolean(activeCategory);
+  const categoryLabel = activeCategory ? CATEGORY_LABELS[activeCategory] : "";
 
   return (
     <Dialog.Root open={isOpen} modal={false} onOpenChange={(open) => !open && onClose()}>
@@ -136,7 +136,7 @@ export function ComponentDrawer({
         {isOpen && (
           <div
             onClick={onClose}
-            className="fixed inset-y-0 left-[260px] right-0 z-30 bg-[#0F172A]/25 animate-fade-in"
+            className="fixed inset-y-0 left-[260px] right-0 z-30 bg-[#0F172A]/20 animate-fade-in"
           />
         )}
 
@@ -149,140 +149,38 @@ export function ComponentDrawer({
           style={{
             animation: "drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
           }}
-          className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(526px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer transition-colors duration-150 focus:outline-none ${
+          className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(490px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer transition-colors duration-150 focus:outline-none ${
             isDark
               ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
               : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"
           }`}
         >
-          <Dialog.Title className="sr-only">{categoryLabel || "Components"}</Dialog.Title>
+          <Dialog.Title className="sr-only">{categoryLabel || "Section Variants"}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Drag or click a component to insert it onto the active page.
+            Drag or click a section variant from the registry to add it to the canvas.
           </Dialog.Description>
 
-          {/* Top Title + Desktop / Tablet / Mobile Preview Buttons */}
-          <div className="flex shrink-0 items-center justify-between px-6 pb-4 pt-6">
-            <h2 className={`text-[21px] font-bold tracking-tight ${isDark ? "text-white" : "text-[#161E2E]"}`}>
-              {categoryLabel}
-            </h2>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setPreviewDevice("desktop")}
-                aria-label="Desktop preview"
-                className={`transition-colors ${
-                  previewDevice === "desktop"
-                    ? "text-[#3758F9]"
-                    : isDark
-                      ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
-                      : "text-[#94A3B8] hover:text-[#536387]"
-                }`}
-              >
-                <DesktopScreenIcon />
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewDevice("tablet")}
-                aria-label="Tablet preview"
-                className={`transition-colors ${
-                  previewDevice === "tablet"
-                    ? "text-[#3758F9]"
-                    : isDark
-                      ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
-                      : "text-[#94A3B8] hover:text-[#536387]"
-                }`}
-              >
-                <TabletScreenIcon />
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewDevice("mobile")}
-                aria-label="Mobile preview"
-                className={`transition-colors ${
-                  previewDevice === "mobile"
-                    ? "text-[#3758F9]"
-                    : isDark
-                      ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
-                      : "text-[#94A3B8] hover:text-[#536387]"
-                }`}
-              >
-                <MobileScreenIcon />
-              </button>
+          <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-6">
+            <div>
+              <h2 className={`text-[20px] font-bold tracking-tight ${isDark ? "text-white" : "text-[#161E2E]"}`}>
+                {categoryLabel}
+              </h2>
+              <p className={`text-[12px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+                {entries.length} variants &middot; Drag onto canvas or click to add
+              </p>
             </div>
           </div>
 
-          {/* White Rounded Filter Card: Color variants + Pattern switch */}
-          <div className="px-6 pb-4">
-            <div
-              className={`overflow-hidden rounded-[12px] border ${
-                isDark
-                  ? "border-[#2E2E2E] bg-[#222222]"
-                  : "border-[#E4EAEE] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-              }`}
-            >
-              <div
-                className={`flex items-center gap-4 border-b px-4 py-3 ${
-                  isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
-                }`}
-              >
-                <span className={`text-[13px] font-medium ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
-                  Color variants
-                </span>
-                <div className="flex items-center gap-2.5">
-                  {COLOR_VARIANTS.map((v) => {
-                    const active = selectedVariant === v.id;
-                    return (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => setSelectedVariant(v.id)}
-                        title={v.label}
-                        className={`flex h-[24px] w-[24px] items-center justify-center overflow-hidden rounded-full transition-all ${
-                          active
-                            ? "ring-2 ring-[#3758F9] ring-offset-2 ring-offset-white dark:ring-offset-[#222222]"
-                            : "border border-[#CBD5E1] hover:scale-105"
-                        }`}
-                        style={v.color ? { backgroundColor: v.color } : undefined}
-                      >
-                        {v.img && (
-                          <Image src={v.img} alt={v.label} width={24} height={24} unoptimized />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4 px-4 py-3">
-                <label
-                  htmlFor="pattern-switch"
-                  className={`text-[13px] font-medium ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}
-                >
-                  Pattern
-                </label>
-                <Switch.Root
-                  id="pattern-switch"
-                  checked={patternEnabled}
-                  onCheckedChange={setPatternEnabled}
-                  className="relative h-[20px] w-[36px] cursor-pointer rounded-full bg-[#CBD5E1] transition-colors data-[state=checked]:bg-[#3758F9]"
-                >
-                  <Switch.Thumb className="block h-[16px] w-[16px] translate-x-[2px] rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[18px]" />
-                </Switch.Root>
-              </div>
-            </div>
-          </div>
-
-          {/* Normal Container Component Cards (no object-cover clipping) */}
           <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
-            <div className={previewDevice === "tablet" ? "space-y-3" : "grid grid-cols-2 gap-3"}>
-              {displayItems.map((item) => (
-                <DraggableCatalogCard
-                  key={item.id}
-                  item={item}
+            <div className="space-y-3.5">
+              {entries.map((entry) => (
+                <DraggableVariantCard
+                  key={entry.id}
+                  entry={entry}
                   isDark={isDark}
-                  previewDevice={previewDevice}
-                  onInsert={(tpl) => onInsertTemplate(tpl, selectedVariant, patternEnabled)}
+                  settings={settings}
+                  content={content}
+                  onInsert={onInsertSection}
                 />
               ))}
             </div>
