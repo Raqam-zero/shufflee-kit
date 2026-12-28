@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { buildTokenStyle } from "@/lib/tokens";
 import { getSectionById } from "@/registry/sectionRegistry";
 import { DevicePreset } from "@/types/shufflekit";
-import { EDITOR_STORE_KEY, useEditorStore } from "@/store/useEditorStore";
+import { EDITOR_STORE_KEY, hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
 import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import {
@@ -35,12 +35,14 @@ export default function PreviewPage() {
   const [viewportHeight, setViewportHeight] = useState(846);
   const [replayKey, setReplayKey] = useState(0);
 
-  useEffect(() => {
-    void useEditorStore.persist.rehydrate();
+  useLayoutEffect(() => {
+    hydrateEditorStoreSync();
+  }, []);
 
+  useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === EDITOR_STORE_KEY) {
-        void useEditorStore.persist.rehydrate();
+        hydrateEditorStoreSync(true);
       }
     };
     window.addEventListener("storage", onStorage);
@@ -192,9 +194,7 @@ export default function PreviewPage() {
         }
       >
         {!hasHydrated ? (
-          <div className="flex min-h-[60vh] w-full items-center justify-center">
-            <span className="text-[13px] opacity-60">Loading preview...</span>
-          </div>
+          <div className="w-full flex-1" />
         ) : visibleSections.length === 0 ? (
           <div className="flex min-h-[70vh] w-full items-center justify-center px-4">
             <div

@@ -209,6 +209,7 @@ export function SortableCanvasSection({
           elementsAnimation={elementsAnimation}
           sectionAnimation={sectionAnimation}
           replayKey={replayKey}
+          immediate={index <= 1}
         >
           <SectionComp
             content={content}

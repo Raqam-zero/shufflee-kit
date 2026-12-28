@@ -37,8 +37,8 @@ export function LeftSidebar({
       {/* Always-visible Sections List with top Sections heading */}
       <div className="shuffle-scroll flex-1 overflow-y-auto px-4 py-5">
         <h2
-          className={`mb-2.5 px-2.5 text-[12px] font-bold uppercase tracking-[0.06em] ${
-            isDark ? "text-[#A3A3A3]" : "text-[#64748B]"
+          className={`mb-3 px-2.5 text-[16px] font-bold uppercase tracking-[0.04em] ${
+            isDark ? "text-[#E5E5E5]" : "text-[#475569]"
           }`}
         >
           Sections

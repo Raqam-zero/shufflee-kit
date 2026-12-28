@@ -36,7 +36,7 @@ export function MotionWrapper({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (prefersReduced) {
+    if (prefersReduced || (immediate && replayKey === 0)) {
       setVisible(true);
       return;
     }

@@ -29,6 +29,7 @@ interface BrowserFrameProps {
   settings: SiteSettings;
   content: SiteContent;
   replayKey: number;
+  hasHydrated?: boolean;
   isDraggingFromLibrary: boolean;
   onChangeDevice: (device: DevicePreset) => void;
   onSelectSection: (uid: string | null) => void;
@@ -54,6 +55,7 @@ export function BrowserFrame({
   settings,
   content,
   replayKey,
+  hasHydrated = true,
   isDraggingFromLibrary,
   onChangeDevice,
   onSelectSection,
@@ -76,6 +78,9 @@ export function BrowserFrame({
   const targetVirtualWidth =
     DEVICE_META.find((d) => d.id === device)?.virtualWidth ?? 1366;
 
+  const visibleSections = sections.filter((s) => !s.hidden);
+  const isEmptyState = visibleSections.length === 0;
+
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -86,7 +91,7 @@ export function BrowserFrame({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [hasHydrated, isEmptyState]);
 
   const isFramedNarrow = device === "tablet" || device === "mobile";
   const scale = isFramedNarrow
@@ -94,7 +99,6 @@ export function BrowserFrame({
     : Math.min(1, containerWidth / targetVirtualWidth);
 
   const tokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
-  const visibleSections = sections.filter((s) => !s.hidden);
 
   const scaledWidth = Math.round(targetVirtualWidth * scale);
   const unzoomedStageHeight = Math.max(520, Math.round(viewportHeight / Math.max(0.2, scale)));
@@ -172,7 +176,15 @@ export function BrowserFrame({
           </div>
 
           {/* Preview Viewport */}
-          {visibleSections.length === 0 ? (
+          {!hasHydrated ? (
+            <div
+              ref={(node) => {
+                viewportRef.current = node;
+                setDropRef(node);
+              }}
+              className={`flex flex-1 ${isDark ? "bg-[#1A1A1A]" : "bg-white"}`}
+            />
+          ) : visibleSections.length === 0 ? (
             <div
               ref={(node) => {
                 viewportRef.current = node;

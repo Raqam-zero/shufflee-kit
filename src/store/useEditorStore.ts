@@ -267,28 +267,7 @@ export const useEditorStore = create<EditorStoreState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
-          const validSections = state.config.sections.filter((s) =>
-            Boolean(getSectionById(s.sectionId))
-          );
-          const sanitizedConfig: SiteConfig = {
-            ...state.config,
-            sections: validSections,
-            settings: {
-              ...DEFAULT_SITE_SETTINGS,
-              ...state.config.settings,
-              themeId: getThemePreset(state.config.settings.themeId).id,
-              fontPairingId: getFontPairing(state.config.settings.fontPairingId).id,
-              textAnimation: getStrongXAnimation(
-                state.config.settings.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
-              ),
-              elementsAnimation: getStrongXAnimation(
-                state.config.settings.elementsAnimation ?? DEFAULT_SITE_SETTINGS.elementsAnimation
-              ),
-              sectionAnimation: getStrongXAnimation(
-                state.config.settings.sectionAnimation ?? DEFAULT_SITE_SETTINGS.sectionAnimation
-              ),
-            },
-          };
+          const sanitizedConfig = sanitizeSiteConfig(state.config);
           state.config = sanitizedConfig;
           state.history = [sanitizedConfig];
           state.historyIdx = 0;
@@ -298,3 +277,76 @@ export const useEditorStore = create<EditorStoreState>()(
     }
   )
 );
+
+function sanitizeSiteConfig(rawConfig: SiteConfig): SiteConfig {
+  const validSections = (rawConfig.sections ?? []).filter((s) =>
+    Boolean(getSectionById(s.sectionId))
+  );
+  return {
+    ...DEFAULT_SITE_CONFIG,
+    ...rawConfig,
+    sections: validSections,
+    settings: {
+      ...DEFAULT_SITE_SETTINGS,
+      ...(rawConfig.settings ?? {}),
+      themeId: getThemePreset(rawConfig.settings?.themeId ?? DEFAULT_SITE_SETTINGS.themeId).id,
+      fontPairingId: getFontPairing(
+        rawConfig.settings?.fontPairingId ?? DEFAULT_SITE_SETTINGS.fontPairingId
+      ).id,
+      textAnimation: getStrongXAnimation(
+        rawConfig.settings?.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
+      ),
+      elementsAnimation: getStrongXAnimation(
+        rawConfig.settings?.elementsAnimation ?? DEFAULT_SITE_SETTINGS.elementsAnimation
+      ),
+      sectionAnimation: getStrongXAnimation(
+        rawConfig.settings?.sectionAnimation ?? DEFAULT_SITE_SETTINGS.sectionAnimation
+      ),
+    },
+  };
+}
+
+export function hydrateEditorStoreSync(force = false): void {
+  if (typeof window === "undefined") return;
+  if (!force && useEditorStore.getState().hasHydrated) return;
+
+  try {
+    const raw = window.localStorage.getItem(EDITOR_STORE_KEY);
+    if (!raw) {
+      useEditorStore.setState({ hasHydrated: true });
+      return;
+    }
+    const parsed = JSON.parse(raw) as {
+      state?: Partial<{
+        editorTheme: EditorThemeMode;
+        device: DevicePreset;
+        config: SiteConfig;
+      }>;
+    };
+    const saved = parsed?.state;
+    if (!saved) {
+      useEditorStore.setState({ hasHydrated: true });
+      return;
+    }
+    const sanitizedConfig = saved.config
+      ? sanitizeSiteConfig(saved.config)
+      : DEFAULT_SITE_CONFIG;
+
+    useEditorStore.setState({
+      editorTheme: saved.editorTheme === "dark" ? "dark" : "light",
+      device:
+        saved.device === "large" ||
+        saved.device === "desktop" ||
+        saved.device === "tablet" ||
+        saved.device === "mobile"
+          ? saved.device
+          : "desktop",
+      config: sanitizedConfig,
+      history: [sanitizedConfig],
+      historyIdx: 0,
+      hasHydrated: true,
+    });
+  } catch {
+    useEditorStore.setState({ hasHydrated: true });
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CollisionDetection,
   DndContext,
@@ -21,7 +21,7 @@ import {
   SectionRegistryEntry,
   SiteSettings,
 } from "@/types/shufflekit";
-import { useEditorStore } from "@/store/useEditorStore";
+import { hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
 import { LeftSidebar } from "./editor/LeftSidebar";
 import { ComponentDrawer, SectionCardPreview } from "./editor/ComponentDrawer";
 import { TopToolbar } from "./editor/TopToolbar";
@@ -36,6 +36,7 @@ export function ShuffleEditorApp() {
   const config = useEditorStore((s) => s.config);
   const history = useEditorStore((s) => s.history);
   const historyIdx = useEditorStore((s) => s.historyIdx);
+  const hasHydrated = useEditorStore((s) => s.hasHydrated);
 
   const setEditorTheme = useEditorStore((s) => s.setEditorTheme);
   const setDevice = useEditorStore((s) => s.setDevice);
@@ -58,9 +59,9 @@ export function ShuffleEditorApp() {
 
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Rehydrate persisted Zustand canvas state after client mount (avoids SSR hydration mismatch)
-  useEffect(() => {
-    void useEditorStore.persist.rehydrate();
+  // Synchronously rehydrate persisted Zustand state before first browser paint (zero delay & zero SSR mismatch)
+  useLayoutEffect(() => {
+    hydrateEditorStoreSync();
   }, []);
 
   const showToast = useCallback((msg: string) => {
@@ -334,6 +335,7 @@ export function ShuffleEditorApp() {
             settings={config.settings}
             content={config.content}
             replayKey={replayKey}
+            hasHydrated={hasHydrated}
             isDraggingFromLibrary={activeDragEntry !== null}
             onChangeDevice={setDevice}
             onSelectSection={setSelectedSectionUid}
