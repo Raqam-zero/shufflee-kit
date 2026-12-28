@@ -8,7 +8,6 @@ import * as Tabs from "@radix-ui/react-tabs";
 import {
   FONT_PAIRINGS,
   STRONGX_ANIMATIONS,
-  THEME_PRESETS,
 } from "@/lib/tokens";
 import {
   CATEGORY_LABELS,
@@ -21,9 +20,9 @@ import {
   SiteContent,
   SiteSettings,
   StrongXAnimationId,
-  ThemePresetId,
 } from "@/types/shufflekit";
 import { GridDeleteIcon, GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
+import { ThemeColorPickerCard } from "./ThemeColorPickerCard";
 
 interface RightInspectorProps {
   theme: EditorThemeMode;
@@ -106,49 +105,27 @@ export function RightInspector({
 
         {/* TAB 1: SITE GLOBAL TOKENS */}
         <Tabs.Content value="site" className="shuffle-scroll flex-1 overflow-y-auto px-4 py-4 space-y-5">
-          {/* Theme Presets */}
+          {/* Custom Color Theme Picker (@reui/c-color-picker-1) */}
           <div>
-            <span className="mb-2 block text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
-              Color Theme
-            </span>
-            <div className="grid grid-cols-1 gap-2">
-              {THEME_PRESETS.map((preset) => {
-                const active = settings.themeId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => onUpdateSettings({ themeId: preset.id as ThemePresetId })}
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left transition-all ${
-                      active
-                        ? "border-[#3758F9] ring-1 ring-[#3758F9]"
-                        : isDark
-                          ? "border-[#2E2E2E] bg-[#242424] hover:border-[#444]"
-                          : "border-[#E4EAEE] bg-[#F8FAFC] hover:border-[#CBD5E1]"
-                    }`}
-                  >
-                    <div>
-                      <p className="text-[12.5px] font-semibold leading-tight">{preset.name}</p>
-                      <p className="text-[10px] uppercase opacity-60">{preset.mode}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span
-                        className="h-4 w-4 rounded-full border border-black/15"
-                        style={{ backgroundColor: preset.tokens.bg }}
-                      />
-                      <span
-                        className="h-4 w-4 rounded-full border border-black/15"
-                        style={{ backgroundColor: preset.tokens.surface }}
-                      />
-                      <span
-                        className="h-4 w-4 rounded-full border border-black/15"
-                        style={{ backgroundColor: preset.tokens.accent }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+                Color Theme
+              </span>
+              {settings.customTheme && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ customTheme: undefined, themeId: "strongx" })}
+                  className="text-[10.5px] font-semibold text-[#3758F9] hover:underline"
+                >
+                  Reset
+                </button>
+              )}
             </div>
+            <ThemeColorPickerCard
+              editorTheme={theme}
+              settings={settings}
+              onUpdateSettings={onUpdateSettings}
+            />
           </div>
 
           {/* Font Pairing Selector */}

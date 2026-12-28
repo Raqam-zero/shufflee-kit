@@ -209,7 +209,7 @@ export function ShuffleEditorApp() {
   const handleUpdateSettings = useCallback(
     (partial: Partial<SiteSettings>) => {
       const apply = () => storeUpdateSettings(partial);
-      if (partial.themeId) {
+      if (partial.themeId || partial.customTheme) {
         runInstantThemeSwitch(apply);
       } else {
         apply();

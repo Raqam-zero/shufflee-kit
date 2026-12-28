@@ -82,8 +82,20 @@ export interface SiteContent {
   footerLinks: NavLinkItem[];
 }
 
+export type ThemeColorRole = "accent" | "bg" | "surface" | "text";
+
+export interface CustomThemeColors {
+  mode: "dark" | "light";
+  bg: string;
+  surface: string;
+  text: string;
+  muted: string;
+  accent: string;
+}
+
 export interface SiteSettings {
   themeId: ThemePresetId;
+  customTheme?: CustomThemeColors;
   fontPairingId: FontPairingId;
   radius: number;
   containerWidth: number;

@@ -149,20 +149,81 @@ export function getFontPairing(id: FontPairingId): FontPairingDefinition {
   return FONT_PAIRINGS.find((f) => f.id === id) ?? FONT_PAIRINGS[0];
 }
 
+function parseRgbFromColor(color: string): [number, number, number] | null {
+  const c = color.trim();
+  if (c.startsWith("#")) {
+    const hex = c.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+      return [
+        parseInt(hex[0] + hex[0], 16),
+        parseInt(hex[1] + hex[1], 16),
+        parseInt(hex[2] + hex[2], 16),
+      ];
+    }
+    if (hex.length >= 6) {
+      return [
+        parseInt(hex.slice(0, 2), 16),
+        parseInt(hex.slice(2, 4), 16),
+        parseInt(hex.slice(4, 6), 16),
+      ];
+    }
+  }
+  const rgbMatch = c.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+  if (rgbMatch) {
+    return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+  }
+  return null;
+}
+
+export function computeContrastColor(color: string): "#000000" | "#FFFFFF" {
+  const rgb = parseRgbFromColor(color);
+  if (!rgb) return "#000000";
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.36 ? "#000000" : "#FFFFFF";
+}
+
+export function resolveActiveTheme(settings: SiteSettings) {
+  const preset = getThemePreset(settings.themeId);
+  const custom = settings.customTheme;
+  if (!custom) {
+    return {
+      mode: preset.mode,
+      tokens: preset.tokens,
+    };
+  }
+  const isLight = custom.mode === "light";
+  return {
+    mode: custom.mode,
+    tokens: {
+      bg: custom.bg,
+      surface: custom.surface,
+      text: custom.text,
+      muted: custom.muted,
+      accent: custom.accent,
+      accentContrast: computeContrastColor(custom.accent),
+      border: isLight ? "rgba(17, 19, 24, 0.12)" : "rgba(255, 255, 255, 0.14)",
+    },
+  };
+}
+
 export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
-  const theme = getThemePreset(settings.themeId);
+  const { mode, tokens: activeTokens } = resolveActiveTheme(settings);
   const fonts = getFontPairing(settings.fontPairingId);
-  const isLight = theme.mode === "light";
+  const isLight = mode === "light";
 
   return {
     // Core ShuffleKit Global Design Tokens
-    "--color-bg": theme.tokens.bg,
-    "--color-surface": theme.tokens.surface,
-    "--color-text": theme.tokens.text,
-    "--color-muted": theme.tokens.muted,
-    "--color-accent": theme.tokens.accent,
-    "--color-accent-contrast": theme.tokens.accentContrast,
-    "--color-border": theme.tokens.border,
+    "--color-bg": activeTokens.bg,
+    "--color-surface": activeTokens.surface,
+    "--color-text": activeTokens.text,
+    "--color-muted": activeTokens.muted,
+    "--color-accent": activeTokens.accent,
+    "--color-accent-contrast": activeTokens.accentContrast,
+    "--color-border": activeTokens.border,
     "--font-heading": fonts.headingVar,
     "--font-body": fonts.bodyVar,
     "--radius": `${settings.radius}px`,
@@ -170,25 +231,25 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--section-padding": `${settings.sectionPadding}px`,
 
     // Bridge StrongX CSS Module tokens to ShuffleKit global tokens
-    "--color-yellow": theme.tokens.accent,
-    "--color-yellow-bright": theme.tokens.accent,
-    "--color-yellow-hover": theme.tokens.accent,
-    "--color-yellow-dark": theme.tokens.accent,
+    "--color-yellow": activeTokens.accent,
+    "--color-yellow-bright": activeTokens.accent,
+    "--color-yellow-hover": activeTokens.accent,
+    "--color-yellow-dark": activeTokens.accent,
     "--color-yellow-tint": isLight ? "rgba(0,0,0,0.06)" : "#363105",
-    "--color-black": theme.tokens.bg,
-    "--color-surface-dark": theme.tokens.surface,
-    "--color-divider": theme.tokens.border,
-    "--color-dropdown-bg": theme.tokens.surface,
-    "--color-dropdown-border": theme.tokens.border,
-    "--color-white": theme.tokens.text,
-    "--color-off-white": theme.tokens.text,
-    "--color-text-light": theme.tokens.text,
-    "--color-text-muted": theme.tokens.muted,
-    "--color-gray-100": theme.tokens.text,
-    "--color-gray-200": theme.tokens.muted,
-    "--color-gray-300": theme.tokens.muted,
-    "--color-gray-400": theme.tokens.muted,
-    "--color-gray-500": theme.tokens.muted,
+    "--color-black": activeTokens.bg,
+    "--color-surface-dark": activeTokens.surface,
+    "--color-divider": activeTokens.border,
+    "--color-dropdown-bg": activeTokens.surface,
+    "--color-dropdown-border": activeTokens.border,
+    "--color-white": activeTokens.text,
+    "--color-off-white": activeTokens.text,
+    "--color-text-light": activeTokens.text,
+    "--color-text-muted": activeTokens.muted,
+    "--color-gray-100": activeTokens.text,
+    "--color-gray-200": activeTokens.muted,
+    "--color-gray-300": activeTokens.muted,
+    "--color-gray-400": activeTokens.muted,
+    "--color-gray-500": activeTokens.muted,
     "--font-display": fonts.headingVar,
     "--font-sans": fonts.bodyVar,
     "--type-hero": "clamp(32px, 5vw, 72px)",

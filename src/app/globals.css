@@ -19,9 +19,30 @@
 }
 
 :root {
+  --spacing: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius: 0.5rem;
+  --background-rgb: 255 255 255;
+  --foreground-rgb: 22 30 46;
+  --card-rgb: 248 250 252;
+  --card-foreground-rgb: 22 30 46;
+  --popover-rgb: 255 255 255;
+  --popover-foreground-rgb: 22 30 46;
+  --secondary-rgb: 241 245 249;
+  --secondary-foreground-rgb: 22 30 46;
+  --muted-rgb: 241 245 249;
+  --muted-foreground-rgb: 100 116 139;
+  --accent-rgb: 238 242 255;
+  --accent-foreground-rgb: 22 30 46;
+  --destructive-rgb: 239 68 68;
+  --border-rgb: 228 234 238;
+  --input-rgb: 226 232 240;
+  --ring-rgb: 55 88 249;
+  --background: rgb(var(--background-rgb));
+  --foreground: rgb(var(--foreground-rgb));
+  --secondary: rgb(var(--secondary-rgb));
   --primary: rgb(55, 88, 249);
   --primary-hover: #2847e0;
-  --secondary: #ffffff;
   --editor-bg: #f4f5f7;
   --sidebar-left-bg: #fbfbfb;
   --sidebar-right-bg: #ffffff;
@@ -38,6 +59,25 @@
 }
 
 .dark-mode {
+  --background-rgb: 29 29 29;
+  --foreground-rgb: 255 255 255;
+  --card-rgb: 36 36 36;
+  --card-foreground-rgb: 255 255 255;
+  --popover-rgb: 38 38 38;
+  --popover-foreground-rgb: 255 255 255;
+  --secondary-rgb: 48 48 48;
+  --secondary-foreground-rgb: 255 255 255;
+  --muted-rgb: 48 48 48;
+  --muted-foreground-rgb: 163 163 163;
+  --accent-rgb: 48 48 48;
+  --accent-foreground-rgb: 255 255 255;
+  --destructive-rgb: 239 68 68;
+  --border-rgb: 51 51 51;
+  --input-rgb: 56 56 56;
+  --ring-rgb: 55 88 249;
+  --background: rgb(var(--background-rgb));
+  --foreground: rgb(var(--foreground-rgb));
+  --secondary: rgb(var(--secondary-rgb));
   --editor-bg: #131313;
   --sidebar-left-bg: #1d1d1d;
   --sidebar-right-bg: #1d1d1d;
