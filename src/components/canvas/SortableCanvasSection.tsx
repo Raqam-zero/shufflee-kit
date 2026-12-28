@@ -12,10 +12,12 @@ import {
   SiteContent,
 } from "@/types/shufflekit";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
-import { GridDeleteIcon, GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
+import { GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
 
 interface SortableCanvasSectionProps {
   instance: PageSectionInstance;
+  index: number;
+  total: number;
   device: DevicePreset;
   isSelected: boolean;
   content: SiteContent;
@@ -23,6 +25,7 @@ interface SortableCanvasSectionProps {
   replayKey: number;
   onSelect: () => void;
   onShuffleSection: () => void;
+  onMoveSection: (dir: -1 | 1) => void;
   onToggleLock: () => void;
   onDuplicate: () => void;
   onToggleHide: () => void;
@@ -31,6 +34,8 @@ interface SortableCanvasSectionProps {
 
 export function SortableCanvasSection({
   instance,
+  index,
+  total,
   device,
   isSelected,
   content,
@@ -38,6 +43,7 @@ export function SortableCanvasSection({
   replayKey,
   onSelect,
   onShuffleSection,
+  onMoveSection,
   onToggleLock,
   onDuplicate,
   onToggleHide,
@@ -61,6 +67,11 @@ export function SortableCanvasSection({
     opacity: isDragging ? 0.65 : 1,
   };
 
+  const pillH = isMobile ? "h-[34px]" : "h-[46px]";
+  const iconBtnW = isMobile ? "w-[34px]" : "w-[44px]";
+  const iconSz = isMobile ? 14 : 20;
+  const textSz = isMobile ? "text-[12px]" : "text-[15px]";
+
   return (
     <div
       ref={setNodeRef}
@@ -79,88 +90,112 @@ export function SortableCanvasSection({
           : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/60"
       }`}
     >
-      {/* Floating Section Controls (Shuffle, Lock, Duplicate, Hide, Remove) */}
+      {/* Full-Width Floating Section Toolbar (restored original layout, larger scale) */}
       <div
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
-        className={`pointer-events-auto absolute left-3 top-3 z-30 flex items-center gap-1 rounded-lg bg-[#161E2E]/95 px-2 py-1 text-white shadow-lg backdrop-blur-sm transition-opacity duration-150 ${
+        data-testid="section-hover-toolbar"
+        className={`pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-center justify-between gap-2 transition-opacity duration-150 ${
           isSelected || instance.locked
             ? "opacity-100"
             : "opacity-0 group-hover/section:opacity-100"
         }`}
       >
-        {/* Drag Indicator */}
-        <span className="flex h-6 w-5 items-center justify-center text-white/75">
-          <i className="icon-sidebar-drag-handler text-[11px]" />
-        </span>
+        {/* Top-Left Pills: Section Label + Shuffle + Lock */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          <div className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] px-2 text-white shadow-lg`}>
+            <span className="flex items-center gap-2 px-2">
+              <i className={`icon-sidebar-drag-handler ${isMobile ? "text-[12px]" : "text-[15px]"} text-white/85`} />
+              <span className={`font-bold tracking-wide ${textSz}`}>
+                {CATEGORY_LABELS[entry.category]}
+              </span>
+            </span>
 
-        {/* Section Name Pill */}
-        <span className="max-w-[160px] truncate px-1 text-[11px] font-semibold tracking-wide text-white/90">
-          {CATEGORY_LABELS[entry.category]}: {entry.name}
-        </span>
+            <span className="mx-1 h-5 w-px bg-white/25" />
 
-        <span className="mx-0.5 h-3.5 w-px bg-white/20" />
+            <button
+              type="button"
+              aria-label="Shuffle this section"
+              title="Shuffle this section"
+              onClick={onShuffleSection}
+              className={`inline-flex h-[calc(100%-8px)] items-center gap-2 rounded-md px-3 font-semibold text-white transition-colors hover:bg-white/15 ${textSz}`}
+            >
+              <Image src="/assets/editor/shuffle.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+              <span>Shuffle</span>
+            </button>
+          </div>
 
-        {/* Shuffle This Section Only */}
-        <button
-          type="button"
-          aria-label="Shuffle this section"
-          title="Shuffle this section variant"
-          onClick={onShuffleSection}
-          className="inline-flex h-6 items-center gap-1 rounded bg-[#3758F9] px-2 text-[11px] font-semibold text-white transition-colors hover:bg-[#2847E0]"
-        >
-          <Image src="/assets/editor/shuffle.svg" alt="" width={11} height={11} unoptimized />
-          <span>Shuffle</span>
-        </button>
+          <button
+            type="button"
+            aria-label={instance.locked ? "Unlock section" : "Lock section"}
+            title={instance.locked ? "Unlock section" : "Lock section (protects from Shuffle All)"}
+            onClick={onToggleLock}
+            className={`inline-flex ${pillH} items-center gap-2 rounded-lg px-3.5 font-bold uppercase tracking-wide text-white shadow-lg transition-colors ${textSz} ${
+              instance.locked
+                ? "bg-[#22C55E] hover:bg-[#16A34A]"
+                : "bg-[#F59E0B] hover:bg-[#D97706]"
+            }`}
+          >
+            <i className={`icon-sidebar-ico-lock ${isMobile ? "text-[12px]" : "text-[15px]"}`} />
+            <span>{instance.locked ? "Locked" : "Lock"}</span>
+          </button>
+        </div>
 
-        {/* Lock / Unlock */}
-        <button
-          type="button"
-          aria-label={instance.locked ? "Unlock section" : "Lock section"}
-          title={instance.locked ? "Unlock section" : "Lock section (protects from Shuffle All)"}
-          onClick={onToggleLock}
-          className={`inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] font-semibold transition-colors ${
-            instance.locked
-              ? "bg-[#F59E0B] text-[#161E2E]"
-              : "text-white/80 hover:bg-white/15 hover:text-white"
-          }`}
-        >
-          <i className="icon-sidebar-ico-lock text-[10px]" />
-          <span>{instance.locked ? "Locked" : "Lock"}</span>
-        </button>
+        {/* Top-Right Pills: Down / Up, Duplicate, Hide, Trash */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          <div className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] px-1 shadow-lg`}>
+            <button
+              type="button"
+              disabled={index >= total - 1}
+              onClick={() => onMoveSection(1)}
+              aria-label="Move down"
+              title="Move down"
+              className={`flex h-[calc(100%-8px)] ${iconBtnW} items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-40`}
+            >
+              <Image src="/assets/editor/arrow-down.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+            </button>
+            <button
+              type="button"
+              disabled={index <= 0}
+              onClick={() => onMoveSection(-1)}
+              aria-label="Move up"
+              title="Move up"
+              className={`flex h-[calc(100%-8px)] ${iconBtnW} items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-40`}
+            >
+              <Image src="/assets/editor/arrow-up.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+            </button>
+          </div>
 
-        {/* Duplicate */}
-        <button
-          type="button"
-          aria-label="Duplicate section"
-          title="Duplicate section"
-          onClick={onDuplicate}
-          className="flex h-6 w-6 items-center justify-center rounded text-white/80 hover:bg-white/15 hover:text-white"
-        >
-          <GridDuplicateIcon width={12} height={12} />
-        </button>
+          <button
+            type="button"
+            aria-label="Duplicate section"
+            title="Duplicate section"
+            onClick={onDuplicate}
+            className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#2847E0]`}
+          >
+            <GridDuplicateIcon width={iconSz} height={iconSz} />
+          </button>
 
-        {/* Hide (Eye) */}
-        <button
-          type="button"
-          aria-label="Hide section"
-          title="Hide section"
-          onClick={onToggleHide}
-          className="inline-flex h-6 items-center justify-center rounded px-1.5 text-[10.5px] font-semibold text-white/80 hover:bg-white/15 hover:text-white"
-        >
-          Hide
-        </button>
+          <button
+            type="button"
+            aria-label="Hide section"
+            title="Hide section"
+            onClick={onToggleHide}
+            className={`inline-flex ${pillH} items-center justify-center rounded-lg bg-[#3758F9] px-3.5 font-bold text-white shadow-lg transition-colors hover:bg-[#2847E0] ${textSz}`}
+          >
+            Hide
+          </button>
 
-        {/* Remove */}
-        <button
-          type="button"
-          aria-label="Remove section"
-          title="Remove section"
-          onClick={onRemove}
-          className="flex h-6 w-6 items-center justify-center rounded text-[#FCA5A5] hover:bg-[#DF3C4B] hover:text-white"
-        >
-          <GridDeleteIcon width={12} height={12} />
-        </button>
+          <button
+            type="button"
+            aria-label="Remove section"
+            title="Remove section"
+            onClick={onRemove}
+            className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#DF3C4B]`}
+          >
+            <Image src="/assets/editor/trash.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+          </button>
+        </div>
       </div>
 
       {/* Non-interactive Canvas Preview (no clicks/links/actions inside the editor canvas) */}

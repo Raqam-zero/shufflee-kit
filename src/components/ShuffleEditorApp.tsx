@@ -173,6 +173,24 @@ export function ShuffleEditorApp() {
     [commitConfig]
   );
 
+  const handleMoveSection = useCallback(
+    (uid: string, dir: -1 | 1) => {
+      commitConfig((prev) => {
+        const visible = prev.sections.filter((s) => !s.hidden);
+        const visIdx = visible.findIndex((s) => s.uid === uid);
+        if (visIdx === -1) return prev;
+        const targetVisIdx = visIdx + dir;
+        if (targetVisIdx < 0 || targetVisIdx >= visible.length) return prev;
+        const targetUid = visible[targetVisIdx].uid;
+        const oldIdx = prev.sections.findIndex((s) => s.uid === uid);
+        const newIdx = prev.sections.findIndex((s) => s.uid === targetUid);
+        if (oldIdx === -1 || newIdx === -1) return prev;
+        return { ...prev, sections: arrayMove(prev.sections, oldIdx, newIdx) };
+      });
+    },
+    [commitConfig]
+  );
+
   const handleToggleLockSection = useCallback(
     (uid: string) => {
       commitConfig((prev) => ({
@@ -465,6 +483,7 @@ export function ShuffleEditorApp() {
             onChangeDevice={setDevice}
             onSelectSection={setSelectedSectionUid}
             onShuffleSection={handleShuffleSection}
+            onMoveSection={handleMoveSection}
             onToggleLockSection={handleToggleLockSection}
             onDuplicateSection={handleDuplicateSection}
             onToggleHideSection={handleToggleHideSection}

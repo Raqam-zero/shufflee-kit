@@ -32,6 +32,7 @@ interface BrowserFrameProps {
   onChangeDevice: (device: DevicePreset) => void;
   onSelectSection: (uid: string | null) => void;
   onShuffleSection: (uid: string) => void;
+  onMoveSection: (uid: string, dir: -1 | 1) => void;
   onToggleLockSection: (uid: string) => void;
   onDuplicateSection: (uid: string) => void;
   onToggleHideSection: (uid: string) => void;
@@ -58,6 +59,7 @@ export function BrowserFrame({
   onChangeDevice,
   onSelectSection,
   onShuffleSection,
+  onMoveSection,
   onToggleLockSection,
   onDuplicateSection,
   onToggleHideSection,
@@ -275,10 +277,12 @@ export function BrowserFrame({
                     items={visibleSections.map((s) => s.uid)}
                     strategy={verticalListSortingStrategy}
                   >
-                    {visibleSections.map((sec) => (
+                    {visibleSections.map((sec, idx) => (
                       <SortableCanvasSection
                         key={sec.uid}
                         instance={sec}
+                        index={idx}
+                        total={visibleSections.length}
                         device={device}
                         isSelected={selectedSectionUid === sec.uid}
                         content={content}
@@ -286,6 +290,7 @@ export function BrowserFrame({
                         replayKey={replayKey}
                         onSelect={() => onSelectSection(sec.uid)}
                         onShuffleSection={() => onShuffleSection(sec.uid)}
+                        onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
                         onToggleLock={() => onToggleLockSection(sec.uid)}
                         onDuplicate={() => onDuplicateSection(sec.uid)}
                         onToggleHide={() => onToggleHideSection(sec.uid)}
