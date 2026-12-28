@@ -283,6 +283,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
 
   return (
     <DndContext
+      id="shufflekit-dnd"
       sensors={sensors}
       collisionDetection={collisionDetection}
       onDragStart={handleDragStart}
