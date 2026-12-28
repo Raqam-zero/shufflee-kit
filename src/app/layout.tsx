@@ -34,6 +34,27 @@ const unbounded = Unbounded({
   display: "swap",
 });
 
+const geist = localFont({
+  src: [
+    { path: "../../public/fonts/geist-400.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/geist-500.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/geist-600.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/geist-700.woff2", weight: "700", style: "normal" },
+    { path: "../../public/fonts/geist-900.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-geist",
+  display: "swap",
+});
+
+const jetbrainsMono = localFont({
+  src: [
+    { path: "../../public/fonts/jetbrains-mono-500.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/jetbrains-mono-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
 const roboto = Roboto({
   subsets: ["latin"],
   weight: ["400", "500", "700"],
@@ -117,6 +138,8 @@ export default function RootLayout({
   const fontClasses = [
     basierCircle.variable,
     unbounded.variable,
+    geist.variable,
+    jetbrainsMono.variable,
     roboto.variable,
     cairo.variable,
     ibmArabic.variable,

@@ -93,6 +93,14 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
     bodyVar: "var(--font-roboto), sans-serif",
   },
   {
+    id: "heavyset-volt",
+    name: "Unbounded + Geist",
+    headingLabel: "Unbounded",
+    bodyLabel: "Geist",
+    headingVar: "var(--font-unbounded), sans-serif",
+    bodyVar: "var(--font-geist), sans-serif",
+  },
+  {
     id: "athletic-impact",
     name: "Oswald + Inter",
     headingLabel: "Oswald",
@@ -134,6 +142,7 @@ export const STRONGX_ANIMATIONS: readonly {
   { id: "spring-lift", label: "Spring Lift", desc: "StrongX Hero · stiffness 100, damping 30" },
   { id: "smooth-ease", label: "Smooth Ease", desc: "StrongX Pricing · ease [0.22, 1, 0.36, 1]" },
   { id: "snappy-slide", label: "Snappy Slide", desc: "StrongX Stats · stiffness 500, damping 60" },
+  { id: "blur-reveal", label: "Blur Reveal", desc: "Heavyset · blur(10px) + rise [0.22, 1, 0.36, 1]" },
   { id: "none", label: "None", desc: "No entrance animation for this layer" },
 ] as const;
 

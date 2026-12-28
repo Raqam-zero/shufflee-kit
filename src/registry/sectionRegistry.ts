@@ -19,6 +19,17 @@ import { PricingSection } from "@/components/strongx/PricingSection";
 import { FaqSection } from "@/components/strongx/FaqSection";
 import { TrialSignupSection } from "@/components/strongx/TrialSignupSection";
 import { Footer } from "@/components/strongx/Footer";
+import { HeavysetHeader } from "@/components/heavyset/HeavysetHeader";
+import { HeavysetHeroSection } from "@/components/heavyset/HeavysetHeroSection";
+import { HeavysetProgramsSection } from "@/components/heavyset/HeavysetProgramsSection";
+import { HeavysetStatsSection } from "@/components/heavyset/HeavysetStatsSection";
+import { HeavysetBmiSection } from "@/components/heavyset/HeavysetBmiSection";
+import { HeavysetCoachesSection } from "@/components/heavyset/HeavysetCoachesSection";
+import { HeavysetReviewsSection } from "@/components/heavyset/HeavysetReviewsSection";
+import { HeavysetMembershipSection } from "@/components/heavyset/HeavysetMembershipSection";
+import { HeavysetFaqSection } from "@/components/heavyset/HeavysetFaqSection";
+import { HeavysetCtaSection } from "@/components/heavyset/HeavysetCtaSection";
+import { HeavysetFooterSection } from "@/components/heavyset/HeavysetFooterSection";
 
 export const CATEGORY_LABELS: Record<SectionCategory, string> = {
   header: "Header",
@@ -57,9 +68,21 @@ const SxFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(
 const SxTrialCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(TrialSignupSection);
 const SxFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(Footer);
 
+const HsHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetHeader);
+const HsHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetHeroSection);
+const HsServicesAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetProgramsSection);
+const HsStatsAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetStatsSection);
+const HsBmiAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetBmiSection);
+const HsCoachesAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetCoachesSection);
+const HsReviewsAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetReviewsSection);
+const HsMembershipAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetMembershipSection);
+const HsFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetFaqSection);
+const HsCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetCtaSection);
+const HsFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetFooterSection);
+
 /**
  * Single Source of Truth — Section Registry.
- * Populated with all 12 sections extracted from Raqam-zero/StrongX matching the 12 sidebar categories.
+ * Includes StrongX and Heavyset Gym section variants mapped to the 12 sidebar categories.
  */
 export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
   {
@@ -72,6 +95,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: SxHeaderAdapter,
   },
   {
+    id: "hs-header-1",
+    category: "header",
+    name: "Heavyset Navbar",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Header — Heavyset Navbar",
+    component: HsHeaderAdapter,
+  },
+  {
     id: "sx-hero-1",
     category: "hero",
     name: "StrongX Video Hero",
@@ -79,6 +111,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Hero Section — Video Hero",
     component: SxHeroAdapter,
+  },
+  {
+    id: "hs-hero-1",
+    category: "hero",
+    name: "Heavyset Battle Ropes Hero",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Hero Section — Heavyset Hero",
+    component: HsHeroAdapter,
   },
   {
     id: "sx-services-1",
@@ -90,6 +131,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: SxServicesAdapter,
   },
   {
+    id: "hs-services-1",
+    category: "services",
+    name: "Heavyset Programs Deck",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Services — Sticky Programs Deck",
+    component: HsServicesAdapter,
+  },
+  {
     id: "sx-features-1",
     category: "features",
     name: "Stats & Facility Carousel",
@@ -97,6 +147,24 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "minimal"],
     thumbnailLabel: "Overview — Stats + Carousel",
     component: SxFeaturesAdapter,
+  },
+  {
+    id: "hs-features-1",
+    category: "features",
+    name: "Heavyset Disciplines & Numbers",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Overview — Tilted Marquee + Stats",
+    component: HsStatsAdapter,
+  },
+  {
+    id: "hs-features-2",
+    category: "features",
+    name: "Heavyset BMI Calculator",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Overview — Interactive BMI Sliders",
+    component: HsBmiAdapter,
   },
   {
     id: "sx-transformations-1",
@@ -117,6 +185,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: SxTrainersAdapter,
   },
   {
+    id: "hs-trainers-1",
+    category: "trainers",
+    name: "Heavyset Crew Coaches Grid",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Trainers — The Crew 6 Coaches",
+    component: HsCoachesAdapter,
+  },
+  {
     id: "sx-branches-1",
     category: "branches",
     name: "All 10 Branches & Map",
@@ -135,6 +212,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: SxTestimonialsAdapter,
   },
   {
+    id: "hs-testimonials-1",
+    category: "testimonials",
+    name: "Heavyset Reviews Marquee",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "What People Say — Heavyset Reviews",
+    component: HsReviewsAdapter,
+  },
+  {
     id: "sx-pricing-1",
     category: "pricing",
     name: "StrongX Membership Plans",
@@ -142,6 +228,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Pricing — Membership Cards",
     component: SxPricingAdapter,
+  },
+  {
+    id: "hs-pricing-1",
+    category: "pricing",
+    name: "Heavyset Membership Plans",
+    niche: "gym",
+    styleTags: ["light", "bold"],
+    thumbnailLabel: "Pricing — Basic / Pro / Elite",
+    component: HsMembershipAdapter,
   },
   {
     id: "sx-faq-1",
@@ -153,6 +248,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: SxFaqAdapter,
   },
   {
+    id: "hs-faq-1",
+    category: "faq",
+    name: "Heavyset FAQ Accordion",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "FAQ — Heavyset Good To Know",
+    component: HsFaqAdapter,
+  },
+  {
     id: "sx-cta-1",
     category: "cta",
     name: "Free 7-Day Trial Signup",
@@ -162,6 +266,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: SxTrialCtaAdapter,
   },
   {
+    id: "hs-cta-1",
+    category: "cta",
+    name: "Heavyset Free Trial CTA",
+    niche: "gym",
+    styleTags: ["light", "bold"],
+    thumbnailLabel: "7-Day Free Trial — No Excuses CTA",
+    component: HsCtaAdapter,
+  },
+  {
     id: "sx-footer-1",
     category: "footer",
     name: "StrongX Footer",
@@ -169,6 +282,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "minimal"],
     thumbnailLabel: "Footer — StrongX Links & Info",
     component: SxFooterAdapter,
+  },
+  {
+    id: "hs-footer-1",
+    category: "footer",
+    name: "Heavyset Editorial Footer",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Footer — Heavyset Wordmark & Links",
+    component: HsFooterAdapter,
   },
 ] as const;
 

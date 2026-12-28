@@ -1,0 +1,96 @@
+"use client";
+
+import React from "react";
+import * as Accordion from "@radix-ui/react-accordion";
+import { PlusIcon } from "./HeavysetIcons";
+import { HS_FAQS } from "./heavysetData";
+import styles from "./Heavyset.module.css";
+
+export function HeavysetFaqSection() {
+  return (
+    <section className={`${styles.hsRoot} ${styles.hsSection}`}>
+      <div className={styles.hsContainer}>
+        <div className={styles.hsFaqGrid}>
+          {/* Left Title Column */}
+          <div className={`${styles.hsFaqLeft} flex flex-col gap-5`}>
+            <span
+              className={styles.hsMonoLabel}
+              style={{ color: "var(--color-accent, #c6ff00)" }}
+            >
+              [ 06 ] GOOD TO KNOW
+            </span>
+            <h2 className={styles.hsFaqTitle}>
+              <span
+                className={`${styles.hsBlurLine} block`}
+                style={{ color: "var(--color-text, #f5f5f0)" }}
+              >
+                QUESTIONS,
+              </span>
+              <span
+                className={`${styles.hsBlurLine} block`}
+                style={{ color: "var(--color-accent, #c6ff00)" }}
+              >
+                ANSWERED
+              </span>
+            </h2>
+            <p
+              className="max-w-[380px] text-[16px] leading-[1.6]"
+              style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
+            >
+              Still unsure? Write to hello@heavyset.fit and a coach replies
+              within the day.
+            </p>
+          </div>
+
+          {/* Right Accordion Column */}
+          <div className={styles.hsFaqRight}>
+            <Accordion.Root
+              type="single"
+              collapsible
+              className="divide-y border-y"
+              style={{ borderColor: "var(--color-border, rgba(245,245,240,0.12))" }}
+            >
+              {HS_FAQS.map((item, idx) => (
+                <Accordion.Item
+                  key={item.question}
+                  value={`faq-${idx}`}
+                  className="faqItem"
+                  style={{ borderColor: "var(--color-border, rgba(245,245,240,0.12))" }}
+                >
+                  <Accordion.Header>
+                    <Accordion.Trigger
+                      className={`${styles.hsFaqTrigger} group flex w-full items-center justify-between gap-4 py-6 text-left font-semibold tracking-[-0.015em] transition-colors cursor-pointer`}
+                      style={{ color: "var(--color-text, #f5f5f0)" }}
+                    >
+                      <span>{item.question}</span>
+                      <span
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-200 group-data-[state=open]:bg-[#c6ff00] group-data-[state=open]:border-[#c6ff00] group-data-[state=open]:text-[#0a0a0a]"
+                        style={{
+                          borderColor: "var(--color-border, rgba(245,245,240,0.18))",
+                        }}
+                      >
+                        <PlusIcon
+                          size={18}
+                          strokeWidth={1.8}
+                          className="transition-transform duration-200 group-data-[state=open]:rotate-45"
+                        />
+                      </span>
+                    </Accordion.Trigger>
+                  </Accordion.Header>
+                  <Accordion.Content className="overflow-hidden">
+                    <p
+                      className="pb-6 pr-12 text-[16px] leading-[1.6]"
+                      style={{ color: "var(--color-muted, rgba(245,245,240,0.68))" }}
+                    >
+                      {item.answer}
+                    </p>
+                  </Accordion.Content>
+                </Accordion.Item>
+              ))}
+            </Accordion.Root>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

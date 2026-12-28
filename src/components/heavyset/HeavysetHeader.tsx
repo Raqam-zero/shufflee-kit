@@ -1,0 +1,172 @@
+"use client";
+
+import React, { useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { DumbbellIcon, MenuIcon, PlusIcon } from "./HeavysetIcons";
+import { HsPillButton } from "./HeavysetPrimitives";
+import styles from "./Heavyset.module.css";
+
+const NAV_LINKS = [
+  { href: "#classes", label: "Classes" },
+  { href: "#coaches", label: "Coaches" },
+  { href: "#membership", label: "Membership" },
+  { href: "#contact", label: "Contact" },
+];
+
+export function HeavysetHeader() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className={`${styles.hsRoot} ${styles.hsHeader}`}>
+      <div className={`${styles.hsContainer} ${styles.hsHeaderInner}`}>
+        {/* Brand */}
+        <a
+          href="#top"
+          className="inline-flex items-center gap-2.5 shrink-0 group"
+          aria-label="Heavyset Home"
+        >
+          <span
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-200 group-hover:scale-105"
+            style={{
+              backgroundColor: "var(--color-accent, #c6ff00)",
+              color: "var(--color-accent-contrast, #0a0a0a)",
+            }}
+          >
+            <DumbbellIcon size={16} strokeWidth={1.6} />
+          </span>
+          <span
+            className={`${styles.hsDisplay} text-[20px] leading-none font-extrabold tracking-[-0.03em]`}
+            style={{ color: "var(--color-text, #f5f5f0)" }}
+          >
+            HEAVYSET
+          </span>
+          <span
+            className="-ml-1.5 text-[13px] leading-none font-medium"
+            style={{
+              fontFamily: "var(--font-jetbrains-mono), monospace",
+              color: "var(--color-accent, #c6ff00)",
+            }}
+          >
+            ®
+          </span>
+        </a>
+
+        {/* Desktop Nav */}
+        <nav className={styles.hsNav} aria-label="Primary Navigation">
+          {NAV_LINKS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="text-[15px] leading-[18px] font-medium transition-opacity duration-150 opacity-75 hover:opacity-100"
+              style={{ color: "var(--color-text, #f5f5f0)" }}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        {/* Desktop Right Utility + CTA */}
+        <div className={styles.hsHeaderRight}>
+          <span
+            className={`${styles.hsHeaderHours} ${styles.hsMonoLabel}`}
+            style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
+          >
+            OPEN 24/7 · 3 LOCATIONS
+          </span>
+          <HsPillButton variant="volt">Start free trial</HsPillButton>
+        </div>
+
+        {/* Mobile Menu Trigger (Radix Dialog) */}
+        <div className={styles.hsMobileMenuBtn}>
+          <Dialog.Root open={open} onOpenChange={setOpen}>
+            <Dialog.Trigger asChild>
+              <button
+                type="button"
+                aria-label="Open menu"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors cursor-pointer"
+                style={{
+                  borderColor: "var(--color-border, rgba(245,245,240,0.18))",
+                  color: "var(--color-text, #f5f5f0)",
+                }}
+              >
+                <MenuIcon size={20} strokeWidth={1.6} />
+              </button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />
+              <Dialog.Content
+                className="fixed inset-x-0 top-0 z-50 flex flex-col border-b px-5 pt-4 pb-8 shadow-2xl focus:outline-none"
+                style={{
+                  backgroundColor: "var(--color-bg, #0a0a0a)",
+                  borderColor: "var(--color-border, rgba(245,245,240,0.12))",
+                  color: "var(--color-text, #f5f5f0)",
+                }}
+              >
+                <div className="flex items-center justify-between h-[40px] mb-6">
+                  <Dialog.Title className="inline-flex items-center gap-2.5">
+                    <span
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: "var(--color-accent, #c6ff00)",
+                        color: "var(--color-accent-contrast, #0a0a0a)",
+                      }}
+                    >
+                      <DumbbellIcon size={16} strokeWidth={1.6} />
+                    </span>
+                    <span className={`${styles.hsDisplay} text-[18px] font-extrabold tracking-[-0.03em]`}>
+                      HEAVYSET
+                    </span>
+                  </Dialog.Title>
+                  <Dialog.Close asChild>
+                    <button
+                      type="button"
+                      aria-label="Close menu"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer"
+                      style={{
+                        borderColor: "var(--color-border, rgba(245,245,240,0.18))",
+                        color: "var(--color-text, #f5f5f0)",
+                      }}
+                    >
+                      <PlusIcon size={20} strokeWidth={1.6} className="rotate-45" />
+                    </button>
+                  </Dialog.Close>
+                </div>
+
+                <Dialog.Description className="sr-only">
+                  Site navigation links
+                </Dialog.Description>
+
+                <nav className="flex flex-col divide-y divide-[rgba(245,245,240,0.12)]">
+                  {NAV_LINKS.map((item) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className={`${styles.hsDisplay} py-4 text-[24px] font-extrabold uppercase tracking-[-0.03em] transition-colors`}
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </nav>
+
+                <div className="mt-6 flex flex-col gap-4">
+                  <span
+                    className={styles.hsMonoLabel}
+                    style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
+                  >
+                    OPEN 24/7 · 3 LOCATIONS
+                  </span>
+                  <div onClick={() => setOpen(false)}>
+                    <HsPillButton variant="volt" fullWidth>
+                      Start free trial
+                    </HsPillButton>
+                  </div>
+                </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+        </div>
+      </div>
+    </header>
+  );
+}

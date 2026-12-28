@@ -21,7 +21,12 @@ export type NichePack = "gym" | "restaurant" | "clinic";
 
 export type StyleTag = "dark" | "light" | "bold" | "minimal" | "luxury";
 
-export type StrongXAnimationId = "none" | "spring-lift" | "smooth-ease" | "snappy-slide";
+export type StrongXAnimationId =
+  | "none"
+  | "spring-lift"
+  | "smooth-ease"
+  | "snappy-slide"
+  | "blur-reveal";
 export type AnimationLayer = "text" | "elements" | "section";
 
 export type ThemePresetId =
@@ -33,6 +38,7 @@ export type ThemePresetId =
 
 export type FontPairingId =
   | "strongx-display"
+  | "heavyset-volt"
   | "athletic-impact"
   | "modern-studio"
   | "editorial-luxury"
