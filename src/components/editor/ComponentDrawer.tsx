@@ -34,18 +34,23 @@ interface DraggableVariantCardProps {
 const VIRTUAL_PREVIEW_WIDTH = 1200;
 const MAX_PREVIEW_HEIGHT = 260;
 
-function DraggableVariantCard({
+export interface SectionCardPreviewProps {
+  entry: SectionRegistryEntry;
+  isDark: boolean;
+  settings: SiteSettings;
+  content: SiteContent;
+  isDragging?: boolean;
+  isOverlay?: boolean;
+}
+
+export function SectionCardPreview({
   entry,
   isDark,
   settings,
   content,
-  onInsert,
-}: DraggableVariantCardProps) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `registry:${entry.id}`,
-    data: { type: "registry-item", entry },
-  });
-
+  isDragging = false,
+  isOverlay = false,
+}: SectionCardPreviewProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState(394);
@@ -81,12 +86,12 @@ function DraggableVariantCard({
 
   return (
     <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      onClick={() => onInsert(entry)}
-      className={`group relative cursor-grab active:cursor-grabbing rounded-[10px] border p-1.5 transition-colors duration-150 ${
-        isDragging ? "opacity-45 border-[#3758F9]" : ""
+      className={`group relative rounded-[10px] border p-1.5 transition-colors duration-150 ${
+        isOverlay
+          ? "w-[410px] border-[#3758F9] shadow-2xl cursor-grabbing"
+          : isDragging
+            ? "opacity-45 border-[#3758F9]"
+            : ""
       } ${
         isDark
           ? "border-[#2E2E2E] bg-[#242424] hover:border-[#3758F9]"
@@ -131,6 +136,37 @@ function DraggableVariantCard({
           <p className="truncate text-[12.5px] font-semibold">{entry.thumbnailLabel}</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function DraggableVariantCard({
+  entry,
+  isDark,
+  settings,
+  content,
+  onInsert,
+}: DraggableVariantCardProps) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `registry:${entry.id}`,
+    data: { type: "registry-item", entry },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      onClick={() => onInsert(entry)}
+      className="cursor-grab active:cursor-grabbing"
+    >
+      <SectionCardPreview
+        entry={entry}
+        isDark={isDark}
+        settings={settings}
+        content={content}
+        isDragging={isDragging}
+      />
     </div>
   );
 }

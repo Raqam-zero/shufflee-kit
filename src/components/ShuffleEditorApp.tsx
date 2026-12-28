@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CollisionDetection,
   DndContext,
   DragEndEvent,
   DragOverlay,
@@ -9,11 +10,11 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCenter,
+  pointerWithin,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { CATEGORY_LABELS } from "@/registry/sectionRegistry";
 import {
   EditorThemeMode,
   SectionCategory,
@@ -23,7 +24,7 @@ import {
 } from "@/types/shufflekit";
 import { useEditorStore } from "@/store/useEditorStore";
 import { LeftSidebar } from "./editor/LeftSidebar";
-import { ComponentDrawer } from "./editor/ComponentDrawer";
+import { ComponentDrawer, SectionCardPreview } from "./editor/ComponentDrawer";
 import { TopToolbar } from "./editor/TopToolbar";
 import { BottomBreadcrumbs } from "./editor/BottomBreadcrumbs";
 import { RightInspector } from "./editor/RightInspector";
@@ -236,16 +237,29 @@ export function ShuffleEditorApp() {
   );
 
   // Drag & Drop: from library sheet, within canvas, or within Structure tab
+  const collisionDetection: CollisionDetection = useCallback((args) => {
+    const pointerCollisions = pointerWithin(args);
+    if (pointerCollisions.length > 0) return pointerCollisions;
+    return closestCenter(args);
+  }, []);
+
   const handleDragStart = (event: DragStartEvent) => {
     cancelHoverClose();
     const data = event.active.data.current;
     if (data?.type === "registry-item" && data.entry) {
       setActiveDragEntry(data.entry as SectionRegistryEntry);
+      setActiveCategory(null);
     }
+  };
+
+  const handleDragCancel = () => {
+    setActiveDragEntry(null);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
+    const draggedEntry =
+      (active.data.current?.entry as SectionRegistryEntry | undefined) ?? activeDragEntry;
     setActiveDragEntry(null);
     if (!over) return;
 
@@ -254,13 +268,12 @@ export function ShuffleEditorApp() {
 
     // 1. Drag from Library Sheet -> Canvas
     if (activeStr.startsWith("registry:")) {
-      const entry = active.data.current?.entry as SectionRegistryEntry | undefined;
-      if (entry) {
-        const newUid = storeInsertSection(entry, overStr);
+      if (draggedEntry) {
+        const newUid = storeInsertSection(draggedEntry, overStr);
         setSelectedSectionUid(newUid);
         setActiveCategory(null);
         setReplayKey((k) => k + 1);
-        showToast(`Dropped ${entry.name}`);
+        showToast(`Dropped ${draggedEntry.name}`);
       }
       return;
     }
@@ -286,8 +299,9 @@ export function ShuffleEditorApp() {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={collisionDetection}
       onDragStart={handleDragStart}
+      onDragCancel={handleDragCancel}
       onDragEnd={handleDragEnd}
     >
       <div
@@ -396,15 +410,16 @@ export function ShuffleEditorApp() {
         )}
       </div>
 
-      {/* dnd-kit Drag Overlay */}
-      <DragOverlay>
+      {/* dnd-kit Drag Overlay: renders the exact live section card preview as-is */}
+      <DragOverlay zIndex={120}>
         {activeDragEntry ? (
-          <div className="w-[260px] rounded-xl border-2 border-[#3758F9] bg-white px-4 py-3 text-[#161E2E] shadow-2xl">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#3758F9]">
-              {CATEGORY_LABELS[activeDragEntry.category]}
-            </p>
-            <p className="text-[13.5px] font-semibold">{activeDragEntry.name}</p>
-          </div>
+          <SectionCardPreview
+            entry={activeDragEntry}
+            isDark={editorTheme === "dark"}
+            settings={config.settings}
+            content={config.content}
+            isOverlay
+          />
         ) : null}
       </DragOverlay>
     </DndContext>
