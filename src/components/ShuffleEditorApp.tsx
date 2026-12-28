@@ -545,8 +545,13 @@ export function ShuffleEditorApp() {
 
         {/* Toast Notification */}
         {toastMessage && (
-          <div className="animate-dropdown-in fixed bottom-12 left-1/2 z-[100] -translate-x-1/2 rounded-full bg-[#161E2E] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg">
-            {toastMessage}
+          <div className="pointer-events-none fixed inset-x-0 bottom-12 z-[100] flex justify-center px-4">
+            <div
+              data-testid="editor-toast"
+              className="animate-dropdown-in rounded-full bg-[#161E2E] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg"
+            >
+              {toastMessage}
+            </div>
           </div>
         )}
       </div>
