@@ -176,7 +176,7 @@ export function RightInspector({
               </span>
             </div>
             <p className={`text-[12px] leading-relaxed ${isDark ? "text-[#A3A3A3]" : "text-[#64748B]"}`}>
-              Preview in new tab, AI tools and the Browser view use this page. Click another page on the canvas to switch.
+              Preview in new tab and the Browser view use this page. Click another page on the canvas to switch.
             </p>
           </div>
 

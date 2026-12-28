@@ -319,28 +319,22 @@ export function PagesGridView({
               onMouseDown={(e) => {
                 e.stopPropagation();
                 onSelectPage(page.id);
+                setDraggingPage({
+                  id: page.id,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  origX: x,
+                  origY: y,
+                });
               }}
               onDoubleClick={(e) => {
                 e.stopPropagation();
                 onEditInBrowser(page.id);
               }}
-              className="absolute"
+              className="absolute cursor-grab active:cursor-grabbing"
             >
               {/* Floating Artboard Header matching clean_01_grid_view.png */}
-              <div
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  onSelectPage(page.id);
-                  setDraggingPage({
-                    id: page.id,
-                    startX: e.clientX,
-                    startY: e.clientY,
-                    origX: x,
-                    origY: y,
-                  });
-                }}
-                className="mb-3 flex cursor-move items-center gap-3 px-1"
-              >
+              <div className="mb-3 flex cursor-move items-center gap-3 px-1">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#CBD5E1]" />
@@ -370,16 +364,36 @@ export function PagesGridView({
                 }`}
               >
                 <div className="max-h-[960px] overflow-y-auto shuffle-scroll">
-                  {page.sections.map((sec) => (
-                    <SectionRenderer
-                      key={sec.uid}
-                      section={sec}
-                      device={device}
-                      selectedNodeId={null}
-                      styleTheme={styleTheme}
-                      readOnly
-                    />
-                  ))}
+                  {page.sections.length === 0 ? (
+                    <div className="flex min-h-[540px] flex-col items-center justify-center p-16 text-center select-none">
+                      <video
+                        poster="/assets/info/drag-drop.jpg"
+                        muted
+                        playsInline
+                        autoPlay
+                        loop
+                        src="/assets/info/drag-drop.mp4"
+                        className="mb-5 h-[110px] w-auto rounded-lg"
+                      />
+                      <p className="mb-2 text-[26px] font-bold text-[#161E2E]">
+                        Create a professional looking website.
+                      </p>
+                      <p className="text-[18px] text-[#536387]">
+                        Double-click to edit {page.name} in Browser view.
+                      </p>
+                    </div>
+                  ) : (
+                    page.sections.map((sec) => (
+                      <SectionRenderer
+                        key={sec.uid}
+                        section={sec}
+                        device={device}
+                        selectedNodeId={null}
+                        styleTheme={styleTheme}
+                        readOnly
+                      />
+                    ))
+                  )}
                 </div>
               </div>
             </div>

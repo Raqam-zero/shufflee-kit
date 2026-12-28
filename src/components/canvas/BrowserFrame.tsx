@@ -396,26 +396,40 @@ export function BrowserFrame({
                 }}
               >
                 {activePage.sections.length === 0 ? (
-                  <div className="flex min-h-[680px] flex-col items-center justify-center p-16 text-center">
-                    <div className="mb-4 rounded-xl bg-[#EEF2FF] px-4 py-2 text-[14px] font-semibold uppercase tracking-wider text-[#3758F9]">
-                      Empty Canvas
-                    </div>
-                    <h3 className="mb-3 text-[28px] font-bold text-[#161E2E]">
-                      Hover any category on the left and drag a Flex component here
-                    </h3>
-                    <p className="mb-7 max-w-lg text-[18px] text-[#536387]">
-                      Build <span className="font-semibold text-[#161E2E]">{activePage.name}</span> by dropping components onto the canvas.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenHeadersDrawer();
-                      }}
-                      className="rounded-lg bg-[#3758F9] px-6 py-3 text-[16px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
-                    >
-                      Browse Headers
-                    </button>
+                  <div className="flex min-h-[720px] flex-col items-center justify-center p-16 text-center select-none">
+                    <video
+                      poster="/assets/info/drag-drop.jpg"
+                      muted
+                      playsInline
+                      autoPlay
+                      loop
+                      src="/assets/info/drag-drop.mp4"
+                      className="mb-5 h-[132px] w-auto rounded-lg"
+                    />
+                    {isDraggingFromCatalog || isOver ? (
+                      <p className="text-[28px] font-bold text-[#3758F9] animate-pulse">
+                        Drop it here! :)
+                      </p>
+                    ) : (
+                      <>
+                        <h3 className="mb-2.5 text-[28px] font-bold text-[#161E2E]">
+                          Create a professional looking website.
+                        </h3>
+                        <p className="mb-6 max-w-[520px] text-[17px] leading-relaxed text-[#536387]">
+                          Save time like other Shuffle users who are creating 8,000+ beautiful websites every&nbsp;week.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenHeadersDrawer();
+                          }}
+                          className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[15px] font-medium text-white shadow-sm transition-colors hover:bg-[#2847E0]"
+                        >
+                          Browse Headers
+                        </button>
+                      </>
+                    )}
                   </div>
                 ) : (
                   <SortableContext

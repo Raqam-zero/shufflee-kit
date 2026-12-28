@@ -61,25 +61,25 @@ function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: Draggab
           <Image
             src={item.previewImage}
             alt={item.title}
-            width={480}
-            height={270}
+            width={240}
+            height={135}
             unoptimized
             className="block h-auto w-full object-cover object-top"
           />
         </div>
       ) : (
-        <div className="flex justify-center bg-[#F8FAFC] py-4 overflow-hidden">
+        <div className="flex justify-center bg-[#F8FAFC] py-2.5 overflow-hidden">
           <div
-            className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-sm"
+            className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white shadow-sm"
             style={{
-              width: previewDevice === "mobile" ? "214px" : "395px",
-              height: "280px",
+              width: previewDevice === "mobile" ? "187px" : "355px",
+              height: previewDevice === "mobile" ? "210px" : "200px",
             }}
           >
             <div
               style={{
                 width: previewDevice === "mobile" ? "390px" : "790px",
-                transform: previewDevice === "mobile" ? "scale(0.548)" : "scale(0.5)",
+                transform: previewDevice === "mobile" ? "scale(0.48)" : "scale(0.45)",
                 transformOrigin: "top left",
               }}
             >
@@ -266,9 +266,9 @@ export function ComponentDrawer({
           </div>
         </div>
 
-        {/* Clean Component Cards with Blue Hover Border Only & Live Responsive Previews */}
+        {/* Compact Component Cards with Blue Hover Border Only & Live Responsive Previews */}
         <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
-          <div className="space-y-4">
+          <div className={previewDevice === "tablet" ? "space-y-3" : "grid grid-cols-2 gap-3"}>
             {displayItems.map((item) => (
               <DraggableCatalogCard
                 key={item.id}
