@@ -104,11 +104,14 @@ export function BrowserFrame({
     ? Math.min(1, (containerWidth - 40) / targetVirtualWidth)
     : Math.min(1, containerWidth / targetVirtualWidth);
 
-  const scaledWidth = Math.round(targetVirtualWidth * scale);
-  const scaledHeight = Math.max(540, Math.round(contentHeight * scale));
-
   const tokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
   const visibleSections = sections.filter((s) => !s.hidden);
+
+  const scaledWidth = Math.round(targetVirtualWidth * scale);
+  const scaledHeight =
+    visibleSections.length === 0
+      ? Math.max(540, Math.ceil(contentHeight * scale))
+      : Math.ceil(contentHeight * scale);
 
   return (
     <Tooltip.Provider delayDuration={200}>
@@ -133,7 +136,7 @@ export function BrowserFrame({
               <span className="h-[10px] w-[10px] rounded-full bg-[#27C93F]" />
             </div>
 
-            {/* Center Site Name Pill */}
+            {/* Center Address Pill */}
             <div
               className={`flex h-[32px] w-[240px] sm:w-[310px] items-center justify-center rounded-lg border px-3 text-[13px] font-medium ${
                 isDark
@@ -141,7 +144,7 @@ export function BrowserFrame({
                   : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E]"
               }`}
             >
-              <span className="truncate">{content.siteName} &mdash; index.html</span>
+              <span className="truncate">index.html</span>
             </div>
 
             {/* Responsive Device Toggles */}
@@ -199,11 +202,11 @@ export function BrowserFrame({
               ref={setDropRef}
               style={{
                 width: `${scaledWidth}px`,
-                minHeight: `${scaledHeight}px`,
+                height: `${scaledHeight}px`,
                 ...tokenStyle,
               }}
-              className={`sk-canvas relative shrink-0 transition-all duration-200 ${
-                isFramedNarrow ? "rounded-lg shadow-lg overflow-hidden" : ""
+              className={`sk-canvas relative shrink-0 overflow-hidden transition-all duration-200 ${
+                isFramedNarrow ? "rounded-lg shadow-lg" : ""
               } ${
                 isOver || isDraggingFromLibrary
                   ? "ring-2 ring-inset ring-[#3758F9]/80"
