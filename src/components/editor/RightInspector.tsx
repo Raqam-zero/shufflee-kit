@@ -3,7 +3,6 @@
 import React from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import * as Select from "@radix-ui/react-select";
-import * as Slider from "@radix-ui/react-slider";
 import * as Tabs from "@radix-ui/react-tabs";
 import {
   FONT_PAIRINGS,
@@ -219,55 +218,6 @@ export function RightInspector({
                   </Select.Content>
                 </Select.Portal>
               </Select.Root>
-            </div>
-
-            {/* Radius & Section Padding Sliders */}
-            <div className="space-y-4">
-              <div>
-                <div className="mb-1.5 flex justify-between text-[11.5px]">
-                  <span className="font-medium opacity-80">Corner Radius</span>
-                  <span className="font-mono font-semibold">{settings.radius}px</span>
-                </div>
-                <Slider.Root
-                  className="relative flex h-5 w-full touch-none items-center select-none"
-                  min={0}
-                  max={24}
-                  step={2}
-                  value={[settings.radius]}
-                  onValueChange={([val]) => onUpdateSettings({ radius: val })}
-                >
-                  <Slider.Track className={`relative h-1.5 grow rounded-full ${isDark ? "bg-[#333333]" : "bg-[#E2E8F0]"}`}>
-                    <Slider.Range className="absolute h-full rounded-full bg-[#3758F9]" />
-                  </Slider.Track>
-                  <Slider.Thumb
-                    aria-label="Corner radius"
-                    className="block h-3.5 w-3.5 rounded-full border border-[#3758F9] bg-white shadow focus:outline-none"
-                  />
-                </Slider.Root>
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex justify-between text-[11.5px]">
-                  <span className="font-medium opacity-80">Section Padding</span>
-                  <span className="font-mono font-semibold">{settings.sectionPadding}px</span>
-                </div>
-                <Slider.Root
-                  className="relative flex h-5 w-full touch-none items-center select-none"
-                  min={40}
-                  max={112}
-                  step={8}
-                  value={[settings.sectionPadding]}
-                  onValueChange={([val]) => onUpdateSettings({ sectionPadding: val })}
-                >
-                  <Slider.Track className={`relative h-1.5 grow rounded-full ${isDark ? "bg-[#333333]" : "bg-[#E2E8F0]"}`}>
-                    <Slider.Range className="absolute h-full rounded-full bg-[#3758F9]" />
-                  </Slider.Track>
-                  <Slider.Thumb
-                    aria-label="Section padding"
-                    className="block h-3.5 w-3.5 rounded-full border border-[#3758F9] bg-white shadow focus:outline-none"
-                  />
-                </Slider.Root>
-              </div>
             </div>
 
             {/* Accordion 2: StrongX 3-Layer Animations (Text, Elements, Section) */}
