@@ -44,7 +44,8 @@ export const NICHE_LABELS: Record<NichePack, string> = {
 const SxHeaderAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
   React.createElement(StrongXHeader, { compact });
 const SxHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeroSection);
-const SxServicesAdapter: React.FC<SectionComponentProps> = () => React.createElement(OurServices);
+const SxServicesAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
+  React.createElement(OurServices, { compact });
 const SxFeaturesAdapter: React.FC<SectionComponentProps> = () => React.createElement(FeatureOneSection);
 const SxTransformAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
   React.createElement(BodyTransformSection, { compact });

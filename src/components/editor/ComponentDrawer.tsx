@@ -123,6 +123,8 @@ export function SectionCardPreview({
               width: `${VIRTUAL_PREVIEW_WIDTH}px`,
               transform: `scale(${containScale})`,
               transformOrigin: "top left",
+              containerType: "inline-size",
+              containerName: "sk-viewport",
             }}
           >
             <SectionComp content={content} compact={false} isMobile={false} paddingScale="compact" />

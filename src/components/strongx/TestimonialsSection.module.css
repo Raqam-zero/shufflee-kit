@@ -187,7 +187,7 @@
 }
 
 /* Tablet breakpoint matching Framer (810px - 1199px) */
-@media (max-width: 1199px) and (min-width: 810px) {
+@container sk-viewport (max-width: 1199px) and (min-width: 810px) {
   .section {
     gap: 32px;
     padding: 56px 0 64px;
@@ -195,7 +195,7 @@
 }
 
 /* Mobile breakpoint matching Framer (<= 809px) */
-@media (max-width: 809px) {
+@container sk-viewport (max-width: 809px) {
   .section {
     gap: 36px;
     padding: 72px 0;

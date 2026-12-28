@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowUpRight, Globe } from "lucide-react";
+import { ArrowUpRight, Globe, Menu } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { StrongXLogo } from "./StrongXLogo";
 
@@ -29,7 +29,7 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
       }}
     >
       <div
-        className={`mx-auto flex items-center justify-between gap-4 ${compact ? "px-4 py-3.5" : "px-8 py-4"}`}
+        className={`mx-auto flex items-center justify-between gap-4 ${compact ? "px-4 py-3" : "px-8 py-4"}`}
         style={{ maxWidth: "var(--container-max, 1200px)" }}
       >
         <div className="flex shrink-0 items-center">
@@ -65,7 +65,19 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
             <span>{isAr ? "EN" : "العربية"}</span>
           </button>
 
-          {!compact && (
+          {compact ? (
+            <span
+              aria-label="Open menu"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg"
+              style={{
+                backgroundColor: "var(--color-surface, #1a1a1a)",
+                color: "var(--color-white, #ffffff)",
+                border: "1px solid var(--color-divider, rgb(38, 38, 38))",
+              }}
+            >
+              <Menu size={18} />
+            </span>
+          ) : (
             <span
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold uppercase tracking-wide"
               style={{

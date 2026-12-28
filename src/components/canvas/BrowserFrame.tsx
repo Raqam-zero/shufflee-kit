@@ -255,6 +255,8 @@ export function BrowserFrame({
                   style={{
                     width: `${targetVirtualWidth}px`,
                     zoom: scale,
+                    containerType: "inline-size",
+                    containerName: "sk-viewport",
                   }}
                 >
                   <CanvasScrollProvider scrollContainerRef={viewportRef} zoomScale={scale}>

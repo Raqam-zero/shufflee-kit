@@ -16,7 +16,7 @@
   border-bottom: 1px solid var(--color-surface);
 }
 
-@media (min-width: 1200px) {
+@container sk-viewport (min-width: 1200px) {
   .stickyDesktopHidden {
     opacity: 0;
     pointer-events: none;
@@ -416,7 +416,7 @@
 }
 
 /* Breakpoints matching DESIGN.md */
-@media (max-width: 1199px) {
+@container sk-viewport (max-width: 1199px) {
   .heroHeader {
     display: none;
   }

@@ -285,7 +285,7 @@
   border-color: var(--color-yellow);
 }
 
-@media (max-width: 1120px) {
+@container sk-viewport (max-width: 1120px) {
   .topGrid {
     grid-template-columns: 1fr 1fr;
   }
@@ -319,7 +319,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@container sk-viewport (max-width: 640px) {
   .footer {
     padding-bottom: 32px;
   }

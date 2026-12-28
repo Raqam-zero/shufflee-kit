@@ -206,7 +206,7 @@
 }
 
 /* Tablet (810px - 1199px) */
-@media (max-width: 1199px) {
+@container sk-viewport (max-width: 1199px) {
   .section {
     padding: 56px 0 48px;
     gap: 40px;
@@ -223,7 +223,7 @@
 }
 
 /* Mobile (<= 809px): Fitlee-style horizontal swipeable tall portrait cards */
-@media (max-width: 809px) {
+@container sk-viewport (max-width: 809px) {
   .section {
     padding: 64px 0 72px;
     gap: 28px;

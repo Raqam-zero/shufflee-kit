@@ -99,7 +99,12 @@ export default function PreviewPage() {
       <main className="flex flex-1 justify-center overflow-x-hidden p-0 sm:p-4">
         <div
           className="sk-canvas w-full overflow-x-hidden shadow-lg transition-all duration-200"
-          style={{ maxWidth: maxW, ...tokenStyle }}
+          style={{
+            maxWidth: maxW,
+            containerType: "inline-size",
+            containerName: "sk-viewport",
+            ...tokenStyle,
+          }}
         >
           {config.sections
             .filter((s) => !s.hidden)

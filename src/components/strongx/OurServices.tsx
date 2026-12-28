@@ -264,7 +264,7 @@ function ServiceColumn({
   );
 }
 
-export function OurServices() {
+export function OurServices({ compact = false }: { compact?: boolean }) {
   const { isAr, isRtl, t } = useLanguage();
   const prefersReduced = useReducedMotion();
   const externalMotion = useIsExternalMotion();
@@ -280,7 +280,7 @@ export function OurServices() {
   const wheelLockRef = useRef(false);
 
   const isMobileViewport = () =>
-    typeof window !== "undefined" && window.innerWidth <= 809;
+    compact || (viewportRef.current ? viewportRef.current.clientWidth <= 809 : false);
 
   const handleMobileScroll = () => {
     const el = viewportRef.current;

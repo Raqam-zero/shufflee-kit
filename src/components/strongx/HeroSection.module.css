@@ -69,7 +69,7 @@
   color: #070708;
 }
 
-@media (max-width: 1040px) {
+@container sk-viewport (max-width: 1040px) {
   .quickNav {
     display: none;
   }
@@ -85,7 +85,7 @@
   will-change: transform;
 }
 
-@media (max-width: 809px) {
+@container sk-viewport (max-width: 809px) {
   .bgParallaxLayer {
     position: absolute;
     height: 100%;
@@ -396,7 +396,7 @@
 }
 
 /* Tablet (810px - 1199px) */
-@media (max-width: 1199px) {
+@container sk-viewport (max-width: 1199px) {
   .mobileHeaderSpacer {
     display: none;
   }
@@ -412,7 +412,7 @@
 }
 
 /* Mobile (<= 809px) */
-@media (max-width: 809px) {
+@container sk-viewport (max-width: 809px) {
   .heroStage {
     padding: 0;
   }
@@ -461,7 +461,7 @@
   display: none;
 }
 
-@media (max-width: 767px) {
+@container sk-viewport (max-width: 767px) {
   .heroSection {
     height: auto;
     min-height: 82svh;

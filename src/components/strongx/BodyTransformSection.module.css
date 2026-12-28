@@ -332,7 +332,7 @@
   font-size: 22px;
 }
 
-@media (max-width: 1023px) {
+@container sk-viewport (max-width: 1023px) {
   .section {
     height: auto;
   }

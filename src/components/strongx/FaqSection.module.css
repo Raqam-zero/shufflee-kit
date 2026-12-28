@@ -129,7 +129,7 @@
   color: rgba(28, 28, 28, 0.85);
 }
 
-@media (max-width: 1199px) {
+@container sk-viewport (max-width: 1199px) {
   .section {
     padding: 80px 32px;
   }
@@ -141,7 +141,7 @@
   }
 }
 
-@media (max-width: 809px) {
+@container sk-viewport (max-width: 809px) {
   .section {
     padding: 72px 24px;
     overflow: hidden;
