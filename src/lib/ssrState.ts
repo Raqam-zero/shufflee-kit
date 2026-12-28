@@ -1,0 +1,141 @@
+import {
+  DEFAULT_SITE_CONFIG,
+  DEFAULT_SITE_SETTINGS,
+  getFontPairing,
+  getStrongXAnimation,
+  getThemePreset,
+} from "@/lib/tokens";
+import {
+  DevicePreset,
+  EditorThemeMode,
+  PageSectionInstance,
+  SiteConfig,
+  SiteSettings,
+} from "@/types/shufflekit";
+
+export const SSR_STATE_COOKIE = "shufflekit_ssr_state";
+
+export interface InitialEditorSnapshot {
+  editorTheme: EditorThemeMode;
+  device: DevicePreset;
+  config: SiteConfig;
+}
+
+type CompactSectionTuple = [
+  uid: string,
+  sectionId: string,
+  locked: 0 | 1,
+  hidden: 0 | 1,
+  paddingScale: "" | "compact" | "normal" | "spacious",
+];
+
+interface CompactCookiePayload {
+  t: EditorThemeMode;
+  d: DevicePreset;
+  s: CompactSectionTuple[];
+  cfg: Partial<SiteSettings>;
+}
+
+export function sanitizeSiteConfig(
+  rawConfig: SiteConfig,
+  isValidSection: (sectionId: string) => boolean = (id) => id.trim().length > 0
+): SiteConfig {
+  const validSections = (rawConfig.sections ?? []).filter((s) =>
+    isValidSection(s.sectionId)
+  );
+  return {
+    ...DEFAULT_SITE_CONFIG,
+    ...rawConfig,
+    sections: validSections,
+    settings: {
+      ...DEFAULT_SITE_SETTINGS,
+      ...(rawConfig.settings ?? {}),
+      themeId: getThemePreset(rawConfig.settings?.themeId ?? DEFAULT_SITE_SETTINGS.themeId).id,
+      fontPairingId: getFontPairing(
+        rawConfig.settings?.fontPairingId ?? DEFAULT_SITE_SETTINGS.fontPairingId
+      ).id,
+      textAnimation: getStrongXAnimation(
+        rawConfig.settings?.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
+      ),
+      elementsAnimation: getStrongXAnimation(
+        rawConfig.settings?.elementsAnimation ?? DEFAULT_SITE_SETTINGS.elementsAnimation
+      ),
+      sectionAnimation: getStrongXAnimation(
+        rawConfig.settings?.sectionAnimation ?? DEFAULT_SITE_SETTINGS.sectionAnimation
+      ),
+    },
+  };
+}
+
+export function serializeSnapshotForCookie(snap: InitialEditorSnapshot): string {
+  const payload: CompactCookiePayload = {
+    t: snap.editorTheme === "dark" ? "dark" : "light",
+    d: snap.device,
+    s: snap.config.sections.map((sec) => [
+      sec.uid,
+      sec.sectionId,
+      sec.locked ? 1 : 0,
+      sec.hidden ? 1 : 0,
+      sec.paddingScale ?? "",
+    ]),
+    cfg: {
+      themeId: snap.config.settings.themeId,
+      customTheme: snap.config.settings.customTheme,
+      fontPairingId: snap.config.settings.fontPairingId,
+      textAnimation: snap.config.settings.textAnimation,
+      elementsAnimation: snap.config.settings.elementsAnimation,
+      sectionAnimation: snap.config.settings.sectionAnimation,
+    },
+  };
+  return encodeURIComponent(JSON.stringify(payload));
+}
+
+export function parseSnapshotCookie(raw: string | undefined): InitialEditorSnapshot | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(raw)) as Partial<CompactCookiePayload>;
+    if (!parsed || typeof parsed !== "object") return null;
+
+    const editorTheme: EditorThemeMode = parsed.t === "dark" ? "dark" : "light";
+    const device: DevicePreset =
+      parsed.d === "large" ||
+      parsed.d === "desktop" ||
+      parsed.d === "tablet" ||
+      parsed.d === "mobile"
+        ? parsed.d
+        : "desktop";
+
+    const sections: PageSectionInstance[] = Array.isArray(parsed.s)
+      ? parsed.s
+          .filter(
+            (item): item is CompactSectionTuple =>
+              Array.isArray(item) &&
+              typeof item[0] === "string" &&
+              typeof item[1] === "string" &&
+              item[1].trim().length > 0
+          )
+          .map((item) => ({
+            uid: item[0],
+            sectionId: item[1],
+            locked: item[2] === 1,
+            hidden: item[3] === 1,
+            ...(item[4] === "compact" || item[4] === "normal" || item[4] === "spacious"
+              ? { paddingScale: item[4] }
+              : {}),
+          }))
+      : [];
+
+    const config = sanitizeSiteConfig({
+      ...DEFAULT_SITE_CONFIG,
+      sections,
+      settings: {
+        ...DEFAULT_SITE_SETTINGS,
+        ...(parsed.cfg ?? {}),
+      },
+    });
+
+    return { editorTheme, device, config };
+  } catch {
+    return null;
+  }
+}

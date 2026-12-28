@@ -3,13 +3,12 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { arrayMove } from "@dnd-kit/sortable";
+import { DEFAULT_SITE_CONFIG } from "@/lib/tokens";
 import {
-  DEFAULT_SITE_CONFIG,
-  DEFAULT_SITE_SETTINGS,
-  getFontPairing,
-  getStrongXAnimation,
-  getThemePreset,
-} from "@/lib/tokens";
+  SSR_STATE_COOKIE,
+  sanitizeSiteConfig,
+  serializeSnapshotForCookie,
+} from "@/lib/ssrState";
 import { getSectionById, pickDifferentVariant } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
@@ -267,7 +266,10 @@ export const useEditorStore = create<EditorStoreState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
-          const sanitizedConfig = sanitizeSiteConfig(state.config);
+          const sanitizedConfig = sanitizeSiteConfig(
+            state.config,
+            (id) => Boolean(getSectionById(id))
+          );
           state.config = sanitizedConfig;
           state.history = [sanitizedConfig];
           state.historyIdx = 0;
@@ -278,32 +280,37 @@ export const useEditorStore = create<EditorStoreState>()(
   )
 );
 
-function sanitizeSiteConfig(rawConfig: SiteConfig): SiteConfig {
-  const validSections = (rawConfig.sections ?? []).filter((s) =>
-    Boolean(getSectionById(s.sectionId))
-  );
-  return {
-    ...DEFAULT_SITE_CONFIG,
-    ...rawConfig,
-    sections: validSections,
-    settings: {
-      ...DEFAULT_SITE_SETTINGS,
-      ...(rawConfig.settings ?? {}),
-      themeId: getThemePreset(rawConfig.settings?.themeId ?? DEFAULT_SITE_SETTINGS.themeId).id,
-      fontPairingId: getFontPairing(
-        rawConfig.settings?.fontPairingId ?? DEFAULT_SITE_SETTINGS.fontPairingId
-      ).id,
-      textAnimation: getStrongXAnimation(
-        rawConfig.settings?.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
-      ),
-      elementsAnimation: getStrongXAnimation(
-        rawConfig.settings?.elementsAnimation ?? DEFAULT_SITE_SETTINGS.elementsAnimation
-      ),
-      sectionAnimation: getStrongXAnimation(
-        rawConfig.settings?.sectionAnimation ?? DEFAULT_SITE_SETTINGS.sectionAnimation
-      ),
-    },
-  };
+function writeSnapshotCookie(state: {
+  editorTheme: EditorThemeMode;
+  device: DevicePreset;
+  config: SiteConfig;
+}) {
+  if (typeof document === "undefined") return;
+  try {
+    const encoded = serializeSnapshotForCookie(state);
+    if (encoded.length <= 3800) {
+      document.cookie = `${SSR_STATE_COOKIE}=${encoded}; path=/; max-age=31536000; samesite=lax`;
+    }
+  } catch {
+    // Ignore cookie errors
+  }
+}
+
+function clearSnapshotCookie() {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = `${SSR_STATE_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  } catch {
+    // Ignore cookie errors
+  }
+}
+
+if (typeof window !== "undefined") {
+  useEditorStore.subscribe((state) => {
+    if (state.hasHydrated) {
+      writeSnapshotCookie(state);
+    }
+  });
 }
 
 export function hydrateEditorStoreSync(force = false): void {
@@ -313,7 +320,15 @@ export function hydrateEditorStoreSync(force = false): void {
   try {
     const raw = window.localStorage.getItem(EDITOR_STORE_KEY);
     if (!raw) {
-      useEditorStore.setState({ hasHydrated: true });
+      clearSnapshotCookie();
+      useEditorStore.setState({
+        editorTheme: "light",
+        device: "desktop",
+        config: DEFAULT_SITE_CONFIG,
+        history: [DEFAULT_SITE_CONFIG],
+        historyIdx: 0,
+        hasHydrated: true,
+      });
       return;
     }
     const parsed = JSON.parse(raw) as {
@@ -325,27 +340,32 @@ export function hydrateEditorStoreSync(force = false): void {
     };
     const saved = parsed?.state;
     if (!saved) {
+      clearSnapshotCookie();
       useEditorStore.setState({ hasHydrated: true });
       return;
     }
     const sanitizedConfig = saved.config
-      ? sanitizeSiteConfig(saved.config)
+      ? sanitizeSiteConfig(saved.config, (id) => Boolean(getSectionById(id)))
       : DEFAULT_SITE_CONFIG;
+    const editorTheme: EditorThemeMode = saved.editorTheme === "dark" ? "dark" : "light";
+    const device: DevicePreset =
+      saved.device === "large" ||
+      saved.device === "desktop" ||
+      saved.device === "tablet" ||
+      saved.device === "mobile"
+        ? saved.device
+        : "desktop";
 
-    useEditorStore.setState({
-      editorTheme: saved.editorTheme === "dark" ? "dark" : "light",
-      device:
-        saved.device === "large" ||
-        saved.device === "desktop" ||
-        saved.device === "tablet" ||
-        saved.device === "mobile"
-          ? saved.device
-          : "desktop",
+    const nextState = {
+      editorTheme,
+      device,
       config: sanitizedConfig,
       history: [sanitizedConfig],
       historyIdx: 0,
       hasHydrated: true,
-    });
+    };
+    useEditorStore.setState(nextState);
+    writeSnapshotCookie(nextState);
   } catch {
     useEditorStore.setState({ hasHydrated: true });
   }

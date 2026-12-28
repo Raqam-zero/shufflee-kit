@@ -176,63 +176,65 @@ export function BrowserFrame({
           </div>
 
           {/* Preview Viewport */}
-          {!hasHydrated ? (
-            <div
-              ref={(node) => {
-                viewportRef.current = node;
-                setDropRef(node);
-              }}
-              className={`flex flex-1 ${isDark ? "bg-[#1A1A1A]" : "bg-white"}`}
-            />
-          ) : visibleSections.length === 0 ? (
-            <div
-              ref={(node) => {
-                viewportRef.current = node;
-                setDropRef(node);
-              }}
-              onClick={() => onSelectSection(null)}
-              className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden p-8 text-center select-none ${
-                isDark ? "bg-[#1A1A1A] text-white" : "bg-white text-[#161E2E]"
-              } ${
-                isOver || isDraggingFromLibrary
-                  ? "ring-2 ring-inset ring-[#3758F9]/80"
-                  : ""
-              }`}
-            >
-              <video
-                poster="/assets/info/drag-drop.jpg"
-                muted
-                playsInline
-                autoPlay
-                loop
-                src="/assets/info/drag-drop.mp4"
-                className="mb-4 h-[116px] w-auto rounded-lg"
+          {visibleSections.length === 0 ? (
+            !hasHydrated ? (
+              <div
+                ref={(node) => {
+                  viewportRef.current = node;
+                  setDropRef(node);
+                }}
+                className={`flex flex-1 ${isDark ? "bg-[#1A1A1A]" : "bg-white"}`}
               />
-              {isDraggingFromLibrary || isOver ? (
-                <p className="text-[22px] font-bold text-[#3758F9] animate-pulse">
-                  Drop it here! :)
-                </p>
-              ) : (
-                <>
-                  <h3 className="mb-2 text-[22px] font-bold">
-                    Assemble your next client site.
-                  </h3>
-                  <p className={`mb-5 max-w-[440px] text-[14.5px] leading-relaxed ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
-                    Drag or click any section from the Sections sidebar on the left to build your page.
+            ) : (
+              <div
+                ref={(node) => {
+                  viewportRef.current = node;
+                  setDropRef(node);
+                }}
+                onClick={() => onSelectSection(null)}
+                className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden p-8 text-center select-none ${
+                  isDark ? "bg-[#1A1A1A] text-white" : "bg-white text-[#161E2E]"
+                } ${
+                  isOver || isDraggingFromLibrary
+                    ? "ring-2 ring-inset ring-[#3758F9]/80"
+                    : ""
+                }`}
+              >
+                <video
+                  poster="/assets/info/drag-drop.jpg"
+                  muted
+                  playsInline
+                  autoPlay
+                  loop
+                  src="/assets/info/drag-drop.mp4"
+                  className="mb-4 h-[116px] w-auto rounded-lg"
+                />
+                {isDraggingFromLibrary || isOver ? (
+                  <p className="text-[22px] font-bold text-[#3758F9] animate-pulse">
+                    Drop it here! :)
                   </p>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenLibrary();
-                    }}
-                    className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[14px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
-                  >
-                    Browse Sections
-                  </button>
-                </>
-              )}
-            </div>
+                ) : (
+                  <>
+                    <h3 className="mb-2 text-[22px] font-bold">
+                      Assemble your next client site.
+                    </h3>
+                    <p className={`mb-5 max-w-[440px] text-[14.5px] leading-relaxed ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
+                      Drag or click any section from the Sections sidebar on the left to build your page.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenLibrary();
+                      }}
+                      className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[14px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
+                    >
+                      Browse Sections
+                    </button>
+                  </>
+                )}
+              </div>
+            )
           ) : (
             <div
               ref={viewportRef}

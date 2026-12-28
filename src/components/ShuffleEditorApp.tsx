@@ -21,6 +21,7 @@ import {
   SectionRegistryEntry,
   SiteSettings,
 } from "@/types/shufflekit";
+import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
 import { LeftSidebar } from "./editor/LeftSidebar";
 import { ComponentDrawer, SectionCardPreview } from "./editor/ComponentDrawer";
@@ -30,13 +31,21 @@ import { RightInspector } from "./editor/RightInspector";
 import { MobileResolutionGuard } from "./editor/MobileResolutionGuard";
 import { BrowserFrame } from "./canvas/BrowserFrame";
 
-export function ShuffleEditorApp() {
+interface ShuffleEditorAppProps {
+  initialSnapshot?: InitialEditorSnapshot | null;
+}
+
+export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppProps) {
   const editorTheme = useEditorStore((s) => s.editorTheme);
   const device = useEditorStore((s) => s.device);
   const config = useEditorStore((s) => s.config);
   const history = useEditorStore((s) => s.history);
   const historyIdx = useEditorStore((s) => s.historyIdx);
   const hasHydrated = useEditorStore((s) => s.hasHydrated);
+
+  const activeEditorTheme = hasHydrated ? editorTheme : (initialSnapshot?.editorTheme ?? editorTheme);
+  const activeDevice = hasHydrated ? device : (initialSnapshot?.device ?? device);
+  const activeConfig = hasHydrated ? config : (initialSnapshot?.config ?? config);
 
   const setEditorTheme = useEditorStore((s) => s.setEditorTheme);
   const setDevice = useEditorStore((s) => s.setDevice);
@@ -121,8 +130,8 @@ export function ShuffleEditorApp() {
   );
 
   const selectedSection = useMemo(
-    () => config.sections.find((s) => s.uid === selectedSectionUid) ?? null,
-    [config.sections, selectedSectionUid]
+    () => activeConfig.sections.find((s) => s.uid === selectedSectionUid) ?? null,
+    [activeConfig.sections, selectedSectionUid]
   );
 
   // Shuffle All unlocked sections
@@ -282,7 +291,7 @@ export function ShuffleEditorApp() {
     >
       <div
         className={`flex h-screen w-screen overflow-hidden ${
-          editorTheme === "dark"
+          activeEditorTheme === "dark"
             ? "dark-mode bg-[#131313] text-[#DFDFDF]"
             : "bg-[#F4F5F7] text-[#212529]"
         }`}
@@ -291,7 +300,7 @@ export function ShuffleEditorApp() {
 
         {/* Left 260px Sidebar: Radix Accordion Sections Only */}
         <LeftSidebar
-          theme={editorTheme}
+          theme={activeEditorTheme}
           activeCategory={activeCategory}
           onHoverCategory={(cat) => {
             cancelHoverClose();
@@ -306,11 +315,11 @@ export function ShuffleEditorApp() {
 
         {/* Slide-Out Radix Sheet reading ONLY from SECTION_REGISTRY */}
         <ComponentDrawer
-          theme={editorTheme}
+          theme={activeEditorTheme}
           activeCategory={activeCategory}
           nicheFilter="all"
-          settings={config.settings}
-          content={config.content}
+          settings={activeConfig.settings}
+          content={activeConfig.content}
           onMouseEnterDrawer={cancelHoverClose}
           onMouseLeaveDrawer={scheduleHoverClose}
           onClose={() => setActiveCategory(null)}
@@ -320,7 +329,7 @@ export function ShuffleEditorApp() {
         {/* Center Column: Top Toolbar (83px) + Browser Canvas + Bottom Bar (32px) */}
         <main id="main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TopToolbar
-            theme={editorTheme}
+            theme={activeEditorTheme}
             onChangeTheme={handleChangeEditorTheme}
             onShuffleAll={handleShuffleAll}
             onReplayAnimations={() => setReplayKey((k) => k + 1)}
@@ -328,12 +337,12 @@ export function ShuffleEditorApp() {
           />
 
           <BrowserFrame
-            theme={editorTheme}
-            device={device}
-            sections={config.sections}
+            theme={activeEditorTheme}
+            device={activeDevice}
+            sections={activeConfig.sections}
             selectedSectionUid={selectedSectionUid}
-            settings={config.settings}
-            content={config.content}
+            settings={activeConfig.settings}
+            content={activeConfig.content}
             replayKey={replayKey}
             hasHydrated={hasHydrated}
             isDraggingFromLibrary={activeDragEntry !== null}
@@ -347,9 +356,9 @@ export function ShuffleEditorApp() {
           />
 
           <BottomBreadcrumbs
-            theme={editorTheme}
+            theme={activeEditorTheme}
             selectedSection={selectedSection}
-            sectionCount={config.sections.length}
+            sectionCount={activeConfig.sections.length}
             canUndo={canUndo}
             canRedo={canRedo}
             onUndo={handleUndo}
@@ -360,8 +369,8 @@ export function ShuffleEditorApp() {
 
         {/* Right 260px Inspector: Site Global Settings */}
         <RightInspector
-          theme={editorTheme}
-          settings={config.settings}
+          theme={activeEditorTheme}
+          settings={activeConfig.settings}
           onUpdateSettings={handleUpdateSettings}
           onReplayAnimations={() => setReplayKey((k) => k + 1)}
         />
@@ -384,9 +393,9 @@ export function ShuffleEditorApp() {
         {activeDragEntry ? (
           <SectionCardPreview
             entry={activeDragEntry}
-            isDark={editorTheme === "dark"}
-            settings={config.settings}
-            content={config.content}
+            isDark={activeEditorTheme === "dark"}
+            settings={activeConfig.settings}
+            content={activeConfig.content}
             isOverlay
           />
         ) : null}
