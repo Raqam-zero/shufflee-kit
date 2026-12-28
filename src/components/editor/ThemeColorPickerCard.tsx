@@ -6,7 +6,6 @@ import {
   ColorPickerContent,
   ColorPickerPanel,
 } from "@/components/reui/color-picker";
-import { Card, CardContent } from "@/components/ui/card";
 import { PopoverTrigger } from "@/components/ui/popover";
 import { resolveActiveTheme } from "@/lib/tokens";
 import {
@@ -98,8 +97,7 @@ export function ThemeColorPickerCard({
   };
 
   return (
-    <Card size="sm" className="w-full shadow-none">
-      <CardContent className="space-y-2.5 px-2.5">
+    <div className="space-y-2.5">
         {/* Theme Color Role Cards: click any card to open its ColorPicker Popover */}
         <div className="space-y-1.5">
           {ROLE_LABELS.map((role) => {
@@ -227,7 +225,6 @@ export function ThemeColorPickerCard({
             Light Base
           </button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
   );
 }

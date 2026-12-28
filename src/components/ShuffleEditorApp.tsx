@@ -19,7 +19,6 @@ import {
   EditorThemeMode,
   SectionCategory,
   SectionRegistryEntry,
-  SiteContent,
   SiteSettings,
 } from "@/types/shufflekit";
 import { useEditorStore } from "@/store/useEditorStore";
@@ -49,10 +48,7 @@ export function ShuffleEditorApp() {
   const storeShuffleAll = useEditorStore((s) => s.shuffleAll);
   const storeDuplicateSection = useEditorStore((s) => s.duplicateSection);
   const storeRemoveSection = useEditorStore((s) => s.removeSection);
-  const storeUpdateSectionPadding = useEditorStore((s) => s.updateSectionPadding);
   const storeUpdateSettings = useEditorStore((s) => s.updateSettings);
-  const storeUpdateContent = useEditorStore((s) => s.updateContent);
-  const storeUpdatePricingPlan = useEditorStore((s) => s.updatePricingPlan);
 
   const [activeCategory, setActiveCategory] = useState<SectionCategory | null>(null);
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
@@ -171,13 +167,6 @@ export function ShuffleEditorApp() {
     [storeRemoveSection, selectedSectionUid, showToast]
   );
 
-  const handleUpdateSectionPadding = useCallback(
-    (uid: string, paddingScale: "compact" | "normal" | "spacious") => {
-      storeUpdateSectionPadding(uid, paddingScale);
-    },
-    [storeUpdateSectionPadding]
-  );
-
   const handleInsertSection = useCallback(
     (entry: SectionRegistryEntry) => {
       const newUid = storeInsertSection(entry);
@@ -222,21 +211,7 @@ export function ShuffleEditorApp() {
     [storeUpdateSettings, runInstantThemeSwitch]
   );
 
-  const handleUpdateContent = useCallback(
-    (partial: Partial<SiteContent>) => {
-      storeUpdateContent(partial);
-    },
-    [storeUpdateContent]
-  );
-
-  const handleUpdatePricingPlan = useCallback(
-    (planId: string, partial: Partial<SiteContent["pricingPlans"][number]>) => {
-      storeUpdatePricingPlan(planId, partial);
-    },
-    [storeUpdatePricingPlan]
-  );
-
-  // Drag & Drop: from library sheet, within canvas, or within Structure tab
+  // Drag & Drop: from library sheet or within canvas
   const collisionDetection: CollisionDetection = useCallback((args) => {
     const pointerCollisions = pointerWithin(args);
     if (pointerCollisions.length > 0) return pointerCollisions;
@@ -381,19 +356,11 @@ export function ShuffleEditorApp() {
           />
         </main>
 
-        {/* Right 260px Inspector: Site Tab + Section Tab */}
+        {/* Right 260px Inspector: Site Global Settings */}
         <RightInspector
           theme={editorTheme}
           settings={config.settings}
-          content={config.content}
-          selectedSection={selectedSection}
           onUpdateSettings={handleUpdateSettings}
-          onUpdateContent={handleUpdateContent}
-          onUpdatePricingPlan={handleUpdatePricingPlan}
-          onShuffleSection={handleShuffleSection}
-          onDuplicateSection={handleDuplicateSection}
-          onRemoveSection={handleRemoveSection}
-          onUpdateSectionPadding={handleUpdateSectionPadding}
           onReplayAnimations={() => setReplayKey((k) => k + 1)}
         />
 
