@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import confetti from "canvas-confetti";
 import {
   DndContext,
   DragEndEvent,
@@ -16,6 +17,7 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   COLOR_VARIANTS,
+  DEFAULT_STYLE_THEME,
   INITIAL_PAGES,
   SIDEBAR_GROUPS,
   createSectionInstance,
@@ -27,6 +29,9 @@ import {
   EditorPage,
   ExportFormat,
   ExportProvider,
+  NodeCustomStyles,
+  PersistedProjectSnapshot,
+  SectionTemplateKey,
   StyleThemeConfig,
   ThemeMode,
   ViewMode,
@@ -41,13 +46,7 @@ import { BrowserFrame } from "./canvas/BrowserFrame";
 import { PagesGridView } from "./canvas/PagesGridView";
 import { EditorModals } from "./modals/EditorModals";
 
-const DEFAULT_STYLE_THEME: StyleThemeConfig = {
-  accentHex: "#22C55E",
-  accentHoverHex: "#16A34A",
-  accentTintHex: "#DCFCE7",
-  buttonRadius: "6px",
-  headingScale: "normal",
-};
+const STORAGE_KEY = "shuffle_editor_project_v1";
 
 type ActiveModal =
   | null
@@ -56,7 +55,6 @@ type ActiveModal =
   | "tools"
   | "html"
   | "ai-agent"
-  | "account"
   | "library";
 
 export function ShuffleEditorApp() {
@@ -75,6 +73,7 @@ export function ShuffleEditorApp() {
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [dragModeEnabled, setDragModeEnabled] = useState(false);
+  const [gridZoomTrigger, setGridZoomTrigger] = useState(0);
 
   const [styleTheme, setStyleTheme] = useState<StyleThemeConfig>(DEFAULT_STYLE_THEME);
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
@@ -82,12 +81,58 @@ export function ShuffleEditorApp() {
   const [activeDragCatalogItem, setActiveDragCatalogItem] = useState<CatalogTemplate | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Contextual helper overlays extracted from Shuffle (click-anywhere.svg & edit-code-with-ai.svg)
+  const [showClickAnywhereHint, setShowClickAnywhereHint] = useState(false);
+  const [showAiArrowHint, setShowAiArrowHint] = useState(false);
+
+  const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelHoverClose = useCallback(() => {
+    if (hoverCloseTimer.current) {
+      clearTimeout(hoverCloseTimer.current);
+      hoverCloseTimer.current = null;
+    }
+  }, []);
+
+  const scheduleHoverClose = useCallback(() => {
+    if (activeDragCatalogItem) return;
+    cancelHoverClose();
+    hoverCloseTimer.current = setTimeout(() => {
+      setActiveCategory(null);
+    }, 180);
+  }, [activeDragCatalogItem, cancelHoverClose]);
+
+  // Exact Shuffle dual-side confetti burst from editor.js!
+  const fireShuffleConfetti = useCallback(() => {
+    try {
+      confetti({ particleCount: 40, spread: 45, angle: 45, origin: { y: 1, x: 0.2 } });
+      confetti({ particleCount: 40, spread: 45, angle: 135, origin: { y: 1, x: 0.95 } });
+    } catch {
+      // safe fallback in headless environments
+    }
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
     }, 2600);
   }, []);
+
+  // Persist live project snapshot to localStorage so /preview renders the exact live project!
+  useEffect(() => {
+    try {
+      const snap: PersistedProjectSnapshot = {
+        pages,
+        activePageId,
+        styleTheme,
+        updatedAt: Date.now(),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [pages, activePageId, styleTheme]);
 
   const commitPages = useCallback(
     (updater: (prev: EditorPage[]) => EditorPage[]) => {
@@ -113,13 +158,15 @@ export function ShuffleEditorApp() {
     if (canRedo) setHistoryIdx((i) => i + 1);
   }, [canRedo]);
 
-  // Keyboard shortcuts (Undo / Redo / Escape)
+  // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setActiveCategory(null);
         setSelectedNodeId(null);
         setSelectedSectionUid(null);
+        setShowClickAnywhereHint(false);
+        setShowAiArrowHint(false);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         const tag = (e.target as HTMLElement)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA") return;
@@ -164,7 +211,6 @@ export function ShuffleEditorApp() {
     return activeCategory;
   }, [activeCategory]);
 
-  // dnd-kit sensors
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -179,18 +225,36 @@ export function ShuffleEditorApp() {
       });
       commitPages((prev) =>
         prev.map((p) =>
-          p.id === activePage.id
-            ? { ...p, sections: [...p.sections, created] }
-            : p
+          p.id === activePage.id ? { ...p, sections: [...p.sections, created] } : p
         )
       );
       setActiveCategory(null);
+      fireShuffleConfetti();
+      setShowClickAnywhereHint(true);
+      setShowAiArrowHint(true);
+      setTimeout(() => setShowClickAnywhereHint(false), 5500);
+      setTimeout(() => setShowAiArrowHint(false), 6500);
       showToast(`Added "${tpl.title}" to ${activePage.name}`);
     },
-    [activePage.id, activePage.name, commitPages, showToast]
+    [activePage.id, activePage.name, commitPages, fireShuffleConfetti, showToast]
+  );
+
+  const handleQuickAddTemplate = useCallback(
+    (key: SectionTemplateKey) => {
+      const created = createSectionInstance(key);
+      commitPages((prev) =>
+        prev.map((p) =>
+          p.id === activePage.id ? { ...p, sections: [...p.sections, created] } : p
+        )
+      );
+      fireShuffleConfetti();
+      showToast(`Inserted ${created.title}`);
+    },
+    [activePage.id, commitPages, fireShuffleConfetti, showToast]
   );
 
   const handleDragStart = (event: DragStartEvent) => {
+    cancelHoverClose();
     const data = event.active.data.current;
     if (data?.type === "catalog-item" && data.template) {
       setActiveDragCatalogItem(data.template as CatalogTemplate);
@@ -203,7 +267,6 @@ export function ShuffleEditorApp() {
 
     if (!over) return;
 
-    // Dropping a new component from ComponentDrawer onto the canvas
     if (String(active.id).startsWith("catalog:")) {
       const tpl = active.data.current?.template as CatalogTemplate | undefined;
       if (tpl) {
@@ -212,7 +275,6 @@ export function ShuffleEditorApp() {
       return;
     }
 
-    // Reordering existing sortable sections on the canvas
     if (active.id !== over.id) {
       commitPages((prev) =>
         prev.map((p) => {
@@ -226,56 +288,7 @@ export function ShuffleEditorApp() {
     }
   };
 
-  const handleUpdateNodeText = (text: string) => {
-    if (!selectedSectionUid || !selectedNodeId) return;
-    commitPages((prev) =>
-      prev.map((p) =>
-        p.id === activePage.id
-          ? {
-              ...p,
-              sections: p.sections.map((s) =>
-                s.uid === selectedSectionUid
-                  ? {
-                      ...s,
-                      nodes: {
-                        ...s.nodes,
-                        [selectedNodeId]: { ...s.nodes[selectedNodeId], text },
-                      },
-                    }
-                  : s
-              ),
-            }
-          : p
-      )
-    );
-  };
-
-  const handleAddNodeClass = (cls: string) => {
-    if (!selectedSectionUid || !selectedNodeId) return;
-    commitPages((prev) =>
-      prev.map((p) =>
-        p.id === activePage.id
-          ? {
-              ...p,
-              sections: p.sections.map((s) => {
-                if (s.uid !== selectedSectionUid) return s;
-                const node = s.nodes[selectedNodeId];
-                if (!node || node.classes.includes(cls)) return s;
-                return {
-                  ...s,
-                  nodes: {
-                    ...s.nodes,
-                    [selectedNodeId]: { ...node, classes: [...node.classes, cls] },
-                  },
-                };
-              }),
-            }
-          : p
-      )
-    );
-  };
-
-  const handleRemoveNodeClass = (cls: string) => {
+  const updateSelectedNode = (updater: (node: NonNullable<typeof selectedNode>) => NonNullable<typeof selectedNode>) => {
     if (!selectedSectionUid || !selectedNodeId) return;
     commitPages((prev) =>
       prev.map((p) =>
@@ -288,19 +301,46 @@ export function ShuffleEditorApp() {
                 if (!node) return s;
                 return {
                   ...s,
-                  nodes: {
-                    ...s.nodes,
-                    [selectedNodeId]: {
-                      ...node,
-                      classes: node.classes.filter((c) => c !== cls),
-                    },
-                  },
+                  nodes: { ...s.nodes, [selectedNodeId]: updater(node) },
                 };
               }),
             }
           : p
       )
     );
+  };
+
+  const handleUpdateNodeText = (text: string) => {
+    updateSelectedNode((node) => ({ ...node, text }));
+  };
+
+  const handleUpdateNodeStyles = (styles: Partial<NodeCustomStyles>) => {
+    updateSelectedNode((node) => ({
+      ...node,
+      customStyles: { ...(node.customStyles ?? {}), ...styles },
+    }));
+  };
+
+  const handleResetNodeStyles = () => {
+    updateSelectedNode((node) => ({ ...node, customStyles: {} }));
+    showToast("Reset inline styles");
+  };
+
+  const handleToggleNodeHidden = () => {
+    updateSelectedNode((node) => ({ ...node, hidden: !node.hidden }));
+  };
+
+  const handleAddNodeClass = (cls: string) => {
+    updateSelectedNode((node) =>
+      node.classes.includes(cls) ? node : { ...node, classes: [...node.classes, cls] }
+    );
+  };
+
+  const handleRemoveNodeClass = (cls: string) => {
+    updateSelectedNode((node) => ({
+      ...node,
+      classes: node.classes.filter((c) => c !== cls),
+    }));
   };
 
   const handleCycleVariant = (sectionUid: string, dir: -1 | 1) => {
@@ -384,10 +424,13 @@ export function ShuffleEditorApp() {
 
   const handleAddPage = (name: string) => {
     const id = `page_${Math.random().toString(36).slice(2, 8)}`;
+    const offsetIndex = pages.length;
     const newPage: EditorPage = {
       id,
       name,
       title: name,
+      gridX: 40 + offsetIndex * 1460,
+      gridY: 40,
       sections: [
         createSectionInstance("flex-navigation"),
         createSectionInstance("flex-features-grid"),
@@ -397,6 +440,7 @@ export function ShuffleEditorApp() {
     setActivePageId(id);
     setSelectedSectionUid(null);
     setSelectedNodeId(null);
+    fireShuffleConfetti();
     showToast(`Created page ${name}`);
   };
 
@@ -409,6 +453,8 @@ export function ShuffleEditorApp() {
       id: copyId,
       name: `${baseName}-copy.html`,
       title: `${src.title} Copy`,
+      gridX: (src.gridX ?? 40) + 1460,
+      gridY: src.gridY ?? 40,
       sections: src.sections.map((s) => ({
         ...s,
         uid: `sec_${Math.random().toString(36).slice(2, 9)}`,
@@ -428,69 +474,114 @@ export function ShuffleEditorApp() {
     setSelectedNodeId(null);
   };
 
-  const handleApplyAiPreset = (preset: "saas" | "fintech" | "agency") => {
-    const map = {
-      saas: {
-        badge: "HEADER",
-        heading: "A small business is only as good as its tools.",
-        subtitle:
-          "We’re different. Flex is the only saas business platform that lets you run your business on one platform, seamlessly across all digital channels.",
-        accentHex: "#22C55E",
-        accentHoverHex: "#16A34A",
-        accentTintHex: "#DCFCE7",
-        variant: "white" as ColorVariant,
-      },
-      fintech: {
-        badge: "TREASURY OS",
-        heading: "Modern finance built for ambitious teams.",
-        subtitle:
-          "Automate payouts, issue multi-currency virtual cards, and track real-time cash flow from one unified dashboard.",
-        accentHex: "#3758F9",
-        accentHoverHex: "#2847E0",
-        accentTintHex: "#EEF2FF",
-        variant: "dark" as ColorVariant,
-      },
-      agency: {
-        badge: "CREATIVE STUDIO",
-        heading: "Design systems that ship at startup speed.",
-        subtitle:
-          "Partner with senior product engineers to transform Figma concepts into high-converting Next.js experiences.",
-        accentHex: "#6366F1",
-        accentHoverHex: "#4F46E5",
-        accentTintHex: "#E0E7FF",
-        variant: "white" as ColorVariant,
-      },
-    }[preset];
+  const handleMovePagePosition = (pageId: string, x: number, y: number) => {
+    setHistory((prevHist) => {
+      const next = [...prevHist];
+      next[historyIdx] = next[historyIdx].map((p) =>
+        p.id === pageId ? { ...p, gridX: x, gridY: y } : p
+      );
+      return next;
+    });
+  };
 
-    setStyleTheme((prev) => ({
-      ...prev,
-      accentHex: map.accentHex,
-      accentHoverHex: map.accentHoverHex,
-      accentTintHex: map.accentTintHex,
-    }));
-
+  const handleAutoArrangePages = () => {
+    const step = device === "mobile" ? 460 : device === "tablet" ? 860 : 1460;
     commitPages((prev) =>
-      prev.map((p) => {
-        if (p.id !== activePage.id || p.sections.length === 0) return p;
-        const first = p.sections[0];
-        const updatedFirst = {
-          ...first,
-          variant: map.variant,
-          nodes: {
-            ...first.nodes,
-            ...(first.nodes.badge ? { badge: { ...first.nodes.badge, text: map.badge } } : {}),
-            ...(first.nodes.heading ? { heading: { ...first.nodes.heading, text: map.heading } } : {}),
-            ...(first.nodes.subtitle ? { subtitle: { ...first.nodes.subtitle, text: map.subtitle } } : {}),
-          },
-        };
-        return { ...p, sections: [updatedFirst, ...p.sections.slice(1)] };
-      })
+      prev.map((p, idx) => ({
+        ...p,
+        gridX: 40 + (idx % 3) * step,
+        gridY: 40 + Math.floor(idx / 3) * 1060,
+      }))
     );
-    showToast(`Applied AI "${preset}" preset`);
+    showToast("Auto-arranged all pages");
+  };
+
+  // Real interactive AI Agent command handler (no paywall!)
+  const handleExecuteAiCommand = (prompt: string) => {
+    const lower = prompt.toLowerCase();
+    if (lower.includes("pricing")) {
+      const pricing = createSectionInstance("flex-pricing");
+      commitPages((prev) =>
+        prev.map((p) =>
+          p.id === activePage.id ? { ...p, sections: [...p.sections, pricing] } : p
+        )
+      );
+      fireShuffleConfetti();
+      showToast("AI Agent added Pricing section");
+      return;
+    }
+    if (lower.includes("testimonial")) {
+      const test = createSectionInstance("flex-testimonials");
+      commitPages((prev) =>
+        prev.map((p) => {
+          if (p.id !== activePage.id) return p;
+          const pricingIdx = p.sections.findIndex((s) => s.templateKey === "flex-pricing");
+          const nextSecs = [...p.sections];
+          if (pricingIdx >= 0) nextSecs.splice(pricingIdx, 0, test);
+          else nextSecs.push(test);
+          return { ...p, sections: nextSecs };
+        })
+      );
+      fireShuffleConfetti();
+      showToast("AI Agent inserted Testimonials");
+      return;
+    }
+    if (lower.includes("green") || lower.includes("blue") || lower.includes("button")) {
+      const isBlue = lower.includes("blue");
+      setStyleTheme((prev) => ({
+        ...prev,
+        accentHex: isBlue ? "#3758F9" : "#22C55E",
+        accentHoverHex: isBlue ? "#2847E0" : "#16A34A",
+        accentTintHex: isBlue ? "#EEF2FF" : "#DCFCE7",
+      }));
+      showToast(`AI Agent updated button accent to ${isBlue ? "blue" : "green"}`);
+      return;
+    }
+    if (lower.includes("shorten") || lower.includes("headline")) {
+      commitPages((prev) =>
+        prev.map((p) => {
+          if (p.id !== activePage.id || p.sections.length === 0) return p;
+          const first = p.sections[0];
+          if (!first.nodes.heading) return p;
+          return {
+            ...p,
+            sections: [
+              {
+                ...first,
+                nodes: {
+                  ...first.nodes,
+                  heading: { ...first.nodes.heading, text: "Better tools for growing teams." },
+                },
+              },
+              ...p.sections.slice(1),
+            ],
+          };
+        })
+      );
+      showToast("AI Agent shortened the hero headline");
+      return;
+    }
+
+    const feat = createSectionInstance("flex-features-grid");
+    commitPages((prev) =>
+      prev.map((p) =>
+        p.id === activePage.id ? { ...p, sections: [...p.sections, feat] } : p
+      )
+    );
+    fireShuffleConfetti();
+    showToast("AI Agent updated the page");
   };
 
   const handleExportProject = () => {
-    const ext = exportFormat === "html" ? "html" : exportFormat;
+    const extMap: Record<ExportFormat, string> = {
+      tsx: "tsx",
+      jsx: "jsx",
+      html: "html",
+      pug: "pug",
+      laravel: "blade.php",
+      symfony: "html.twig",
+    };
+    const ext = extMap[exportFormat];
     const code = `// Exported from Shuffle Editor (${exportFormat.toUpperCase()} via ${exportProvider.toUpperCase()})\n// Page: ${activePage.name}\n\nexport default function Page() {\n  return (\n    <main>\n${activePage.sections
       .map(
         (s) =>
@@ -512,21 +603,24 @@ export function ShuffleEditorApp() {
     a.download = `${activePage.name.replace(/\.html$/i, "")}.${ext}`;
     a.click();
     URL.revokeObjectURL(url);
+    fireShuffleConfetti();
     showToast(`Exported ${activePage.name.replace(/\.html$/i, "")}.${ext}`);
   };
 
+  // Opens real Next.js /preview route in a new tab (live Tailwind CSS + Poppins + assets!)
   const handlePreviewNewTab = () => {
-    const htmlDoc = `<!doctype html><html><head><meta charset="utf-8"/><title>${activePage.title}</title><script src="https://cdn.tailwindcss.com"></script></head><body class="font-sans bg-white">${activePage.sections
-      .map(
-        (s) =>
-          `<section class="p-12 border-b">${Object.values(s.nodes)
-            .map((n) => `<${n.tag.toLowerCase()} class="${n.classes.join(" ")}">${n.text}</${n.tag.toLowerCase()}>`)
-            .join("")}</section>`
-      )
-      .join("")}</body></html>`;
-    const blob = new Blob([htmlDoc], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    window.open(url, "_blank", "noopener,noreferrer");
+    try {
+      const snap: PersistedProjectSnapshot = {
+        pages,
+        activePageId,
+        styleTheme,
+        updatedAt: Date.now(),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+    } catch {
+      // ignore
+    }
+    window.open(`/preview?page=${encodeURIComponent(activePage.name)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -537,51 +631,96 @@ export function ShuffleEditorApp() {
       onDragEnd={handleDragEnd}
     >
       <div
-        className={`flex h-screen w-full overflow-hidden transition-colors duration-150 ${
+        className={`relative flex h-screen w-full overflow-hidden transition-colors duration-150 ${
           theme === "dark" ? "dark-mode bg-[#131313] text-[#DFDFDF]" : "bg-[#F4F5F7] text-[#212529]"
         }`}
       >
         {/* Mobile Resolution Guard (< 768px) */}
         <MobileResolutionGuard />
 
-        {/* Left Column: Brand + Flex UI Catalog + CTAs */}
+        {/* Contextual Shuffle Floating Arrow & Helper Callouts (edit-code-with-ai.svg & click-anywhere.svg) */}
+        {showAiArrowHint && viewMode === "browser" && (
+          <div
+            onClick={() => setShowAiArrowHint(false)}
+            className="pointer-events-auto fixed left-[490px] top-[66px] z-40 cursor-pointer animate-fade-in"
+          >
+            <Image
+              src="/assets/info/edit-code-with-ai.svg"
+              alt="Edit with AI Tools"
+              width={180}
+              height={64}
+              unoptimized
+            />
+          </div>
+        )}
+
+        {showClickAnywhereHint && viewMode === "browser" && (
+          <div
+            onClick={() => setShowClickAnywhereHint(false)}
+            className="pointer-events-auto fixed bottom-[56px] left-[300px] z-40 cursor-pointer animate-fade-in"
+          >
+            <Image
+              src="/assets/info/click-anywhere.svg"
+              alt="Click anywhere to edit"
+              width={210}
+              height={72}
+              unoptimized
+            />
+          </div>
+        )}
+
+        {/* Left Column: Brand + Flex UI Catalog (hover-to-open!) + CTAs */}
         <LeftSidebar
           theme={theme}
+          viewMode={viewMode}
           activeCategory={activeCategory}
-          onSelectCategory={(cat) =>
-            setActiveCategory((curr) => (curr === cat ? null : cat))
-          }
-          onOpenCreateAccount={() => setActiveModal("account")}
+          onHoverCategory={(cat) => {
+            if (viewMode !== "browser") return;
+            cancelHoverClose();
+            setActiveCategory(cat);
+          }}
+          onSelectCategory={(cat) => {
+            if (viewMode !== "browser") return;
+            cancelHoverClose();
+            setActiveCategory((curr) => (curr === cat ? null : cat));
+          }}
+          onLeaveSidebar={scheduleHoverClose}
+          onBackToBrowser={() => setViewMode("browser")}
+          onOpenGuide={() => setActiveModal("onboarding")}
           onOpenAiAgent={() => setActiveModal("ai-agent")}
           onOpenChangeStyles={() => setActiveModal("change-styles")}
           onOpenLibraryModal={() => setActiveModal("library")}
         />
 
-        {/* Slide-Out Component Library Drawer */}
+        {/* Slide-Out Component Library Drawer (opens automatically on hover!) */}
         <ComponentDrawer
           theme={theme}
-          activeCategory={activeCategory}
+          activeCategory={viewMode === "browser" ? activeCategory : null}
           categoryLabel={activeCategoryLabel}
+          onMouseEnterDrawer={cancelHoverClose}
+          onMouseLeaveDrawer={scheduleHoverClose}
           onClose={() => setActiveCategory(null)}
           onInsertTemplate={handleInsertTemplate}
-          onOpenCreateAccount={() => setActiveModal("account")}
         />
 
         {/* Center Column: Top Toolbar + Browser/Grid Canvas + Bottom Breadcrumbs */}
-        <main
-          id="main"
-          className="flex min-w-0 flex-1 flex-col overflow-hidden"
-        >
+        <main id="main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TopToolbar
             theme={theme}
             onChangeTheme={setTheme}
             viewMode={viewMode}
-            onChangeViewMode={setViewMode}
+            onChangeViewMode={(mode) => {
+              setViewMode(mode);
+              if (mode === "grid") setActiveCategory(null);
+            }}
             exportFormat={exportFormat}
             onChangeExportFormat={setExportFormat}
             exportProvider={exportProvider}
             onChangeExportProvider={setExportProvider}
-            onOpenTools={() => setActiveModal("tools")}
+            onOpenTools={() => {
+              setShowAiArrowHint(false);
+              setActiveModal("tools");
+            }}
             onExportProject={handleExportProject}
             onPreviewNewTab={handlePreviewNewTab}
             historyCount={history.length}
@@ -619,6 +758,7 @@ export function ShuffleEditorApp() {
               onSelectNode={(secUid, nodeId) => {
                 setSelectedSectionUid(secUid);
                 setSelectedNodeId(nodeId);
+                setShowClickAnywhereHint(false);
               }}
               onClearSelection={() => {
                 setSelectedSectionUid(null);
@@ -647,52 +787,67 @@ export function ShuffleEditorApp() {
               theme={theme}
               pages={pages}
               activePageId={activePage.id}
+              device={device}
               styleTheme={styleTheme}
+              zoomTrigger={gridZoomTrigger}
+              onChangeDevice={setDevice}
               onSelectPage={setActivePageId}
               onEditInBrowser={(pid) => {
                 setActivePageId(pid);
                 setViewMode("browser");
               }}
               onAddPage={handleAddPage}
+              onMovePagePosition={handleMovePagePosition}
+              onAutoArrangePages={handleAutoArrangePages}
             />
           )}
 
-          <BottomBreadcrumbs
-            theme={theme}
-            selectedNode={selectedNode}
-            sections={activePage.sections}
-            selectedSectionUid={selectedSectionUid}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            onClearSelection={() => {
-              setSelectedSectionUid(null);
-              setSelectedNodeId(null);
-            }}
-            onSelectElement={(secUid, nodeId) => {
-              setSelectedSectionUid(secUid);
-              setSelectedNodeId(nodeId);
-            }}
-          />
+          {viewMode === "browser" && (
+            <BottomBreadcrumbs
+              theme={theme}
+              selectedNode={selectedNode}
+              sections={activePage.sections}
+              selectedSectionUid={selectedSectionUid}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onClearSelection={() => {
+                setSelectedSectionUid(null);
+                setSelectedNodeId(null);
+              }}
+              onSelectElement={(secUid, nodeId) => {
+                setSelectedSectionUid(secUid);
+                setSelectedNodeId(nodeId);
+              }}
+            />
+          )}
         </main>
 
-        {/* Right Column: Inspector Sidebar */}
+        {/* Right Column: Full 11-Panel Inspector OR Exact Grid View Active Page Panel */}
         <RightInspector
           theme={theme}
           viewMode={viewMode}
           activePage={activePage}
+          canDeletePage={pages.length > 1}
           selectedNode={selectedNode}
           onClearSelection={() => {
             setSelectedSectionUid(null);
             setSelectedNodeId(null);
           }}
           onUpdateNodeText={handleUpdateNodeText}
+          onUpdateNodeStyles={handleUpdateNodeStyles}
+          onResetNodeStyles={handleResetNodeStyles}
+          onToggleNodeHidden={handleToggleNodeHidden}
           onAddNodeClass={handleAddNodeClass}
           onRemoveNodeClass={handleRemoveNodeClass}
           onOpenAiAgent={() => setActiveModal("ai-agent")}
           onEditInBrowser={() => setViewMode("browser")}
+          onZoomToPage={() => setGridZoomTrigger((n) => n + 1)}
+          onOpenInNewTab={handlePreviewNewTab}
+          onOpenPageSettings={() => setActiveModal("change-styles")}
           onDuplicatePage={() => handleDuplicatePage(activePage.id)}
+          onDeletePage={() => handleDeletePage(activePage.id)}
         />
 
         {/* All Radix Dialog Modals */}
@@ -700,11 +855,13 @@ export function ShuffleEditorApp() {
           theme={theme}
           activeModal={activeModal}
           onClose={() => setActiveModal(null)}
+          activePage={activePage}
           styleTheme={styleTheme}
           onUpdateStyleTheme={setStyleTheme}
           htmlSection={htmlSection}
           exportFormat={exportFormat}
-          onApplyAiPreset={handleApplyAiPreset}
+          onExecuteAiCommand={handleExecuteAiCommand}
+          onQuickAddTemplate={handleQuickAddTemplate}
           onTriggerDownload={handleExportProject}
         />
 
@@ -719,18 +876,15 @@ export function ShuffleEditorApp() {
       {/* dnd-kit Drag Overlay */}
       <DragOverlay>
         {activeDragCatalogItem ? (
-          <div className="w-[280px] overflow-hidden rounded-xl border-2 border-[#3758F9] bg-white shadow-2xl">
+          <div className="w-[300px] overflow-hidden rounded-xl border-2 border-[#3758F9] bg-white shadow-2xl">
             <Image
               src={activeDragCatalogItem.previewImage}
               alt={activeDragCatalogItem.title}
-              width={280}
-              height={158}
+              width={300}
+              height={168}
               unoptimized
               className="h-auto w-full object-cover"
             />
-            <div className="bg-[#3758F9] px-3 py-1.5 text-[12px] font-semibold text-white">
-              {activeDragCatalogItem.title}
-            </div>
           </div>
         ) : null}
       </DragOverlay>

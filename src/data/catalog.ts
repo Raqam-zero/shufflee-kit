@@ -6,7 +6,23 @@ import {
   EditorPage,
   SectionTemplateKey,
   SidebarGroup,
+  StyleThemeConfig,
 } from "@/types/editor";
+import { PREVIEW_MANIFEST } from "./previewManifest";
+
+export const DEFAULT_STYLE_THEME: StyleThemeConfig = {
+  backgroundHex: "#FFFFFF",
+  textHex: "#2A3342",
+  accentHex: "#22C55E",
+  accentHoverHex: "#16A34A",
+  accentTintHex: "#DCFCE7",
+  bodyFont: "Poppins",
+  headingFont: "Poppins",
+  buttonRadius: "6px",
+  containerMaxWidth: "1280px",
+  headingScale: "normal",
+  customCss: "",
+};
 
 export const SIDEBAR_GROUPS: SidebarGroup[] = [
   {
@@ -99,195 +115,82 @@ export const COLOR_VARIANTS: { id: ColorVariant; label: string; color?: string; 
   { id: "dark-wave", label: "Dark wave", img: "/assets/icons/variants/dark-wave.svg" },
 ];
 
-export const CATALOG_TEMPLATES: CatalogTemplate[] = [
-  // Headers
-  {
-    id: "6114cd58_01_awz",
-    categoryKey: "headers",
-    templateKey: "flex-header-hero",
-    title: "Hero Split with Office Photo",
-    variant: "white",
-    pattern: true,
-    previewImage: "/previews/headers-white-pattern_6114cd58_01_awz.webp",
-  },
-  {
-    id: "1304612e_01_awz",
-    categoryKey: "headers",
-    templateKey: "flex-header-hero",
-    title: "Hero Split Clean White",
-    variant: "white",
-    pattern: false,
-    previewImage: "/previews/headers-white_1304612e_01_awz.webp",
-  },
-  {
-    id: "320bf349_01_awz",
-    categoryKey: "headers",
-    templateKey: "flex-header-dark",
-    title: "Hero Split Dark Slate",
-    variant: "dark",
-    pattern: true,
-    previewImage: "/previews/headers-dark_320bf349_01_awz.webp",
-  },
-  {
-    id: "b6668f5c_01_awz",
-    categoryKey: "headers",
-    templateKey: "flex-header-hero",
-    title: "Hero Wave Accent Gray",
-    variant: "gray-wave",
-    pattern: false,
-    previewImage: "/previews/headers-gray-wave_b6668f5c_01_awz.webp",
-  },
-  {
-    id: "06d8efb8_01_awz",
-    categoryKey: "headers",
-    templateKey: "flex-header-dark",
-    title: "Hero Wave Accent Dark",
-    variant: "dark-wave",
-    pattern: false,
-    previewImage: "/previews/headers-dark-wave_06d8efb8_01_awz.webp",
-    locked: true,
-  },
+function findCategoryMeta(categoryId: string) {
+  for (const group of SIDEBAR_GROUPS) {
+    for (const sub of group.subgroups) {
+      const found = sub.items.find((i) => i.id === categoryId);
+      if (found) return found;
+    }
+  }
+  return null;
+}
 
-  // Navigations
-  {
-    id: "c9214af6_01_awz",
-    categoryKey: "navigations",
-    templateKey: "flex-navigation",
-    title: "Centered Links Navbar",
-    variant: "white",
-    pattern: false,
-    previewImage: "/previews/navigations-white_c9214af6_01_awz.webp",
-  },
-  {
-    id: "6c5593b4_01_awz",
-    categoryKey: "navigations",
-    templateKey: "flex-navigation",
-    title: "Dark Centered Navbar",
-    variant: "dark",
-    pattern: false,
-    previewImage: "/previews/navigations-dark_6c5593b4_01_awz.webp",
-  },
+function mapCategoryToTemplateKey(categoryId: string, variant: ColorVariant): SectionTemplateKey {
+  if (categoryId === "headers") {
+    return variant === "dark" || variant === "dark-wave" ? "flex-header-dark" : "flex-header-hero";
+  }
+  if (categoryId === "navigations" || categoryId.startsWith("dash-")) return "flex-navigation";
+  if (categoryId === "how-it-works") return "flex-how-it-works";
+  if (categoryId === "pricing") return "flex-pricing";
+  if (categoryId === "testimonials") return "flex-testimonials";
+  if (categoryId === "cta" || categoryId === "newsletter" || categoryId === "sign-up") return "flex-cta";
+  if (categoryId === "footers") return "flex-footer";
+  return "flex-features-grid";
+}
 
-  // Features
-  {
-    id: "79798086_01_awz",
-    categoryKey: "features",
-    templateKey: "flex-features-grid",
-    title: "3-Column Feature Cards",
-    variant: "white",
-    pattern: true,
-    previewImage: "/previews/features-white-pattern_79798086_01_awz.webp",
-  },
-  {
-    id: "e0976aa5_01_awz",
-    categoryKey: "features",
-    templateKey: "flex-features-grid",
-    title: "Features Gray Pattern",
-    variant: "gray",
-    pattern: true,
-    previewImage: "/previews/features-gray-pattern_e0976aa5_01_awz.webp",
-  },
-  {
-    id: "42a03553_01_awz",
-    categoryKey: "features",
-    templateKey: "flex-features-grid",
-    title: "Features Dark Pattern",
-    variant: "dark",
-    pattern: true,
-    previewImage: "/previews/features-dark-pattern_42a03553_01_awz.webp",
-  },
+export function getCatalogItemsForCategory(
+  categoryId: string,
+  variant: ColorVariant,
+  pattern: boolean
+): CatalogTemplate[] {
+  const meta = findCategoryMeta(categoryId);
+  const defaultKey = meta?.catalogKey ?? "headers-white-pattern";
 
-  // How it works
-  {
-    id: "7609e005_01_awz",
-    categoryKey: "how-it-works",
-    templateKey: "flex-how-it-works",
-    title: "3-Step Process Timeline",
-    variant: "white",
-    pattern: true,
-    previewImage: "/previews/how-it-works-white-pattern_7609e005_01_awz.webp",
-  },
-  {
-    id: "603ecbac_01_awz",
-    categoryKey: "how-it-works",
-    templateKey: "flex-how-it-works",
-    title: "Process Timeline Gray",
-    variant: "gray",
-    pattern: true,
-    previewImage: "/previews/how-it-works-gray-pattern_603ecbac_01_awz.webp",
-  },
-  {
-    id: "c209945a_01_awz",
-    categoryKey: "how-it-works",
-    templateKey: "flex-how-it-works",
-    title: "Process Timeline Dark",
-    variant: "dark",
-    pattern: true,
-    previewImage: "/previews/how-it-works-dark-pattern_c209945a_01_awz.webp",
-  },
+  // Attempt exact variant/pattern manifest key match first
+  const basePrefix = defaultKey
+    .replace(/-white-pattern$/, "")
+    .replace(/-gray-pattern$/, "")
+    .replace(/-dark-pattern$/, "")
+    .replace(/-white$/, "")
+    .replace(/-gray$/, "")
+    .replace(/-dark$/, "");
 
-  // Pricing
-  {
-    id: "e9e21a57_01_awz",
-    categoryKey: "pricing",
-    templateKey: "flex-pricing",
-    title: "3-Tier SaaS Pricing",
-    variant: "white",
-    pattern: true,
-    previewImage: "/previews/pricing-white-pattern_e9e21a57_01_awz.webp",
-  },
-  {
-    id: "163f6f95_01_awz",
-    categoryKey: "pricing",
-    templateKey: "flex-pricing",
-    title: "Pricing Table Gray",
-    variant: "gray",
-    pattern: true,
-    previewImage: "/previews/pricing-gray-pattern_163f6f95_01_awz.webp",
-  },
-  {
-    id: "b4083063_01_awz",
-    categoryKey: "pricing",
-    templateKey: "flex-pricing",
-    title: "Pricing Table Dark",
-    variant: "dark",
-    pattern: true,
-    previewImage: "/previews/pricing-dark-pattern_b4083063_01_awz.webp",
-  },
+  const candidates = [
+    `${basePrefix}-${variant}${pattern ? "-pattern" : ""}`,
+    `${basePrefix}-${variant}`,
+    `${basePrefix}-${variant}-pattern`,
+    defaultKey,
+  ];
 
-  // Testimonials
-  {
-    id: "testimonials_01",
-    categoryKey: "testimonials",
-    templateKey: "flex-testimonials",
-    title: "Customer Quote Cards",
-    variant: "white",
-    pattern: true,
-    previewImage: "/previews/features-white-pattern_79798086_01_awz.webp",
-  },
+  let chosenKey = defaultKey;
+  let entries = PREVIEW_MANIFEST[defaultKey] ?? [];
+  for (const c of candidates) {
+    if (PREVIEW_MANIFEST[c] && PREVIEW_MANIFEST[c].length > 0) {
+      chosenKey = c;
+      entries = PREVIEW_MANIFEST[c];
+      break;
+    }
+  }
 
-  // CTA
-  {
-    id: "cta_01",
-    categoryKey: "cta",
-    templateKey: "flex-cta",
-    title: "Centered Conversion Banner",
-    variant: "dark",
-    pattern: true,
-    previewImage: "/previews/pricing-dark-pattern_b4083063_01_awz.webp",
-  },
+  if (entries.length === 0) {
+    chosenKey = "headers-white-pattern";
+    entries = PREVIEW_MANIFEST["headers-white-pattern"] ?? [];
+  }
 
-  // Footers
-  {
-    id: "footer_01",
-    categoryKey: "footers",
-    templateKey: "flex-footer",
-    title: "Multi-Column SaaS Footer",
-    variant: "white",
-    pattern: true,
-    previewImage: "/previews/navigations-white_c9214af6_01_awz.webp",
-  },
-];
+  const tplKey = mapCategoryToTemplateKey(categoryId, variant);
+  const catTitle = meta?.label ?? "Flex Component";
+
+  return entries.map((entry, idx) => ({
+    id: `${chosenKey}_${entry.id}`,
+    categoryId,
+    catalogKey: chosenKey,
+    templateKey: tplKey,
+    title: `${catTitle} #${idx + 1}`,
+    variant,
+    pattern,
+    previewImage: entry.preview,
+  }));
+}
 
 function makePath(
   leafTag: string,
@@ -572,6 +475,8 @@ export const INITIAL_PAGES: EditorPage[] = [
     id: "page_index",
     name: "index.html",
     title: "Home — Flex",
+    gridX: 40,
+    gridY: 40,
     sections: [
       createSectionInstance("flex-header-hero", {
         uid: "sec_initial_hero",

@@ -13,10 +13,17 @@ import {
 } from "@/types/editor";
 import {
   BrowserViewIcon,
+  FigmaProviderIcon,
   GitProviderIcon,
   GridViewIcon,
+  HostingProviderIcon,
+  HtmlFormatIcon,
   JsxFormatIcon,
+  LaravelFormatIcon,
   NextJsFormatIcon,
+  PugFormatIcon,
+  SshProviderIcon,
+  SymfonyFormatIcon,
   ToolsAgentIcon,
   ZipProviderIcon,
 } from "@/components/icons/ShuffleIcons";
@@ -37,16 +44,54 @@ interface TopToolbarProps {
   onRestoreInitial: () => void;
 }
 
-const FORMAT_OPTIONS: { id: ExportFormat; label: string; badge: string }[] = [
-  { id: "tsx", label: "Next.js (TSX)", badge: "Recommended" },
-  { id: "jsx", label: "React (JSX)", badge: "CRA / Vite" },
-  { id: "html", label: "HTML / Tailwind", badge: "Static" },
+const FORMAT_OPTIONS: { id: ExportFormat; label: string; desc: string }[] = [
+  { id: "tsx", label: "Next.js (TSX)", desc: "React components in TypeScript" },
+  { id: "jsx", label: "Next.js (JSX)", desc: "React components in JavaScript" },
+  { id: "html", label: "HTML", desc: "Static files ready for web deployment" },
+  { id: "pug", label: "Pug", desc: "Clean, indented templates" },
+  { id: "laravel", label: "Laravel", desc: "PHP project with Blade templates" },
+  { id: "symfony", label: "Symfony", desc: "PHP project with Twig templates" },
 ];
 
 const PROVIDER_OPTIONS: { id: ExportProvider; label: string; desc: string }[] = [
-  { id: "zip", label: "ZIP archive", desc: "Download full source bundle" },
-  { id: "github", label: "GitHub repository", desc: "Push branch directly to GitHub" },
+  { id: "zip", label: "ZIP archive", desc: "Download all files to your device" },
+  { id: "github", label: "Git repository", desc: "Push code to your connected repo" },
+  { id: "upload", label: "SSH server", desc: "Deploy directly to your own server" },
+  { id: "hosting", label: "Shuffle hosting", desc: "Publish instantly with a public URL" },
+  { id: "figma", label: "Figma", desc: "Send your pages to Figma" },
 ];
+
+function FormatIcon({ format }: { format: ExportFormat }) {
+  switch (format) {
+    case "tsx":
+      return <NextJsFormatIcon width={15} height={15} />;
+    case "jsx":
+      return <JsxFormatIcon width={15} height={15} />;
+    case "html":
+      return <HtmlFormatIcon width={15} height={15} />;
+    case "pug":
+      return <PugFormatIcon width={15} height={15} />;
+    case "laravel":
+      return <LaravelFormatIcon width={15} height={15} />;
+    case "symfony":
+      return <SymfonyFormatIcon width={15} height={15} />;
+  }
+}
+
+function ProviderIcon({ provider }: { provider: ExportProvider }) {
+  switch (provider) {
+    case "zip":
+      return <ZipProviderIcon width={14} height={14} />;
+    case "github":
+      return <GitProviderIcon width={13} height={13} />;
+    case "upload":
+      return <SshProviderIcon width={14} height={14} />;
+    case "hosting":
+      return <HostingProviderIcon width={14} height={14} />;
+    case "figma":
+      return <FigmaProviderIcon width={14} height={14} />;
+  }
+}
 
 export function TopToolbar({
   theme,
@@ -107,10 +152,7 @@ export function TopToolbar({
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content
-                sideOffset={6}
-                className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
-              >
+              <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
                 Light mode
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -137,10 +179,7 @@ export function TopToolbar({
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content
-                sideOffset={6}
-                className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
-              >
+              <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
                 Dark mode
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -168,10 +207,7 @@ export function TopToolbar({
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content
-                sideOffset={6}
-                className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
-              >
+              <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
                 Browser view
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -192,10 +228,7 @@ export function TopToolbar({
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content
-                sideOffset={6}
-                className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
-              >
+              <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
                 Pages Grid view
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -219,10 +252,7 @@ export function TopToolbar({
             </button>
           </Tooltip.Trigger>
           <Tooltip.Portal>
-            <Tooltip.Content
-              sideOffset={6}
-              className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
-            >
+            <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
               Tools & Coding Agents
             </Tooltip.Content>
           </Tooltip.Portal>
@@ -234,9 +264,7 @@ export function TopToolbar({
             type="button"
             onClick={onPreviewNewTab}
             className={`inline-flex items-center gap-1.5 text-[13.5px] font-medium transition-colors ${
-              isDark
-                ? "text-[#DFDFDF] hover:text-white"
-                : "text-[#3758F9] hover:text-[#2847E0]"
+              isDark ? "text-[#DFDFDF] hover:text-white" : "text-[#3758F9] hover:text-[#2847E0]"
             }`}
           >
             <span>
@@ -255,7 +283,7 @@ export function TopToolbar({
               Export project
             </button>
 
-            {/* Export Format Radix Dropdown */}
+            {/* Export Format Radix Dropdown (exact 6 options matching deep_06) */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button
@@ -272,11 +300,7 @@ export function TopToolbar({
                       isDark ? "bg-[#2C2C2C] text-white" : "bg-white text-[#3758F9] shadow-sm"
                     }`}
                   >
-                    {exportFormat === "tsx" ? (
-                      <NextJsFormatIcon width={14} height={14} />
-                    ) : (
-                      <JsxFormatIcon width={14} height={14} />
-                    )}
+                    <FormatIcon format={exportFormat} />
                   </span>
                   <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#536387]" />
                 </button>
@@ -284,39 +308,57 @@ export function TopToolbar({
               <DropdownMenu.Portal>
                 <DropdownMenu.Content
                   align="end"
-                  sideOffset={8}
-                  className={`animate-dropdown-in z-50 w-52 rounded-xl border p-1.5 shadow-shuffle-modal ${
+                  sideOffset={10}
+                  className={`animate-dropdown-in z-50 w-[290px] rounded-[14px] border p-2 shadow-shuffle-modal ${
                     isDark
                       ? "border-[#303030] bg-[#1F1F1F] text-[#DFDFDF]"
                       : "border-[#E4EAEE] bg-white text-[#161E2E]"
                   }`}
                 >
-                  <DropdownMenu.Label className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Export Format
+                  <DropdownMenu.Label className="px-3 pb-2 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                    EXPORT FORMAT
                   </DropdownMenu.Label>
-                  {FORMAT_OPTIONS.map((opt) => (
-                    <DropdownMenu.Item
-                      key={opt.id}
-                      onSelect={() => onChangeExportFormat(opt.id)}
-                      className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-[13px] outline-none transition-colors ${
-                        exportFormat === opt.id
-                          ? isDark
-                            ? "bg-[#303030] text-white font-medium"
-                            : "bg-[#EEF2FF] text-[#3758F9] font-medium"
-                          : isDark
-                            ? "hover:bg-[#2A2A2A]"
-                            : "hover:bg-[#F4F5F7]"
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      <span className="text-[11px] opacity-65">{opt.badge}</span>
-                    </DropdownMenu.Item>
-                  ))}
+                  {FORMAT_OPTIONS.map((opt) => {
+                    const active = exportFormat === opt.id;
+                    return (
+                      <DropdownMenu.Item
+                        key={opt.id}
+                        onSelect={() => onChangeExportFormat(opt.id)}
+                        className={`flex cursor-pointer items-center gap-3 rounded-[10px] px-2.5 py-2 outline-none transition-colors ${
+                          active
+                            ? isDark
+                              ? "bg-[#2E3654]"
+                              : "bg-[#EEF2FF]"
+                            : isDark
+                              ? "hover:bg-[#2A2A2A]"
+                              : "hover:bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                            active
+                              ? "bg-white text-[#3758F9] shadow-sm"
+                              : isDark
+                                ? "bg-[#2A2A2A] text-[#A3A3A3]"
+                                : "bg-[#F4F5F7] text-[#536387]"
+                          }`}
+                        >
+                          <FormatIcon format={opt.id} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-semibold leading-tight">{opt.label}</p>
+                          <p className={`mt-0.5 text-[11.5px] leading-tight ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+                            {opt.desc}
+                          </p>
+                        </div>
+                      </DropdownMenu.Item>
+                    );
+                  })}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
 
-            {/* Export Destination Radix Dropdown */}
+            {/* Export Destination Radix Dropdown (exact 5 options matching deep_07) */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button
@@ -333,11 +375,7 @@ export function TopToolbar({
                       isDark ? "bg-[#2C2C2C] text-white" : "bg-white text-[#3758F9] shadow-sm"
                     }`}
                   >
-                    {exportProvider === "zip" ? (
-                      <ZipProviderIcon width={13} height={13} />
-                    ) : (
-                      <GitProviderIcon width={12} height={12} />
-                    )}
+                    <ProviderIcon provider={exportProvider} />
                   </span>
                   <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#536387]" />
                 </button>
@@ -345,34 +383,52 @@ export function TopToolbar({
               <DropdownMenu.Portal>
                 <DropdownMenu.Content
                   align="end"
-                  sideOffset={8}
-                  className={`animate-dropdown-in z-50 w-56 rounded-xl border p-1.5 shadow-shuffle-modal ${
+                  sideOffset={10}
+                  className={`animate-dropdown-in z-50 w-[290px] rounded-[14px] border p-2 shadow-shuffle-modal ${
                     isDark
                       ? "border-[#303030] bg-[#1F1F1F] text-[#DFDFDF]"
                       : "border-[#E4EAEE] bg-white text-[#161E2E]"
                   }`}
                 >
-                  <DropdownMenu.Label className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Destination
+                  <DropdownMenu.Label className="px-3 pb-2 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                    DESTINATION
                   </DropdownMenu.Label>
-                  {PROVIDER_OPTIONS.map((opt) => (
-                    <DropdownMenu.Item
-                      key={opt.id}
-                      onSelect={() => onChangeExportProvider(opt.id)}
-                      className={`flex cursor-pointer flex-col rounded-lg px-2.5 py-2 outline-none transition-colors ${
-                        exportProvider === opt.id
-                          ? isDark
-                            ? "bg-[#303030] text-white"
-                            : "bg-[#EEF2FF] text-[#3758F9]"
-                          : isDark
-                            ? "hover:bg-[#2A2A2A]"
-                            : "hover:bg-[#F4F5F7]"
-                      }`}
-                    >
-                      <span className="text-[13px] font-medium">{opt.label}</span>
-                      <span className="text-[11px] opacity-70">{opt.desc}</span>
-                    </DropdownMenu.Item>
-                  ))}
+                  {PROVIDER_OPTIONS.map((opt) => {
+                    const active = exportProvider === opt.id;
+                    return (
+                      <DropdownMenu.Item
+                        key={opt.id}
+                        onSelect={() => onChangeExportProvider(opt.id)}
+                        className={`flex cursor-pointer items-center gap-3 rounded-[10px] px-2.5 py-2 outline-none transition-colors ${
+                          active
+                            ? isDark
+                              ? "bg-[#2E3654]"
+                              : "bg-[#EEF2FF]"
+                            : isDark
+                              ? "hover:bg-[#2A2A2A]"
+                              : "hover:bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                            active
+                              ? "bg-white text-[#3758F9] shadow-sm"
+                              : isDark
+                                ? "bg-[#2A2A2A] text-[#A3A3A3]"
+                                : "bg-[#F4F5F7] text-[#536387]"
+                          }`}
+                        >
+                          <ProviderIcon provider={opt.id} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-semibold leading-tight">{opt.label}</p>
+                          <p className={`mt-0.5 text-[11.5px] leading-tight ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+                            {opt.desc}
+                          </p>
+                        </div>
+                      </DropdownMenu.Item>
+                    );
+                  })}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>

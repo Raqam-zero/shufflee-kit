@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Popover from "@radix-ui/react-popover";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -49,11 +49,11 @@ interface BrowserFrameProps {
   onOpenHeadersDrawer: () => void;
 }
 
-const DEVICE_META: { id: DevicePreset; label: string; hint: string; maxWidth: string }[] = [
-  { id: "large", label: "Large", hint: "Switches preview to 1536px", maxWidth: "100%" },
-  { id: "desktop", label: "Desktop", hint: "Switches preview to 1366px", maxWidth: "100%" },
-  { id: "tablet", label: "Tablet", hint: "Switches preview to 790px", maxWidth: "720px" },
-  { id: "mobile", label: "Mobile", hint: "Switches preview to 390px", maxWidth: "390px" },
+const DEVICE_META: { id: DevicePreset; label: string; hint: string; virtualWidth: number }[] = [
+  { id: "large", label: "Large", hint: "Switches preview to 1536px", virtualWidth: 1536 },
+  { id: "desktop", label: "Desktop", hint: "Switches preview to 1366px", virtualWidth: 1366 },
+  { id: "tablet", label: "Tablet", hint: "Switches preview to 790px", virtualWidth: 790 },
+  { id: "mobile", label: "Mobile", hint: "Switches preview to 390px", virtualWidth: 390 },
 ];
 
 export function BrowserFrame({
@@ -86,12 +86,48 @@ export function BrowserFrame({
   const [newPageName, setNewPageName] = useState("");
   const [addingPage, setAddingPage] = useState(false);
 
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(849);
+  const [contentHeight, setContentHeight] = useState(777);
+
   const { setNodeRef: setDropRef, isOver } = useDroppable({
     id: "canvas-drop-zone",
   });
 
-  const activeDeviceWidth =
-    DEVICE_META.find((d) => d.id === device)?.maxWidth ?? "100%";
+  const targetVirtualWidth =
+    DEVICE_META.find((d) => d.id === device)?.virtualWidth ?? 1366;
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && w > 0) setContainerWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height;
+      if (h && h > 0) setContentHeight(h);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activePage.sections.length, device]);
+
+  // Exact proportional scaling matching Shuffle's iframe scaling (e.g., 849/1366 = 0.6215)
+  const isFramedNarrow = device === "tablet" || device === "mobile";
+  const scale = isFramedNarrow
+    ? Math.min(1, (containerWidth - 40) / targetVirtualWidth)
+    : Math.min(1, containerWidth / targetVirtualWidth);
+
+  const scaledWidth = Math.round(targetVirtualWidth * scale);
+  const scaledHeight = Math.max(540, Math.round(contentHeight * scale));
 
   const handleCreatePage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,10 +163,10 @@ export function BrowserFrame({
               <span className="h-[10px] w-[10px] rounded-full bg-[#27C93F]" />
             </div>
 
-            {/* Center Page URL Pill Dropdown + Page Settings Gear */}
+            {/* Center Page URL Pill Dropdown + Page Settings Gear (exact match to deep_08) */}
             <div className="flex items-center">
               <div
-                className={`flex h-[32px] w-[220px] sm:w-[270px] items-center justify-between rounded-lg border px-2 transition-colors ${
+                className={`flex h-[32px] w-[260px] sm:w-[310px] items-center justify-between rounded-lg border px-2 transition-colors ${
                   isDark
                     ? "border-[#333333] bg-[#1A1A1A] text-[#DFDFDF]"
                     : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E]"
@@ -140,7 +176,7 @@ export function BrowserFrame({
                   <DropdownMenu.Trigger asChild>
                     <button
                       type="button"
-                      className="flex flex-1 items-center justify-center gap-2 truncate px-2 text-[13px] font-medium focus:outline-none"
+                      className="flex flex-1 items-center justify-center gap-2 truncate px-2 text-[13.5px] font-medium focus:outline-none"
                     >
                       <span className="truncate">{activePage.name}</span>
                     </button>
@@ -148,71 +184,75 @@ export function BrowserFrame({
                   <DropdownMenu.Portal>
                     <DropdownMenu.Content
                       align="center"
-                      sideOffset={8}
-                      className={`animate-dropdown-in z-50 w-64 rounded-xl border p-1.5 shadow-shuffle-modal ${
+                      sideOffset={10}
+                      className={`animate-dropdown-in z-50 w-[310px] overflow-hidden rounded-[12px] border shadow-shuffle-modal ${
                         isDark
                           ? "border-[#303030] bg-[#1F1F1F] text-[#DFDFDF]"
                           : "border-[#E4EAEE] bg-white text-[#161E2E]"
                       }`}
                     >
-                      <DropdownMenu.Label className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                        Project Pages
-                      </DropdownMenu.Label>
-                      {pages.map((p) => (
-                        <DropdownMenu.Item
-                          key={p.id}
-                          onSelect={() => onSelectPage(p.id)}
-                          className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-[13px] outline-none ${
-                            p.id === activePage.id
-                              ? isDark
-                                ? "bg-[#303030] text-white font-medium"
-                                : "bg-[#EEF2FF] text-[#3758F9] font-medium"
-                              : isDark
-                                ? "hover:bg-[#2A2A2A]"
-                                : "hover:bg-[#F4F5F7]"
-                          }`}
-                        >
-                          <span>{p.name}</span>
-                          <span className="text-[11px] opacity-60">
-                            {p.sections.length} sec
-                          </span>
-                        </DropdownMenu.Item>
-                      ))}
-                      <DropdownMenu.Separator
-                        className={`my-1.5 h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`}
-                      />
-                      <DropdownMenu.Item
-                        onSelect={(e) => {
-                          e.preventDefault();
-                          setAddingPage(true);
-                        }}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#22C55E]/10 px-2.5 py-2 text-[13px] font-medium text-[#16A34A] outline-none hover:bg-[#22C55E]/20"
-                      >
-                        <i className="icon-sidebar-plus text-[11px]" />
-                        <span>Add a page</span>
-                      </DropdownMenu.Item>
-                      {addingPage && (
-                        <form onSubmit={handleCreatePage} className="mt-2 flex gap-1.5 px-1 pb-1">
-                          <input
-                            type="text"
-                            value={newPageName}
-                            onChange={(e) => setNewPageName(e.target.value)}
-                            placeholder="about.html"
-                            autoFocus
-                            className={`flex-1 rounded-md border px-2 py-1 text-[12px] focus:outline-none ${
-                              isDark
-                                ? "border-[#383838] bg-[#262626] text-white"
-                                : "border-[#D5DAE1] bg-white text-[#161E2E]"
+                      <div className="max-h-[260px] overflow-y-auto py-1.5">
+                        {pages.map((p) => (
+                          <DropdownMenu.Item
+                            key={p.id}
+                            onSelect={() => onSelectPage(p.id)}
+                            className={`flex cursor-pointer items-center justify-between px-4 py-2.5 text-[14px] outline-none transition-colors ${
+                              p.id === activePage.id
+                                ? isDark
+                                  ? "bg-[#2C2C2C] text-white font-medium"
+                                  : "bg-[#F8FAFC] text-[#161E2E] font-medium"
+                                : isDark
+                                  ? "hover:bg-[#2A2A2A]"
+                                  : "hover:bg-[#F4F5F7]"
                             }`}
-                          />
-                          <button
-                            type="submit"
-                            className="rounded-md bg-[#3758F9] px-2.5 py-1 text-[12px] font-medium text-white hover:bg-[#2847E0]"
                           >
-                            Add
-                          </button>
-                        </form>
-                      )}
+                            <span>{p.name}</span>
+                            <span className="text-[11px] opacity-55">
+                              {p.sections.length} sec
+                            </span>
+                          </DropdownMenu.Item>
+                        ))}
+                      </div>
+                      <div
+                        className={`border-t p-2.5 ${
+                          isDark ? "border-[#2E2E2E] bg-[#1A1A1A]" : "border-[#EEF1F4] bg-[#FAFBFD]"
+                        }`}
+                      >
+                        {!addingPage ? (
+                          <DropdownMenu.Item
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              setAddingPage(true);
+                            }}
+                            className="flex cursor-pointer items-center justify-center gap-2 rounded-lg py-1.5 text-[13.5px] font-semibold outline-none hover:bg-[#3758F9]/10 hover:text-[#3758F9]"
+                          >
+                            <i className="icon-sidebar-plus text-[11px]" />
+                            <span>Add a page</span>
+                          </DropdownMenu.Item>
+                        ) : (
+                          <form onSubmit={handleCreatePage} className="flex gap-1.5">
+                            <input
+                              type="text"
+                              value={newPageName}
+                              onChange={(e) => setNewPageName(e.target.value)}
+                              placeholder="about.html"
+                              autoFocus
+                              onKeyDown={(e) => e.stopPropagation()}
+                              className={`flex-1 rounded-md border px-2.5 py-1.5 text-[12.5px] focus:border-[#3758F9] focus:outline-none ${
+                                isDark
+                                  ? "border-[#383838] bg-[#262626] text-white"
+                                  : "border-[#D5DAE1] bg-white text-[#161E2E]"
+                              }`}
+                            />
+                            <button
+                              type="submit"
+                              className="rounded-md bg-[#3758F9] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#2847E0]"
+                            >
+                              Add
+                            </button>
+                          </form>
+                        )}
+                      </div>
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
                 </DropdownMenu.Root>
@@ -304,10 +344,7 @@ export function BrowserFrame({
                       </button>
                     </Tooltip.Trigger>
                     <Tooltip.Portal>
-                      <Tooltip.Content
-                        sideOffset={6}
-                        className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1.5 text-[11px] text-white shadow-md"
-                      >
+                      <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1.5 text-[11px] text-white shadow-md">
                         <strong className="mr-1.5 font-semibold">{item.label}</strong>
                         <span className="opacity-80">{item.hint}</span>
                       </Tooltip.Content>
@@ -318,11 +355,12 @@ export function BrowserFrame({
             </div>
           </div>
 
-          {/* Scrollable Preview Viewport */}
+          {/* Scrollable Scaled Preview Viewport (True 1366px / 1536px / 790px / 390px scaling) */}
           <div
+            ref={viewportRef}
             onClick={onClearSelection}
-            className={`shuffle-scroll flex flex-1 justify-center overflow-y-auto overflow-x-hidden transition-colors ${
-              device === "tablet" || device === "mobile"
+            className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden transition-colors ${
+              isFramedNarrow
                 ? isDark
                   ? "bg-[#161616] py-5"
                   : "bg-[#EEF1F4] py-5"
@@ -331,81 +369,91 @@ export function BrowserFrame({
           >
             <div
               ref={setDropRef}
-              style={{ maxWidth: activeDeviceWidth }}
-              className={`min-h-full w-full bg-white transition-all duration-300 ${
-                device === "tablet" || device === "mobile"
-                  ? "rounded-lg shadow-lg overflow-hidden"
-                  : ""
+              style={{
+                width: `${scaledWidth}px`,
+                minHeight: `${scaledHeight}px`,
+              }}
+              className={`relative shrink-0 bg-white transition-all duration-200 ${
+                isFramedNarrow ? "rounded-lg shadow-lg overflow-hidden" : ""
               } ${
                 isOver || isDraggingFromCatalog
-                  ? "ring-2 ring-inset ring-[#3758F9]/60"
+                  ? "ring-2 ring-inset ring-[#3758F9]/70"
                   : ""
               }`}
             >
-              {activePage.sections.length === 0 ? (
-                <div className="flex min-h-[540px] flex-col items-center justify-center p-10 text-center">
-                  <div className="mb-4 rounded-xl bg-[#EEF2FF] px-4 py-2 text-[12px] font-semibold uppercase tracking-wider text-[#3758F9]">
-                    Empty Canvas
+              {/* True virtual-width inner canvas scaled cleanly to match 1:1 proportions */}
+              <div
+                ref={contentRef}
+                style={{
+                  width: `${targetVirtualWidth}px`,
+                  transform: `scale(${scale})`,
+                  transformOrigin: "top left",
+                }}
+              >
+                {activePage.sections.length === 0 ? (
+                  <div className="flex min-h-[680px] flex-col items-center justify-center p-16 text-center">
+                    <div className="mb-4 rounded-xl bg-[#EEF2FF] px-4 py-2 text-[14px] font-semibold uppercase tracking-wider text-[#3758F9]">
+                      Empty Canvas
+                    </div>
+                    <h3 className="mb-3 text-[28px] font-bold text-[#161E2E]">
+                      Hover any category on the left and drag a Flex component here
+                    </h3>
+                    <p className="mb-7 max-w-lg text-[18px] text-[#536387]">
+                      Build <span className="font-semibold text-[#161E2E]">{activePage.name}</span> by dropping components onto the canvas.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenHeadersDrawer();
+                      }}
+                      className="rounded-lg bg-[#3758F9] px-6 py-3 text-[16px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
+                    >
+                      Browse Headers
+                    </button>
                   </div>
-                  <h3 className="mb-2 text-[20px] font-bold text-[#161E2E]">
-                    Drag a Flex component here or browse the library
-                  </h3>
-                  <p className="mb-6 max-w-md text-[14px] text-[#536387]">
-                    Pick any category from the left menu and drag or click a component to start building{" "}
-                    <span className="font-semibold text-[#161E2E]">{activePage.name}</span>.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenHeadersDrawer();
-                    }}
-                    className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[13.5px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
+                ) : (
+                  <SortableContext
+                    items={activePage.sections.map((s) => s.uid)}
+                    strategy={verticalListSortingStrategy}
                   >
-                    Browse Headers
-                  </button>
-                </div>
-              ) : (
-                <SortableContext
-                  items={activePage.sections.map((s) => s.uid)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  {activePage.sections.map((sec, idx) => (
-                    <SortableCanvasSection
-                      key={sec.uid}
-                      section={sec}
-                      index={idx}
-                      total={activePage.sections.length}
-                      device={device}
-                      dragModeEnabled={dragModeEnabled}
-                      selectedSectionUid={selectedSectionUid}
-                      selectedNodeId={selectedNodeId}
-                      styleTheme={styleTheme}
-                      onSelectNode={onSelectNode}
-                      onToggleDragMode={onToggleDragMode}
-                      onCycleVariant={onCycleVariant}
-                      onShuffleVariant={onShuffleVariant}
-                      onMoveSection={onMoveSection}
-                      onOpenHtmlEditor={onOpenHtmlEditor}
-                      onToggleConnected={onToggleConnected}
-                      onDeleteSection={onDeleteSection}
-                    />
-                  ))}
-                </SortableContext>
-              )}
+                    {activePage.sections.map((sec, idx) => (
+                      <SortableCanvasSection
+                        key={sec.uid}
+                        section={sec}
+                        index={idx}
+                        total={activePage.sections.length}
+                        device={device}
+                        dragModeEnabled={dragModeEnabled}
+                        selectedSectionUid={selectedSectionUid}
+                        selectedNodeId={selectedNodeId}
+                        styleTheme={styleTheme}
+                        onSelectNode={onSelectNode}
+                        onToggleDragMode={onToggleDragMode}
+                        onCycleVariant={onCycleVariant}
+                        onShuffleVariant={onShuffleVariant}
+                        onMoveSection={onMoveSection}
+                        onOpenHtmlEditor={onOpenHtmlEditor}
+                        onToggleConnected={onToggleConnected}
+                        onDeleteSection={onDeleteSection}
+                      />
+                    ))}
+                  </SortableContext>
+                )}
 
-              {/* Drop Indicator Banner while dragging from Component Drawer */}
-              {isDraggingFromCatalog && (
-                <div
-                  className={`mx-6 my-4 flex items-center justify-center rounded-xl border-2 border-dashed py-6 text-[13px] font-semibold transition-colors ${
-                    isOver
-                      ? "border-[#3758F9] bg-[#EEF2FF] text-[#3758F9]"
-                      : "border-[#CBD5E1] bg-[#F8FAFC] text-[#536387]"
-                  }`}
-                >
-                  Drop component here to append to {activePage.name}
-                </div>
-              )}
+                {/* Drop Indicator Banner while dragging from Component Drawer */}
+                {isDraggingFromCatalog && (
+                  <div
+                    className={`mx-10 my-8 flex items-center justify-center rounded-2xl border-2 border-dashed py-12 text-[22px] font-semibold transition-colors ${
+                      isOver
+                        ? "border-[#3758F9] bg-[#EEF2FF] text-[#3758F9]"
+                        : "border-[#CBD5E1] bg-[#F8FAFC] text-[#536387]"
+                    }`}
+                  >
+                    Drop component here to append to {activePage.name}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { CanvasSection, DevicePreset, StyleThemeConfig } from "@/types/editor";
+import { CanvasSection, DevicePreset, EditableNode, StyleThemeConfig } from "@/types/editor";
 import { FlexBurgerIcon } from "@/components/icons/ShuffleIcons";
 
 interface SectionRendererProps {
@@ -10,7 +10,35 @@ interface SectionRendererProps {
   device: DevicePreset;
   selectedNodeId: string | null;
   styleTheme: StyleThemeConfig;
-  onSelectNode: (nodeId: string) => void;
+  readOnly?: boolean;
+  onSelectNode?: (nodeId: string) => void;
+}
+
+function buildNodeInlineStyle(node?: EditableNode, extra?: React.CSSProperties): React.CSSProperties {
+  const cs = node?.customStyles;
+  return {
+    ...(extra ?? {}),
+    ...(cs?.fontSize ? { fontSize: cs.fontSize } : {}),
+    ...(cs?.fontWeight ? { fontWeight: cs.fontWeight } : {}),
+    ...(cs?.lineHeight ? { lineHeight: cs.lineHeight } : {}),
+    ...(cs?.letterSpacing ? { letterSpacing: cs.letterSpacing } : {}),
+    ...(cs?.textAlign ? { textAlign: cs.textAlign } : {}),
+    ...(cs?.color ? { color: cs.color } : {}),
+    ...(cs?.backgroundColor ? { backgroundColor: cs.backgroundColor } : {}),
+    ...(cs?.display ? { display: cs.display } : {}),
+    ...(cs?.width ? { width: cs.width } : {}),
+    ...(cs?.height ? { height: cs.height } : {}),
+    ...(cs?.padding ? { padding: cs.padding } : {}),
+    ...(cs?.margin ? { margin: cs.margin } : {}),
+    ...(cs?.position ? { position: cs.position } : {}),
+    ...(cs?.borderRadius ? { borderRadius: cs.borderRadius } : {}),
+    ...(cs?.borderWidth ? { borderWidth: cs.borderWidth, borderStyle: "solid" } : {}),
+    ...(cs?.borderColor ? { borderColor: cs.borderColor } : {}),
+    ...(cs?.opacity ? { opacity: Number(cs.opacity) } : {}),
+    ...(cs?.boxShadow ? { boxShadow: cs.boxShadow } : {}),
+    ...(cs?.zIndex ? { zIndex: Number(cs.zIndex) } : {}),
+    ...(node?.hidden ? { display: "none" } : {}),
+  };
 }
 
 export function SectionRenderer({
@@ -18,6 +46,7 @@ export function SectionRenderer({
   device,
   selectedNodeId,
   styleTheme,
+  readOnly = false,
   onSelectNode,
 }: SectionRendererProps) {
   const isDarkVariant = section.variant === "dark" || section.variant === "dark-wave";
@@ -26,20 +55,26 @@ export function SectionRenderer({
   const isTablet = device === "tablet";
   const compact = isMobile || isTablet;
 
-  const sectionBgClass = isDarkVariant
-    ? "bg-[#2A3342] text-white"
-    : isGrayVariant
-      ? "bg-[#F7F8F9] text-[#2A3342]"
-      : "bg-white text-[#2A3342]";
-
-  const patternStyle: React.CSSProperties = section.pattern
-    ? {
-        backgroundImage: isDarkVariant
-          ? "url('/flex-ui-assets/elements/pattern-dark2.svg')"
-          : "url('/flex-ui-assets/elements/pattern-white.svg')",
-        backgroundPosition: "center",
-      }
-    : {};
+  const sectionBgStyle: React.CSSProperties = {
+    backgroundColor: isDarkVariant
+      ? "#2A3342"
+      : isGrayVariant
+        ? "#F7F8F9"
+        : styleTheme.backgroundHex || "#FFFFFF",
+    color: isDarkVariant ? "#FFFFFF" : styleTheme.textHex || "#2A3342",
+    fontFamily:
+      styleTheme.bodyFont === "Poppins"
+        ? "var(--font-poppins), sans-serif"
+        : `${styleTheme.bodyFont}, sans-serif`,
+    ...(section.pattern
+      ? {
+          backgroundImage: isDarkVariant
+            ? "url('/flex-ui-assets/elements/pattern-dark2.svg')"
+            : "url('/flex-ui-assets/elements/pattern-white.svg')",
+          backgroundPosition: "center",
+        }
+      : {}),
+  };
 
   const accentBgStyle: React.CSSProperties = {
     backgroundColor: styleTheme.accentHex,
@@ -47,90 +82,101 @@ export function SectionRenderer({
   };
 
   const renderBadgeIcon = (nodeId: string) =>
-    selectedNodeId === nodeId ? (
-      <span className="pointer-events-none absolute -top-4 left-0 z-20 inline-flex h-4 w-4 items-center justify-center rounded-sm bg-[#22C55E] shadow-sm">
-        <Image src="/assets/editor/cog.svg" alt="" width={10} height={10} unoptimized />
+    !readOnly && selectedNodeId === nodeId ? (
+      <span className="pointer-events-none absolute -top-5 left-0 z-20 inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#22C55E] shadow-sm">
+        <Image src="/assets/editor/cog.svg" alt="" width={12} height={12} unoptimized />
       </span>
     ) : null;
 
-  const selectableProps = (nodeId: string, baseClasses: string) => ({
-    onClick: (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      onSelectNode(nodeId);
-    },
-    className: `${baseClasses} canvas-selectable cursor-pointer ${
-      selectedNodeId === nodeId ? "canvas-selected" : ""
-    }`,
-  });
+  const selectableProps = (nodeId: string, baseClasses: string) => {
+    if (readOnly) {
+      return { className: baseClasses };
+    }
+    return {
+      onClick: (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectNode?.(nodeId);
+      },
+      className: `${baseClasses} canvas-selectable cursor-pointer ${
+        selectedNodeId === nodeId ? "canvas-selected" : ""
+      }`,
+    };
+  };
 
   const n = section.nodes;
 
   if (section.templateKey === "flex-header-hero" || section.templateKey === "flex-header-dark") {
-    const h1Size =
+    // True 1366px reference proportions: H1 is 60px (lg:text-6xl), line-height 1.25 (75px)
+    const h1SizeClass =
       styleTheme.headingScale === "display"
         ? compact
-          ? "text-[32px]"
-          : "text-[48px]"
+          ? "text-[40px]"
+          : "text-[68px]"
         : styleTheme.headingScale === "compact"
           ? compact
-            ? "text-[26px]"
-            : "text-[34px]"
+            ? "text-[32px]"
+            : "text-[48px]"
           : compact
-            ? "text-[30px]"
-            : "text-[42px]";
+            ? "text-[36px]"
+            : "text-[60px]";
 
     return (
-      <section
-        className={`flex-canvas relative overflow-hidden ${sectionBgClass}`}
-        style={patternStyle}
-      >
-        {/* Top Flex Navbar */}
-        <nav className="flex items-center justify-between px-6 py-5">
+      <section className="flex-canvas relative overflow-hidden" style={sectionBgStyle}>
+        {/* Top Flex Navbar (exact 1366px padding & spacing) */}
+        <nav className={`flex items-center justify-between ${compact ? "px-6 py-5" : "px-8 py-6"}`}>
           <div className="flex w-full items-center justify-between">
-            <div className="flex items-center">
+            <div className={compact ? "" : "w-1/3"}>
               <Image
                 src="/flex-ui-assets/logos/flex-ui-green-light.svg"
                 alt="Flex"
-                width={76}
-                height={26}
+                width={95}
+                height={32}
                 unoptimized
-                className={`h-[26px] w-auto ${isDarkVariant ? "brightness-200" : ""}`}
+                className={`h-8 w-auto ${isDarkVariant ? "brightness-200" : ""}`}
               />
             </div>
 
             {!compact && (
-              <ul className="flex items-center gap-7 text-[13px]">
-                {(["nav1", "nav2", "nav3", "nav4"] as const).map((key) => {
-                  const node = n[key];
-                  if (!node) return null;
-                  return (
-                    <li key={key}>
-                      <span
-                        {...selectableProps(
-                          key,
-                          `inline-block ${node.classes.join(" ")} ${
-                            isDarkVariant ? "text-coolGray-300 hover:text-white" : ""
-                          }`
-                        )}
-                      >
-                        {renderBadgeIcon(key)}
-                        {node.text}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="w-1/3">
+                <ul className="flex items-center justify-center gap-12 text-[16px]">
+                  {(["nav1", "nav2", "nav3", "nav4"] as const).map((key) => {
+                    const node = n[key];
+                    if (!node) return null;
+                    return (
+                      <li key={key}>
+                        <span
+                          {...selectableProps(
+                            key,
+                            `inline-block font-medium transition-colors ${
+                              isDarkVariant
+                                ? "text-coolGray-300 hover:text-white"
+                                : "text-coolGray-500 hover:text-coolGray-900"
+                            }`
+                          )}
+                          style={buildNodeInlineStyle(node)}
+                        >
+                          {renderBadgeIcon(key)}
+                          {node.text}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
 
             {!compact ? (
-              <div className="flex items-center gap-1.5 text-[13px]">
+              <div className="flex w-1/3 items-center justify-end gap-2 text-[15px]">
                 {n.login && (
                   <span
                     {...selectableProps(
                       "login",
-                      `${n.login.classes.join(" ")} ${isDarkVariant ? "text-coolGray-200" : ""}`
+                      `inline-block py-2 px-4 leading-5 font-medium rounded-md ${
+                        isDarkVariant ? "text-coolGray-200" : "text-coolGray-500 hover:text-coolGray-900"
+                      }`
                     )}
+                    style={buildNodeInlineStyle(n.login)}
                   >
                     {renderBadgeIcon("login")}
                     {n.login.text}
@@ -138,8 +184,11 @@ export function SectionRenderer({
                 )}
                 {n.signup && (
                   <span
-                    {...selectableProps("signup", n.signup.classes.join(" "))}
-                    style={accentBgStyle}
+                    {...selectableProps(
+                      "signup",
+                      "inline-block py-2.5 px-5 text-[14px] leading-5 text-white font-medium shadow-sm"
+                    )}
+                    style={buildNodeInlineStyle(n.signup, accentBgStyle)}
                   >
                     {renderBadgeIcon("signup")}
                     {n.signup.text}
@@ -154,23 +203,24 @@ export function SectionRenderer({
           </div>
         </nav>
 
-        {/* Hero Split Grid matching 02_desktop_light_1440.png */}
-        <div className={compact ? "px-6 pb-12 pt-6" : "px-8 pb-16 pt-12"}>
+        {/* Hero Split Grid matching exact 1366x777 reference proportions */}
+        <div className={compact ? "px-6 pb-16 pt-8" : "px-8 pb-24 pt-20"}>
           <div
-            className={`mx-auto grid max-w-[1020px] items-center gap-8 ${
-              compact ? "grid-cols-1" : "grid-cols-12"
+            className={`mx-auto grid items-center ${
+              compact ? "grid-cols-1 gap-10" : "grid-cols-12 gap-12"
             }`}
+            style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}
           >
             {/* Left Copy Column */}
-            <div className={compact ? "" : "col-span-6 pr-3"}>
+            <div className={compact ? "" : "col-span-6 pr-6"}>
               {n.badge && (
-                <div className="mb-3.5">
+                <div className="mb-4">
                   <span
                     {...selectableProps(
                       "badge",
-                      "inline-block px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white rounded-full shadow-sm"
+                      "inline-block py-0.5 px-3 text-[12px] leading-5 text-white font-medium uppercase rounded-full shadow-sm"
                     )}
-                    style={{ backgroundColor: styleTheme.accentHex }}
+                    style={buildNodeInlineStyle(n.badge, { backgroundColor: styleTheme.accentHex })}
                   >
                     {renderBadgeIcon("badge")}
                     {n.badge.text}
@@ -182,10 +232,14 @@ export function SectionRenderer({
                 <h1
                   {...selectableProps(
                     "heading",
-                    `mb-5 font-bold leading-[1.15] tracking-[-0.025em] ${h1Size} ${
-                      isDarkVariant ? "text-white" : "text-[#2A3342]"
-                    }`
+                    `mb-6 font-bold leading-[1.18] tracking-[-0.025em] ${h1SizeClass}`
                   )}
+                  style={buildNodeInlineStyle(n.heading, {
+                    fontFamily:
+                      styleTheme.headingFont === "Poppins"
+                        ? "var(--font-poppins), sans-serif"
+                        : `${styleTheme.headingFont}, sans-serif`,
+                  })}
                 >
                   {renderBadgeIcon("heading")}
                   {n.heading.text}
@@ -196,24 +250,25 @@ export function SectionRenderer({
                 <p
                   {...selectableProps(
                     "subtitle",
-                    `mb-7 text-[15px] leading-[1.65] font-medium ${
-                      isDarkVariant ? "text-coolGray-300" : "text-[#556987]"
+                    `mb-8 text-[20px] leading-[1.6] font-medium ${
+                      isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"
                     }`
                   )}
+                  style={buildNodeInlineStyle(n.subtitle)}
                 >
                   {renderBadgeIcon("subtitle")}
                   {n.subtitle.text}
                 </p>
               )}
 
-              <div className={`flex flex-wrap items-center gap-3 ${isMobile ? "flex-col items-stretch" : ""}`}>
+              <div className={`flex flex-wrap items-center gap-4 ${isMobile ? "flex-col items-stretch" : ""}`}>
                 {n.ctaPrimary && (
                   <span
                     {...selectableProps(
                       "ctaPrimary",
-                      "inline-flex items-center justify-center px-6 py-3 text-[13.5px] font-medium text-white shadow-sm transition-colors"
+                      "inline-flex items-center justify-center py-4 px-7 text-[18px] leading-5 text-white font-medium shadow-sm transition-colors"
                     )}
-                    style={accentBgStyle}
+                    style={buildNodeInlineStyle(n.ctaPrimary, accentBgStyle)}
                   >
                     {renderBadgeIcon("ctaPrimary")}
                     {n.ctaPrimary.text}
@@ -223,13 +278,13 @@ export function SectionRenderer({
                   <span
                     {...selectableProps(
                       "ctaSecondary",
-                      `inline-flex items-center justify-center px-6 py-3 text-[13.5px] font-medium border shadow-sm transition-colors ${
+                      `inline-flex items-center justify-center py-4 px-7 text-[18px] leading-5 font-medium border shadow-sm transition-colors ${
                         isDarkVariant
                           ? "border-coolGray-600 bg-coolGray-800 text-white"
-                          : "border-[#D5DAE1] bg-white text-[#333F51] hover:bg-[#F7F8F9]"
+                          : "border-coolGray-200 bg-white text-coolGray-800 hover:bg-coolGray-100"
                       }`
                     )}
-                    style={{ borderRadius: styleTheme.buttonRadius }}
+                    style={buildNodeInlineStyle(n.ctaSecondary, { borderRadius: styleTheme.buttonRadius })}
                   >
                     {renderBadgeIcon("ctaSecondary")}
                     {n.ctaSecondary.text}
@@ -238,30 +293,31 @@ export function SectionRenderer({
               </div>
             </div>
 
-            {/* Right Media Column with exact circle3-yellow.svg and dots3-blue.svg accents */}
+            {/* Right Media Column with exact 129x129 circle3-yellow.svg and 149x91 dots3-blue.svg */}
             <div className={compact ? "pt-4" : "col-span-6"}>
-              <div className="relative mx-auto max-w-[440px]">
+              <div className="relative mx-auto max-w-[554px]">
                 <Image
                   src="/flex-ui-assets/elements/circle3-yellow.svg"
                   alt=""
-                  width={104}
-                  height={104}
+                  width={129}
+                  height={129}
                   unoptimized
-                  className="pointer-events-none absolute -left-8 -top-8 z-10 h-[96px] w-[96px]"
+                  className="pointer-events-none absolute -left-10 -top-10 z-10 h-[129px] w-[129px]"
                 />
                 <Image
                   src="/flex-ui-assets/elements/dots3-blue.svg"
                   alt=""
-                  width={120}
-                  height={73}
+                  width={149}
+                  height={91}
                   unoptimized
-                  className="pointer-events-none absolute -bottom-7 -right-6 z-10 h-auto w-[112px]"
+                  className="pointer-events-none absolute -bottom-10 -right-8 z-10 h-[91px] w-[149px]"
                 />
                 <div
                   {...selectableProps(
                     "heroImage",
-                    "relative z-[5] overflow-hidden rounded-[18px] shadow-md"
+                    "relative z-[5] overflow-hidden rounded-[24px] shadow-md"
                   )}
+                  style={buildNodeInlineStyle(n.heroImage)}
                 >
                   {renderBadgeIcon("heroImage")}
                   <Image
@@ -283,21 +339,28 @@ export function SectionRenderer({
 
   if (section.templateKey === "flex-navigation") {
     return (
-      <section className={`flex-canvas px-6 py-5 border-b border-coolGray-100 ${sectionBgClass}`}>
-        <div className="mx-auto flex max-w-[1020px] items-center justify-between">
+      <section className="flex-canvas border-b border-coolGray-100 px-8 py-6" style={sectionBgStyle}>
+        <div
+          className="mx-auto flex items-center justify-between"
+          style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}
+        >
           <Image
             src="/flex-ui-assets/logos/flex-ui-green-light.svg"
             alt="Flex"
-            width={76}
-            height={26}
+            width={95}
+            height={32}
             unoptimized
             className={isDarkVariant ? "brightness-200" : ""}
           />
           {!compact && (
-            <div className="flex items-center gap-7 text-[13px]">
+            <div className="flex items-center gap-10 text-[16px]">
               {(["nav1", "nav2", "nav3", "nav4"] as const).map((k) =>
                 n[k] ? (
-                  <span key={k} {...selectableProps(k, n[k].classes.join(" "))}>
+                  <span
+                    key={k}
+                    {...selectableProps(k, "text-coolGray-500 font-medium")}
+                    style={buildNodeInlineStyle(n[k])}
+                  >
                     {renderBadgeIcon(k)}
                     {n[k].text}
                   </span>
@@ -307,8 +370,8 @@ export function SectionRenderer({
           )}
           {n.cta && (
             <span
-              {...selectableProps("cta", n.cta.classes.join(" "))}
-              style={accentBgStyle}
+              {...selectableProps("cta", "py-2.5 px-5 text-[14px] text-white font-medium")}
+              style={buildNodeInlineStyle(n.cta, accentBgStyle)}
             >
               {renderBadgeIcon("cta")}
               {n.cta.text}
@@ -321,23 +384,26 @@ export function SectionRenderer({
 
   if (section.templateKey === "flex-features-grid") {
     return (
-      <section className={`flex-canvas px-8 py-14 ${sectionBgClass}`} style={patternStyle}>
-        <div className="mx-auto max-w-[1020px]">
-          <div className="mx-auto mb-12 max-w-[640px] text-center">
+      <section className="flex-canvas px-8 py-20" style={sectionBgStyle}>
+        <div className="mx-auto" style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}>
+          <div className="mx-auto mb-16 max-w-[740px] text-center">
             {n.badge && (
               <span
-                {...selectableProps(
-                  "badge",
-                  "inline-block px-2.5 py-0.5 mb-3 text-[11px] font-semibold uppercase rounded-full"
-                )}
-                style={{ backgroundColor: styleTheme.accentTintHex, color: styleTheme.accentHex }}
+                {...selectableProps("badge", "inline-block py-0.5 px-3 mb-4 text-[12px] font-semibold uppercase rounded-full")}
+                style={buildNodeInlineStyle(n.badge, {
+                  backgroundColor: styleTheme.accentTintHex,
+                  color: styleTheme.accentHex,
+                })}
               >
                 {renderBadgeIcon("badge")}
                 {n.badge.text}
               </span>
             )}
             {n.heading && (
-              <h2 {...selectableProps("heading", "mb-3 text-[30px] font-bold leading-tight tracking-tight")}>
+              <h2
+                {...selectableProps("heading", "mb-4 text-[42px] font-bold leading-tight tracking-tight")}
+                style={buildNodeInlineStyle(n.heading)}
+              >
                 {renderBadgeIcon("heading")}
                 {n.heading.text}
               </h2>
@@ -346,15 +412,16 @@ export function SectionRenderer({
               <p
                 {...selectableProps(
                   "subtitle",
-                  `text-[15px] font-medium ${isDarkVariant ? "text-coolGray-300" : "text-[#556987]"}`
+                  `text-[19px] font-medium ${isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"}`
                 )}
+                style={buildNodeInlineStyle(n.subtitle)}
               >
                 {renderBadgeIcon("subtitle")}
                 {n.subtitle.text}
               </p>
             )}
           </div>
-          <div className={`grid gap-6 ${compact ? "grid-cols-1" : "grid-cols-3"}`}>
+          <div className={`grid gap-8 ${compact ? "grid-cols-1" : "grid-cols-3"}`}>
             {[
               { t: "f1Title", d: "f1Desc", num: "01" },
               { t: "f2Title", d: "f2Desc", num: "02" },
@@ -362,20 +429,23 @@ export function SectionRenderer({
             ].map((card) => (
               <div
                 key={card.t}
-                className={`rounded-xl border p-6 ${
+                className={`rounded-2xl border p-8 ${
                   isDarkVariant
                     ? "border-coolGray-700 bg-coolGray-800/60"
                     : "border-coolGray-100 bg-white shadow-sm"
                 }`}
               >
                 <div
-                  className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[14px] font-bold text-white"
+                  className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-xl text-[18px] font-bold text-white"
                   style={accentBgStyle}
                 >
                   {card.num}
                 </div>
                 {n[card.t] && (
-                  <h3 {...selectableProps(card.t, "mb-2 text-[17px] font-bold")}>
+                  <h3
+                    {...selectableProps(card.t, "mb-3 text-[22px] font-bold")}
+                    style={buildNodeInlineStyle(n[card.t])}
+                  >
                     {renderBadgeIcon(card.t)}
                     {n[card.t].text}
                   </h3>
@@ -384,10 +454,11 @@ export function SectionRenderer({
                   <p
                     {...selectableProps(
                       card.d,
-                      `text-[13.5px] leading-relaxed ${
-                        isDarkVariant ? "text-coolGray-300" : "text-[#556987]"
+                      `text-[16px] leading-relaxed ${
+                        isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"
                       }`
                     )}
+                    style={buildNodeInlineStyle(n[card.d])}
                   >
                     {renderBadgeIcon(card.d)}
                     {n[card.d].text}
@@ -403,41 +474,50 @@ export function SectionRenderer({
 
   if (section.templateKey === "flex-how-it-works") {
     return (
-      <section className={`flex-canvas px-8 py-14 ${sectionBgClass}`} style={patternStyle}>
-        <div className="mx-auto max-w-[1020px]">
-          <div className="mb-10 max-w-[600px]">
+      <section className="flex-canvas px-8 py-20" style={sectionBgStyle}>
+        <div className="mx-auto" style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}>
+          <div className="mb-14 max-w-[680px]">
             {n.badge && (
               <span
-                {...selectableProps("badge", "inline-block px-2.5 py-0.5 mb-3 text-[11px] font-semibold uppercase rounded-full")}
-                style={{ backgroundColor: styleTheme.accentTintHex, color: styleTheme.accentHex }}
+                {...selectableProps("badge", "inline-block py-0.5 px-3 mb-4 text-[12px] font-semibold uppercase rounded-full")}
+                style={buildNodeInlineStyle(n.badge, {
+                  backgroundColor: styleTheme.accentTintHex,
+                  color: styleTheme.accentHex,
+                })}
               >
                 {renderBadgeIcon("badge")}
                 {n.badge.text}
               </span>
             )}
             {n.heading && (
-              <h2 {...selectableProps("heading", "text-[30px] font-bold leading-tight tracking-tight")}>
+              <h2
+                {...selectableProps("heading", "text-[42px] font-bold leading-tight tracking-tight")}
+                style={buildNodeInlineStyle(n.heading)}
+              >
                 {renderBadgeIcon("heading")}
                 {n.heading.text}
               </h2>
             )}
           </div>
-          <div className={`grid gap-6 ${compact ? "grid-cols-1" : "grid-cols-3"}`}>
+          <div className={`grid gap-8 ${compact ? "grid-cols-1" : "grid-cols-3"}`}>
             {(["s1", "s2", "s3"] as const).map((k, idx) => (
-              <div key={k} className="space-y-3">
+              <div key={k} className="space-y-4">
                 <div
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[14px] font-bold text-white"
+                  className="inline-flex h-12 w-12 items-center justify-center rounded-full text-[16px] font-bold text-white"
                   style={{ backgroundColor: styleTheme.accentHex }}
                 >
                   {idx + 1}
                 </div>
                 {n[k] && (
-                  <h3 {...selectableProps(k, "text-[18px] font-bold")}>
+                  <h3
+                    {...selectableProps(k, "text-[22px] font-bold")}
+                    style={buildNodeInlineStyle(n[k])}
+                  >
                     {renderBadgeIcon(k)}
                     {n[k].text}
                   </h3>
                 )}
-                <p className={`text-[13.5px] ${isDarkVariant ? "text-coolGray-300" : "text-[#556987]"}`}>
+                <p className={`text-[16px] ${isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"}`}>
                   Configure integrations and deploy automated dashboards in minutes with zero boilerplate.
                 </p>
               </div>
@@ -455,36 +535,48 @@ export function SectionRenderer({
       { key: "p3Price", name: "Enterprise Plan", desc: "Dedicated scale & SLA", featured: false },
     ];
     return (
-      <section className={`flex-canvas px-8 py-14 ${sectionBgClass}`} style={patternStyle}>
-        <div className="mx-auto max-w-[1020px]">
-          <div className="mb-10 text-center">
+      <section className="flex-canvas px-8 py-20" style={sectionBgStyle}>
+        <div className="mx-auto" style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}>
+          <div className="mb-14 text-center">
             {n.badge && (
               <span
-                {...selectableProps("badge", "inline-block px-2.5 py-0.5 mb-3 text-[11px] font-semibold uppercase rounded-full")}
-                style={{ backgroundColor: styleTheme.accentTintHex, color: styleTheme.accentHex }}
+                {...selectableProps("badge", "inline-block py-0.5 px-3 mb-4 text-[12px] font-semibold uppercase rounded-full")}
+                style={buildNodeInlineStyle(n.badge, {
+                  backgroundColor: styleTheme.accentTintHex,
+                  color: styleTheme.accentHex,
+                })}
               >
                 {renderBadgeIcon("badge")}
                 {n.badge.text}
               </span>
             )}
             {n.heading && (
-              <h2 {...selectableProps("heading", "mb-3 text-[32px] font-bold tracking-tight")}>
+              <h2
+                {...selectableProps("heading", "mb-4 text-[44px] font-bold tracking-tight")}
+                style={buildNodeInlineStyle(n.heading)}
+              >
                 {renderBadgeIcon("heading")}
                 {n.heading.text}
               </h2>
             )}
             {n.subtitle && (
-              <p {...selectableProps("subtitle", `text-[15px] ${isDarkVariant ? "text-coolGray-300" : "text-[#556987]"}`)}>
+              <p
+                {...selectableProps(
+                  "subtitle",
+                  `text-[19px] ${isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"}`
+                )}
+                style={buildNodeInlineStyle(n.subtitle)}
+              >
                 {renderBadgeIcon("subtitle")}
                 {n.subtitle.text}
               </p>
             )}
           </div>
-          <div className={`grid gap-6 ${compact ? "grid-cols-1" : "grid-cols-3"}`}>
+          <div className={`grid gap-8 ${compact ? "grid-cols-1" : "grid-cols-3"}`}>
             {tiers.map((tier) => (
               <div
                 key={tier.key}
-                className={`rounded-xl border p-6 ${
+                className={`rounded-2xl border p-8 ${
                   tier.featured
                     ? "border-green-500 ring-2 ring-green-500/20"
                     : isDarkVariant
@@ -492,23 +584,26 @@ export function SectionRenderer({
                       : "border-coolGray-100 bg-white shadow-sm"
                 }`}
               >
-                <p className="mb-2 text-[14px] font-semibold" style={{ color: styleTheme.accentHex }}>
+                <p className="mb-3 text-[16px] font-semibold" style={{ color: styleTheme.accentHex }}>
                   {tier.name}
                 </p>
                 {n[tier.key] && (
-                  <div className="mb-2 flex items-baseline gap-1">
-                    <span {...selectableProps(tier.key, "text-[38px] font-bold tracking-tight")}>
+                  <div className="mb-3 flex items-baseline gap-1">
+                    <span
+                      {...selectableProps(tier.key, "text-[48px] font-bold tracking-tight")}
+                      style={buildNodeInlineStyle(n[tier.key])}
+                    >
                       {renderBadgeIcon(tier.key)}
                       {n[tier.key].text}
                     </span>
-                    <span className="text-[13px] opacity-60">/mth</span>
+                    <span className="text-[16px] opacity-60">/mth</span>
                   </div>
                 )}
-                <p className={`mb-5 text-[13px] ${isDarkVariant ? "text-coolGray-300" : "text-[#556987]"}`}>
+                <p className={`mb-7 text-[15px] ${isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"}`}>
                   {tier.desc}
                 </p>
                 <div
-                  className="w-full py-2.5 text-center text-[13px] font-medium text-white"
+                  className="w-full py-3.5 text-center text-[15px] font-medium text-white"
                   style={accentBgStyle}
                 >
                   Request a Demo
@@ -523,25 +618,34 @@ export function SectionRenderer({
 
   if (section.templateKey === "flex-testimonials") {
     return (
-      <section className={`flex-canvas px-8 py-14 text-center ${sectionBgClass}`} style={patternStyle}>
-        <div className="mx-auto max-w-[740px]">
+      <section className="flex-canvas px-8 py-20 text-center" style={sectionBgStyle}>
+        <div className="mx-auto max-w-[840px]">
           {n.badge && (
             <span
-              {...selectableProps("badge", "inline-block px-2.5 py-0.5 mb-4 text-[11px] font-semibold uppercase rounded-full")}
-              style={{ backgroundColor: styleTheme.accentTintHex, color: styleTheme.accentHex }}
+              {...selectableProps("badge", "inline-block py-0.5 px-3 mb-5 text-[12px] font-semibold uppercase rounded-full")}
+              style={buildNodeInlineStyle(n.badge, {
+                backgroundColor: styleTheme.accentTintHex,
+                color: styleTheme.accentHex,
+              })}
             >
               {renderBadgeIcon("badge")}
               {n.badge.text}
             </span>
           )}
           {n.quote && (
-            <h2 {...selectableProps("quote", "mb-5 text-[26px] font-semibold leading-snug")}>
+            <h2
+              {...selectableProps("quote", "mb-6 text-[34px] font-semibold leading-snug")}
+              style={buildNodeInlineStyle(n.quote)}
+            >
               {renderBadgeIcon("quote")}
               &ldquo;{n.quote.text}&rdquo;
             </h2>
           )}
           {n.author && (
-            <p {...selectableProps("author", "text-[14px] font-medium text-[#556987]")}>
+            <p
+              {...selectableProps("author", "text-[17px] font-medium text-coolGray-500")}
+              style={buildNodeInlineStyle(n.author)}
+            >
               {renderBadgeIcon("author")}
               {n.author.text}
             </p>
@@ -553,24 +657,30 @@ export function SectionRenderer({
 
   if (section.templateKey === "flex-cta") {
     return (
-      <section className={`flex-canvas px-8 py-14 text-center ${sectionBgClass}`} style={patternStyle}>
-        <div className="mx-auto max-w-[680px]">
+      <section className="flex-canvas px-8 py-20 text-center" style={sectionBgStyle}>
+        <div className="mx-auto max-w-[780px]">
           {n.heading && (
-            <h2 {...selectableProps("heading", "mb-3 text-[30px] font-bold tracking-tight")}>
+            <h2
+              {...selectableProps("heading", "mb-4 text-[40px] font-bold tracking-tight")}
+              style={buildNodeInlineStyle(n.heading)}
+            >
               {renderBadgeIcon("heading")}
               {n.heading.text}
             </h2>
           )}
           {n.subtitle && (
-            <p {...selectableProps("subtitle", "mb-6 text-[15px] text-coolGray-400")}>
+            <p
+              {...selectableProps("subtitle", "mb-8 text-[18px] text-coolGray-400")}
+              style={buildNodeInlineStyle(n.subtitle)}
+            >
               {renderBadgeIcon("subtitle")}
               {n.subtitle.text}
             </p>
           )}
           {n.ctaPrimary && (
             <span
-              {...selectableProps("ctaPrimary", "inline-block px-7 py-3 text-[14px] font-medium text-white")}
-              style={accentBgStyle}
+              {...selectableProps("ctaPrimary", "inline-block px-8 py-4 text-[17px] font-medium text-white")}
+              style={buildNodeInlineStyle(n.ctaPrimary, accentBgStyle)}
             >
               {renderBadgeIcon("ctaPrimary")}
               {n.ctaPrimary.text}
@@ -582,18 +692,24 @@ export function SectionRenderer({
   }
 
   return (
-    <footer className={`flex-canvas border-t border-coolGray-100 px-8 py-10 ${sectionBgClass}`}>
-      <div className="mx-auto flex max-w-[1020px] flex-col items-center justify-between gap-4 sm:flex-row">
+    <footer className="flex-canvas border-t border-coolGray-100 px-8 py-12" style={sectionBgStyle}>
+      <div
+        className="mx-auto flex flex-col items-center justify-between gap-4 sm:flex-row"
+        style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}
+      >
         <Image
           src="/flex-ui-assets/logos/flex-ui-green-light.svg"
           alt="Flex"
-          width={76}
-          height={26}
+          width={95}
+          height={32}
           unoptimized
           className={isDarkVariant ? "brightness-200" : ""}
         />
         {n.copyright && (
-          <p {...selectableProps("copyright", "text-[13px] text-coolGray-400")}>
+          <p
+            {...selectableProps("copyright", "text-[15px] text-coolGray-400")}
+            style={buildNodeInlineStyle(n.copyright)}
+          >
             {renderBadgeIcon("copyright")}
             {n.copyright.text}
           </p>
