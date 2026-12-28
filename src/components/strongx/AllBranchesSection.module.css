@@ -326,8 +326,8 @@
   gap: 6px;
   padding: 9px 16px;
   border-radius: 999px;
-  background-color: var(--color-yellow);
-  color: #070708;
+  background-color: var(--color-btn-bg, var(--color-yellow));
+  color: var(--color-btn-text, #070708);
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 800;
@@ -337,7 +337,8 @@
 }
 
 .directionsBtn:hover {
-  background-color: #f7e63c;
+  background-color: var(--color-btn-bg, #f7e63c);
+  opacity: 0.92;
   transform: translateY(-1px);
 }
 

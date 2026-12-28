@@ -73,8 +73,8 @@ export function PrimaryButton({
       onHoverEnd={() => setHovered(false)}
       animate={{
         backgroundColor: hovered
-          ? "var(--color-yellow-bright)"
-          : "var(--color-yellow)",
+          ? "var(--color-btn-bg, var(--color-yellow-bright))"
+          : "var(--color-btn-bg, var(--color-yellow))",
       }}
       transition={SPRING}
     >

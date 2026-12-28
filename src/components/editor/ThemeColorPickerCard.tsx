@@ -23,7 +23,8 @@ const SWATCHES = [
 ];
 
 const ROLE_LABELS: { id: ThemeColorRole; label: string }[] = [
-  { id: "accent", label: "Accent" },
+  { id: "accent", label: "Primary" },
+  { id: "button", label: "Buttons" },
   { id: "bg", label: "Background" },
   { id: "surface", label: "Surface" },
   { id: "text", label: "Text" },
@@ -51,9 +52,13 @@ export function ThemeColorPickerCard({
     text: resolved.tokens.text,
     muted: resolved.tokens.muted,
     accent: resolved.tokens.accent,
+    button: resolved.tokens.button,
   };
 
-  const activeValue = currentTheme[activeRole];
+  const activeValue =
+    activeRole === "button"
+      ? (currentTheme.button ?? currentTheme.accent)
+      : currentTheme[activeRole];
 
   const handleColorChange = (nextColor: string | null) => {
     if (!nextColor) return;
@@ -61,6 +66,9 @@ export function ThemeColorPickerCard({
       ...currentTheme,
       [activeRole]: nextColor,
     };
+    if (activeRole === "accent" && !settings.customTheme?.button) {
+      next.button = nextColor;
+    }
     onUpdateSettings({ customTheme: next });
   };
 
@@ -75,6 +83,7 @@ export function ThemeColorPickerCard({
             text: "#ffffff",
             muted: "#989898",
             accent: currentTheme.accent,
+            button: currentTheme.button,
           }
         : {
             mode: "light",
@@ -83,6 +92,7 @@ export function ThemeColorPickerCard({
             text: "#111318",
             muted: "#525866",
             accent: currentTheme.accent,
+            button: currentTheme.button,
           };
     onUpdateSettings({ customTheme: next });
   };
@@ -90,17 +100,23 @@ export function ThemeColorPickerCard({
   return (
     <Card size="sm" className="w-full shadow-none">
       <CardContent className="space-y-2.5 px-2.5">
-        {/* Role Selector (2x2 clean grid) */}
+        {/* Theme Color Roles: Primary, Buttons, Background, Surface, Text */}
         <div className="grid grid-cols-2 gap-1">
-          {ROLE_LABELS.map((role) => {
+          {ROLE_LABELS.map((role, idx) => {
             const selected = activeRole === role.id;
+            const roleColor =
+              role.id === "button"
+                ? (currentTheme.button ?? currentTheme.accent)
+                : currentTheme[role.id];
             return (
               <button
                 key={role.id}
                 type="button"
                 onClick={() => setActiveRole(role.id)}
-                title={`Customize ${role.label}`}
+                title={`Customize ${role.label} color`}
                 className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition-colors ${
+                  idx === ROLE_LABELS.length - 1 ? "col-span-2" : ""
+                } ${
                   selected
                     ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
                     : isDarkEditor
@@ -110,7 +126,7 @@ export function ThemeColorPickerCard({
               >
                 <span
                   className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
-                  style={{ backgroundColor: currentTheme[role.id] }}
+                  style={{ backgroundColor: roleColor }}
                 />
                 <span className="truncate">{role.label}</span>
               </button>

@@ -81,8 +81,8 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
             <span
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold uppercase tracking-wide"
               style={{
-                backgroundColor: "var(--color-yellow, #efd915)",
-                color: "var(--color-accent-contrast, #000000)",
+                backgroundColor: "var(--color-btn-bg, var(--color-yellow, #efd915))",
+                color: "var(--color-btn-text, var(--color-accent-contrast, #000000))",
                 borderRadius: "var(--radius-pill, 40px)",
                 fontFamily: "var(--font-display)",
               }}

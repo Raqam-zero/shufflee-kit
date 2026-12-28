@@ -185,8 +185,8 @@
   height: 46px;
   border: none;
   border-radius: 8px;
-  background-color: #efd915;
-  color: #1c1c1c;
+  background-color: var(--color-btn-bg, #efd915);
+  color: var(--color-btn-text, #1c1c1c);
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 15px;
@@ -198,7 +198,8 @@
 }
 
 .submitBtn:hover:not(:disabled) {
-  background-color: #f0dd35;
+  background-color: var(--color-btn-bg, #f0dd35);
+  opacity: 0.92;
 }
 
 .submitBtn:disabled {

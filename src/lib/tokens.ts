@@ -192,10 +192,15 @@ export function resolveActiveTheme(settings: SiteSettings) {
   if (!custom) {
     return {
       mode: preset.mode,
-      tokens: preset.tokens,
+      tokens: {
+        ...preset.tokens,
+        button: preset.tokens.accent,
+        buttonContrast: preset.tokens.accentContrast,
+      },
     };
   }
   const isLight = custom.mode === "light";
+  const buttonBg = custom.button ?? custom.accent;
   return {
     mode: custom.mode,
     tokens: {
@@ -205,6 +210,8 @@ export function resolveActiveTheme(settings: SiteSettings) {
       muted: custom.muted,
       accent: custom.accent,
       accentContrast: computeContrastColor(custom.accent),
+      button: buttonBg,
+      buttonContrast: computeContrastColor(buttonBg),
       border: isLight ? "rgba(17, 19, 24, 0.12)" : "rgba(255, 255, 255, 0.14)",
     },
   };
@@ -223,6 +230,8 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--color-muted": activeTokens.muted,
     "--color-accent": activeTokens.accent,
     "--color-accent-contrast": activeTokens.accentContrast,
+    "--color-btn-bg": activeTokens.button,
+    "--color-btn-text": activeTokens.buttonContrast,
     "--color-border": activeTokens.border,
     "--font-heading": fonts.headingVar,
     "--font-body": fonts.bodyVar,
