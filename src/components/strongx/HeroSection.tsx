@@ -5,6 +5,7 @@ import { getImageProps } from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { Header } from "./Header";
 import { PrimaryButton } from "./PrimaryButton";
 import styles from "./HeroSection.module.css";
@@ -48,7 +49,8 @@ function springDelay(delay: number) {
 export function HeroSection() {
   const { isAr, t } = useLanguage();
   const prefersReduced = useReducedMotion();
-  const initialVariant = prefersReduced ? false : HERO_INITIAL;
+  const externalMotion = useIsExternalMotion();
+  const initialVariant = prefersReduced || externalMotion ? false : HERO_INITIAL;
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [mountVideo, setMountVideo] = useState(false);
   const [videoReady, setVideoReady] = useState(false);

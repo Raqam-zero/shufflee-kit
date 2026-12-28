@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import styles from "./TestimonialsSection.module.css";
 
 interface TestimonialItem {
@@ -269,6 +270,8 @@ export function TestimonialsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.1 });
   const prefersReduced = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const skipEntrance = Boolean(prefersReduced || externalMotion);
 
   const items = prefersReduced
     ? TESTIMONIALS
@@ -295,9 +298,9 @@ export function TestimonialsSection() {
 
       <motion.h3
         className={styles.heading}
-        initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-        animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-        transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.1 }}
+        initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+        animate={inView || skipEntrance ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+        transition={skipEntrance ? { duration: 0 } : { type: "spring", stiffness: 100, damping: 30, delay: 0.1 }}
       >
         {t("آراء أعضائنا", "WHAT PEOPLE SAY")}
       </motion.h3>

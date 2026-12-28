@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import styles from "./FeatureOneSection.module.css";
 
 interface StatConfig {
@@ -130,6 +131,8 @@ function StatItem({
 export function FeatureOneSection() {
   const { isAr, t } = useLanguage();
   const prefersReduced = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const skipEntrance = Boolean(prefersReduced || externalMotion);
   const statsRef = useRef<HTMLDivElement>(null);
   const statsInView = useInView(statsRef, { once: true, amount: 0.1 });
 
@@ -230,13 +233,13 @@ export function FeatureOneSection() {
           <StatItem
             stat={STATS[0]}
             active={statsInView}
-            prefersReduced={prefersReduced}
+            prefersReduced={skipEntrance}
             isAr={isAr}
           />
           <StatItem
             stat={STATS[1]}
             active={statsInView}
-            prefersReduced={prefersReduced}
+            prefersReduced={skipEntrance}
             isAr={isAr}
           />
         </div>
@@ -244,13 +247,13 @@ export function FeatureOneSection() {
           <StatItem
             stat={STATS[2]}
             active={statsInView}
-            prefersReduced={prefersReduced}
+            prefersReduced={skipEntrance}
             isAr={isAr}
           />
           <StatItem
             stat={STATS[3]}
             active={statsInView}
-            prefersReduced={prefersReduced}
+            prefersReduced={skipEntrance}
             isAr={isAr}
           />
         </div>
@@ -261,10 +264,10 @@ export function FeatureOneSection() {
         ref={carouselRef}
         dir="ltr"
         className={styles.carouselViewport}
-        initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+        whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.1 }}
-        transition={springDelay(0.2)}
+        transition={skipEntrance ? { duration: 0 } : springDelay(0.2)}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         aria-roledescription="carousel"

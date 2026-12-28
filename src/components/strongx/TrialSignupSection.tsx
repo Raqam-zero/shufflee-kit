@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { StrongXLogo } from "./StrongXLogo";
 import styles from "./TrialSignupSection.module.css";
 
@@ -44,6 +45,8 @@ export function TrialSignupSection({
 }: TrialSignupSectionProps = {}) {
   const { isAr, t } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const skipEntrance = Boolean(prefersReducedMotion || externalMotion);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -82,10 +85,10 @@ export function TrialSignupSection({
       <div className={styles.container}>
         <motion.div
           className={styles.panel}
-          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={skipEntrance ? false : { opacity: 0, y: 28 }}
+          whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          transition={skipEntrance ? { duration: 0 } : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className={styles.leftColumn}>
             <div className={styles.leftTop}>

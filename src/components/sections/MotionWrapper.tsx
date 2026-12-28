@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { StrongXAnimationId } from "@/types/shufflekit";
 import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
+
+const ExternalMotionContext = createContext(false);
+
+export function useIsExternalMotion() {
+  return useContext(ExternalMotionContext);
+}
 
 interface MotionWrapperProps {
   textAnimation: StrongXAnimationId;
@@ -88,16 +94,18 @@ export function MotionWrapper({
   }, [textAnimation, elementsAnimation, sectionAnimation, replayKey, immediate, scrollContainerRef]);
 
   return (
-    <div
-      ref={ref}
-      key={`${replayKey}-${textAnimation}-${elementsAnimation}-${sectionAnimation}`}
-      className="sk-motion"
-      data-text-anim={textAnimation}
-      data-elements-anim={elementsAnimation}
-      data-section-anim={sectionAnimation}
-      data-visible={visible ? "true" : "false"}
-    >
-      <React.Fragment key={replayKey}>{children}</React.Fragment>
-    </div>
+    <ExternalMotionContext.Provider value={true}>
+      <div
+        ref={ref}
+        key={`${replayKey}-${textAnimation}-${elementsAnimation}-${sectionAnimation}`}
+        className="sk-motion"
+        data-text-anim={textAnimation}
+        data-elements-anim={elementsAnimation}
+        data-section-anim={sectionAnimation}
+        data-visible={visible ? "true" : "false"}
+      >
+        <React.Fragment key={replayKey}>{children}</React.Fragment>
+      </div>
+    </ExternalMotionContext.Provider>
   );
 }

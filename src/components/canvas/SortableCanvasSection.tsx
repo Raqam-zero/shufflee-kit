@@ -77,15 +77,13 @@ export function SortableCanvasSection({
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
       onClick={(e) => {
         e.stopPropagation();
         onSelect();
       }}
       data-section-uid={instance.uid}
       data-section-id={instance.sectionId}
-      className={`group/section relative cursor-grab active:cursor-grabbing transition-shadow ${
+      className={`group/section relative cursor-default transition-shadow ${
         isSelected
           ? "ring-2 ring-inset ring-[#3758F9]"
           : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/60"
@@ -94,7 +92,6 @@ export function SortableCanvasSection({
       {/* Full-Width Floating Section Toolbar (icons-only on mobile, compact on tablet, full on desktop) */}
       <div
         onClick={(e) => e.stopPropagation()}
-        onPointerDown={(e) => e.stopPropagation()}
         data-testid="section-hover-toolbar"
         className={`pointer-events-none absolute z-30 flex items-center justify-between transition-opacity duration-150 ${
           isMobile
@@ -108,15 +105,20 @@ export function SortableCanvasSection({
             : "opacity-0 group-hover/section:opacity-100"
         }`}
       >
-        {/* Top-Left Pill: Drag + (Category on tablet/desktop) + Shuffle */}
+        {/* Top-Left Pill: Drag Handle + (Category on tablet/desktop) + Shuffle */}
         <div className={`pointer-events-auto flex items-center ${compact ? "gap-1" : "gap-2"}`}>
           <div
             className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] text-white shadow-lg ${
               isMobile ? "px-1" : isTablet ? "px-1.5" : "px-2"
             }`}
           >
-            <span
-              className={`flex items-center ${
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              aria-label="Drag to reorder section"
+              title="Drag to reorder section"
+              className={`flex h-full cursor-grab items-center rounded focus:outline-none active:cursor-grabbing ${
                 isMobile ? "px-1.5" : isTablet ? "gap-1.5 px-1.5" : "gap-2 px-2"
               }`}
             >
@@ -130,7 +132,7 @@ export function SortableCanvasSection({
                   {CATEGORY_LABELS[entry.category]}
                 </span>
               )}
-            </span>
+            </button>
 
             <span className={`${compact ? "mx-0.5 h-3.5" : "mx-1 h-5"} w-px bg-white/25`} />
 

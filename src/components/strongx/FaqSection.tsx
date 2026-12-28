@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import styles from "./FaqSection.module.css";
 
 export interface FaqItem {
@@ -93,6 +94,8 @@ function StrongXWatermark({ className }: { className: string }) {
 export function FaqSection() {
   const { isAr } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const skipEntrance = Boolean(prefersReducedMotion || externalMotion);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggleIndex = (idx: number) => {
@@ -107,10 +110,10 @@ export function FaqSection() {
         <motion.h2
           id="faq-heading"
           className={styles.heading}
-          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+          whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          transition={skipEntrance ? { duration: 0 } : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
           {isAr ? (
             <>
@@ -127,10 +130,10 @@ export function FaqSection() {
 
         <motion.div
           className={styles.accordion}
-          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+          whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          transition={skipEntrance ? { duration: 0 } : { duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
         >
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIndex === idx;

@@ -5,6 +5,7 @@ import Image, { getImageProps } from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import styles from "./OurServices.module.css";
 
 interface ServiceItem {
@@ -141,6 +142,7 @@ function ServiceColumn({
   service,
   isAr,
   prefersReduced,
+  skipEntrance,
   isHovered,
   isDimmed,
   mobileCollapsed,
@@ -151,6 +153,7 @@ function ServiceColumn({
   service: ServiceItem;
   isAr: boolean;
   prefersReduced: boolean | null;
+  skipEntrance: boolean;
   isHovered: boolean;
   isDimmed: boolean;
   mobileCollapsed: boolean;
@@ -222,14 +225,16 @@ function ServiceColumn({
       } ${isHovered ? styles.columnActive : ""} ${
         mobileCollapsed ? styles.mobileExtraCollapsed : ""
       }`}
-      initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+      initial={skipEntrance || prefersReduced ? false : { opacity: 0, y: 24 }}
       animate={forceVisible ? { opacity: 1, y: 0 } : undefined}
-      whileInView={{ opacity: 1, y: 0 }}
+      whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
       transition={
-        forceVisible
-          ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
-          : springDelay(service.delay)
+        skipEntrance
+          ? { duration: 0 }
+          : forceVisible
+            ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+            : springDelay(service.delay)
       }
       onMouseEnter={() => onHoverChange(service.id)}
       onMouseLeave={() => onHoverChange(null)}
@@ -262,6 +267,8 @@ function ServiceColumn({
 export function OurServices() {
   const { isAr, isRtl, t } = useLanguage();
   const prefersReduced = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const skipEntrance = Boolean(prefersReduced || externalMotion);
   const [offset, setOffset] = useState(0);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -379,20 +386,20 @@ export function OurServices() {
       <div className={styles.headerBlock}>
         <motion.h2
           className={styles.heading}
-          initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+          whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={springDelay(0.1)}
+          transition={skipEntrance ? { duration: 0 } : springDelay(0.1)}
         >
           {t("خدماتنا", "Our services")}
         </motion.h2>
 
         <motion.p
           className={styles.subtext}
-          initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+          whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={springDelay(0.2)}
+          transition={skipEntrance ? { duration: 0 } : springDelay(0.2)}
         >
           {t(
             "تقدّم صالات القوة الرياضية خدمات التدريب والاستشفاء وتحليل الجسم المتكاملة لمساعدتك على تحقيق أهدافك الرياضية.",
@@ -429,6 +436,7 @@ export function OurServices() {
               service={service}
               isAr={isAr}
               prefersReduced={prefersReduced}
+              skipEntrance={skipEntrance}
               isHovered={hoveredId === service.id}
               isDimmed={hoveredId !== null && hoveredId !== service.id}
               mobileCollapsed={false}

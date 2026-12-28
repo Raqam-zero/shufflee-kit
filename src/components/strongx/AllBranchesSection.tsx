@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import styles from "./AllBranchesSection.module.css";
 
 interface BranchItem {
@@ -217,7 +218,9 @@ export function AllBranchesSection() {
   const { isAr, t } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.1 });
-  const prefersReduced = useReducedMotion();
+  const rawReduced = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const prefersReduced = Boolean(rawReduced || externalMotion);
   const [selectedId, setSelectedId] = useState<string>(BRANCHES[0].id);
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
 

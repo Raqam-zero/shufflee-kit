@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import styles from "./PricingSection.module.css";
 
 type PricingFilter = "memberships" | "massage" | "daypass";
@@ -262,7 +263,9 @@ export function PricingSection() {
   const { isAr, t } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.1 });
-  const prefersReduced = useReducedMotion();
+  const rawReduced = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const prefersReduced = Boolean(rawReduced || externalMotion);
   const [activeFilter, setActiveFilter] = useState<PricingFilter>("memberships");
   const [duration, setDuration] = useState<DurationKey>("12m");
 

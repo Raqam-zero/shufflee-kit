@@ -12,6 +12,7 @@ import {
   useSpring,
 } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import styles from "./ExpertTrainersSection.module.css";
 
 interface TrainerData {
@@ -429,7 +430,9 @@ export function ExpertTrainersSection({
   const { isAr, t } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.05 });
-  const prefersReduced = useReducedMotion();
+  const rawReduced = useReducedMotion();
+  const externalMotion = useIsExternalMotion();
+  const prefersReduced = Boolean(rawReduced || externalMotion);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<RoleFilter>("All");
 
