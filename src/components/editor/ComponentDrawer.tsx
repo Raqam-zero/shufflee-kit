@@ -1,8 +1,14 @@
 "use client";
 
 import React, { useMemo } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
 import { useDraggable } from "@dnd-kit/core";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   CATEGORY_LABELS,
   getSectionsByCategory,
@@ -119,62 +125,47 @@ export function ComponentDrawer({
   const categoryLabel = activeCategory ? CATEGORY_LABELS[activeCategory] : "";
 
   return (
-    <Dialog.Root open={isOpen} modal={false} onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        {isOpen && (
-          <div
-            onClick={onClose}
-            className="fixed inset-y-0 left-[260px] right-0 z-30 bg-[#0F172A]/20 animate-fade-in"
-          />
-        )}
+    <Sheet open={isOpen} modal={false} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        id="components-preview-wrapper"
+        side="left"
+        onBackdropClick={onClose}
+        onMouseEnter={onMouseEnterDrawer}
+        onMouseLeave={onMouseLeaveDrawer}
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={onClose}
+        className={`!left-[260px] w-[min(490px,calc(100vw-260px))] shadow-shuffle-drawer ${
+          isDark
+            ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
+            : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"
+        }`}
+      >
+        <SheetHeader className="shrink-0 px-6 pb-3 pt-6">
+          <SheetTitle
+            className={`text-[20px] ${isDark ? "text-white" : "text-[#161E2E]"}`}
+          >
+            {categoryLabel || "Sections"}
+          </SheetTitle>
+          <SheetDescription className={isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}>
+            Drag onto canvas or click to add
+          </SheetDescription>
+        </SheetHeader>
 
-        <Dialog.Content
-          id="components-preview-wrapper"
-          onMouseEnter={onMouseEnterDrawer}
-          onMouseLeave={onMouseLeaveDrawer}
-          onInteractOutside={(e) => e.preventDefault()}
-          onEscapeKeyDown={onClose}
-          style={{
-            animation: "drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
-          }}
-          className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(490px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer focus:outline-none ${
-            isDark
-              ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
-              : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"
-          }`}
-        >
-          <Dialog.Title className="sr-only">{categoryLabel || "Sections"}</Dialog.Title>
-          <Dialog.Description className="sr-only">
-            Drag or click a section from the library to add it to the canvas.
-          </Dialog.Description>
-
-          <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-6">
-            <div>
-              <h2 className={`text-[20px] font-bold tracking-tight ${isDark ? "text-white" : "text-[#161E2E]"}`}>
-                {categoryLabel}
-              </h2>
-              <p className={`text-[12px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
-                Drag onto canvas or click to add
-              </p>
-            </div>
+        <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
+          <div className="space-y-3.5">
+            {entries.map((entry) => (
+              <DraggableVariantCard
+                key={entry.id}
+                entry={entry}
+                isDark={isDark}
+                settings={settings}
+                content={content}
+                onInsert={onInsertSection}
+              />
+            ))}
           </div>
-
-          <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
-            <div className="space-y-3.5">
-              {entries.map((entry) => (
-                <DraggableVariantCard
-                  key={entry.id}
-                  entry={entry}
-                  isDark={isDark}
-                  settings={settings}
-                  content={content}
-                  onInsert={onInsertSection}
-                />
-              ))}
-            </div>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

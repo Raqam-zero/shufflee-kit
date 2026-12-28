@@ -34,8 +34,15 @@ export function LeftSidebar({
           : "bg-[#FBFBFB] text-[#212529] shadow-[0_1px_2px_rgba(166,175,195,0.25)] border-r border-[#EEF1F4]"
       }`}
     >
-      {/* Always-visible Sections List (no header logo or collapsible trigger) */}
+      {/* Always-visible Sections List with top Sections heading */}
       <div className="shuffle-scroll flex-1 overflow-y-auto px-4 py-5">
+        <h2
+          className={`mb-2.5 px-2.5 text-[12px] font-bold uppercase tracking-[0.06em] ${
+            isDark ? "text-[#A3A3A3]" : "text-[#64748B]"
+          }`}
+        >
+          Sections
+        </h2>
         <ul className="space-y-1">
           {categories.map((cat) => {
             const isActive = activeCategory === cat;
