@@ -24,12 +24,14 @@ export type StyleTag = "dark" | "light" | "bold" | "minimal" | "luxury";
 export type AnimationPreset = "calm" | "bold" | "luxury";
 
 export type ThemePresetId =
+  | "strongx"
   | "obsidian-volt"
   | "chalk-crimson"
   | "sandstone-gold"
   | "cobalt-ice";
 
 export type FontPairingId =
+  | "strongx-display"
   | "athletic-impact"
   | "modern-studio"
   | "editorial-luxury"

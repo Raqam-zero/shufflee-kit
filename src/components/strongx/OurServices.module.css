@@ -1,0 +1,340 @@
+.section {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background-color: var(--color-black);
+  padding: 56px 0 112px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  scroll-margin-top: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  overflow: hidden;
+}
+
+.headerBlock {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.heading {
+  width: 100%;
+  font-family: var(--font-display);
+  font-size: var(--type-section);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--color-yellow);
+}
+
+.subtext {
+  width: 100%;
+  max-width: 516px;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 160%;
+  text-align: center;
+  color: var(--color-off-white);
+}
+
+.carouselViewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.carouselDragging {
+  cursor: grabbing;
+}
+
+.columns {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.columnOuter {
+  flex: 0 0 20%;
+  width: 20%;
+  min-width: 0;
+  aspect-ratio: 0.45454545 / 1;
+  position: relative;
+  transition: filter 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.columnDimmed {
+  filter: grayscale(100%) brightness(0.45);
+  opacity: 0.78;
+}
+
+.columnActive {
+  filter: grayscale(0%) brightness(1.06);
+  opacity: 1;
+  z-index: 2;
+}
+
+.arrowsLayer {
+  position: absolute;
+  inset: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.arrowBtn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: rgba(7, 7, 8, 0.65);
+  backdrop-filter: blur(8px);
+  color: var(--color-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.arrowBtn:hover {
+  background-color: rgba(7, 7, 8, 0.9);
+  border-color: var(--color-yellow);
+  color: var(--color-yellow);
+  transform: scale(1.06);
+}
+
+.columnLink {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.imageWrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  will-change: transform;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-black);
+  opacity: 0.4;
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.columnActive .overlay {
+  opacity: 0.22;
+}
+
+.label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 120%;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--color-white);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.columnActive .label {
+  color: var(--color-yellow);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.mobileSliderControls {
+  display: none;
+}
+
+/* Tablet (810px - 1199px) */
+@media (max-width: 1199px) {
+  .section {
+    padding: 56px 0 48px;
+    gap: 40px;
+  }
+
+  .columnOuter {
+    aspect-ratio: 0.45505618 / 1;
+  }
+
+  .label {
+    font-size: 22px;
+    line-height: 140%;
+  }
+}
+
+/* Mobile (<= 809px): Fitlee-style horizontal swipeable tall portrait cards */
+@media (max-width: 809px) {
+  .section {
+    padding: 64px 0 72px;
+    gap: 28px;
+  }
+
+  .headerBlock {
+    padding: 0 24px;
+  }
+
+  .heading {
+    font-size: 28px;
+    line-height: 120%;
+  }
+
+  .subtext {
+    font-size: 16px;
+    line-height: 170%;
+  }
+
+  .carouselViewport {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    cursor: default;
+  }
+
+  .carouselViewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .columns {
+    flex-direction: row;
+    width: max-content;
+    padding: 0 20px;
+    gap: 14px;
+    transform: none !important;
+  }
+
+  .arrowsLayer {
+    display: none;
+  }
+
+  .columnOuter {
+    flex: 0 0 80vw;
+    width: 80vw;
+    max-width: 318px;
+    aspect-ratio: unset;
+    height: 62vh;
+    min-height: 430px;
+    max-height: 520px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    scroll-snap-align: center;
+  }
+
+  .label {
+    font-size: 26px;
+    line-height: 120%;
+  }
+
+  .mobileSliderControls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+    padding: 4px 24px 0;
+  }
+
+  .mobileProgressTrack {
+    flex: 1;
+    height: 2px;
+    background-color: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .mobileProgressFill {
+    height: 100%;
+    background-color: var(--color-yellow);
+    border-radius: 999px;
+    transition: width 0.16s ease-out;
+  }
+
+  .mobileArrowGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mobileArrowBtn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background-color: #141417;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .mobileArrowBtn:active {
+    background-color: var(--color-yellow);
+    border-color: var(--color-yellow);
+    color: #070708;
+  }
+}

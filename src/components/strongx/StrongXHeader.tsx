@@ -1,0 +1,86 @@
+"use client";
+
+import React from "react";
+import { ArrowUpRight, Globe } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import { StrongXLogo } from "./StrongXLogo";
+
+const NAV_LINKS = [
+  { ar: "الرئيسية", en: "Home", href: "#hero-section" },
+  { ar: "الخدمات", en: "Services", href: "#our-services" },
+  { ar: "المدربون", en: "Trainers", href: "#trainers" },
+  { ar: "الفروع", en: "Branches", href: "#branches" },
+  { ar: "الباقات والأسعار", en: "Pricing", href: "#pricing" },
+  { ar: "الأسئلة الشائعة", en: "FAQ", href: "#faq" },
+];
+
+export function StrongXHeader({ compact = false }: { compact?: boolean }) {
+  const { isAr, toggleLang, t } = useLanguage();
+
+  return (
+    <header
+      dir={isAr ? "rtl" : "ltr"}
+      className="w-full"
+      style={{
+        backgroundColor: "var(--color-black, #000000)",
+        color: "var(--color-white, #ffffff)",
+        borderBottom: "1px solid var(--color-divider, rgb(38, 38, 38))",
+        fontFamily: "var(--font-sans)",
+      }}
+    >
+      <div
+        className={`mx-auto flex items-center justify-between gap-4 ${compact ? "px-4 py-3.5" : "px-8 py-4"}`}
+        style={{ maxWidth: "var(--container-max, 1200px)" }}
+      >
+        <div className="flex shrink-0 items-center">
+          <StrongXLogo compact={compact} />
+        </div>
+
+        {!compact && (
+          <nav className="flex items-center gap-6 text-[13.5px] font-medium">
+            {NAV_LINKS.map((link) => (
+              <span
+                key={link.en}
+                className="cursor-pointer transition-colors hover:opacity-100"
+                style={{ color: "var(--color-gray-100, #dcdcdc)" }}
+              >
+                {t(link.ar, link.en)}
+              </span>
+            ))}
+          </nav>
+        )}
+
+        <div className="flex shrink-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleLang}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors"
+            style={{
+              backgroundColor: "var(--color-surface, #1a1a1a)",
+              color: "var(--color-white, #ffffff)",
+              border: "1px solid var(--color-divider, rgb(38, 38, 38))",
+            }}
+          >
+            <Globe size={13} />
+            <span>{isAr ? "EN" : "العربية"}</span>
+          </button>
+
+          {!compact && (
+            <span
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold uppercase tracking-wide"
+              style={{
+                backgroundColor: "var(--color-yellow, #efd915)",
+                color: "var(--color-accent-contrast, #000000)",
+                borderRadius: "var(--radius-pill, 40px)",
+                fontFamily: "var(--font-display)",
+              }}
+            >
+              <span>{t("اشترك الآن", "Join Now")}</span>
+              <ArrowUpRight size={14} />
+            </span>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
