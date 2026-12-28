@@ -4,13 +4,19 @@ import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import * as Switch from "@radix-ui/react-switch";
 import { useDraggable } from "@dnd-kit/core";
-import { COLOR_VARIANTS, getCatalogItemsForCategory } from "@/data/catalog";
+import {
+  COLOR_VARIANTS,
+  DEFAULT_STYLE_THEME,
+  createSectionInstance,
+  getCatalogItemsForCategory,
+} from "@/data/catalog";
 import { CatalogTemplate, ColorVariant, ThemeMode } from "@/types/editor";
 import {
   DesktopScreenIcon,
   MobileScreenIcon,
   TabletScreenIcon,
 } from "@/components/icons/ShuffleIcons";
+import { SectionRenderer } from "../canvas/SectionRenderer";
 
 interface DraggableCardProps {
   item: CatalogTemplate;
@@ -25,12 +31,16 @@ function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: Draggab
     data: { type: "catalog-item", template: item },
   });
 
-  const widthClass =
-    previewDevice === "mobile"
-      ? "mx-auto max-w-[240px]"
-      : previewDevice === "tablet"
-        ? "mx-auto max-w-[360px]"
-        : "w-full";
+  // Live responsive preview instance when user toggles Tablet or Mobile in the drawer!
+  const responsiveSection = useMemo(() => {
+    if (previewDevice === "desktop") return null;
+    return createSectionInstance(item.templateKey, {
+      variant: item.variant,
+      pattern: item.pattern,
+      componentId: item.id,
+      uid: `drawer_preview_${item.id}`,
+    });
+  }, [item, previewDevice]);
 
   return (
     <div
@@ -38,29 +48,54 @@ function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: Draggab
       {...attributes}
       {...listeners}
       onClick={() => onInsert(item)}
-      title={`Click or drag to add ${item.title}`}
-      className={`group relative cursor-grab active:cursor-grabbing overflow-hidden rounded-[10px] border transition-all duration-150 ${widthClass} ${
+      className={`group relative cursor-grab active:cursor-grabbing overflow-hidden rounded-[10px] border transition-all duration-150 ${
         isDragging ? "opacity-45 ring-2 ring-[#3758F9]" : ""
       } ${
         isDark
-          ? "border-[#2E2E2E] bg-[#242424] hover:border-[#3758F9] shadow-sm"
-          : "border-[#E4EAEE] bg-white hover:border-[#3758F9] shadow-[0_2px_8px_rgba(15,23,42,0.05)] hover:shadow-[0_6px_18px_rgba(55,88,249,0.14)]"
+          ? "border-[#2E2E2E] bg-[#242424] hover:border-[#3758F9] hover:ring-2 hover:ring-[#3758F9]"
+          : "border-[#E4EAEE] bg-white hover:border-[#3758F9] hover:ring-2 hover:ring-[#3758F9] shadow-[0_2px_8px_rgba(15,23,42,0.05)]"
       }`}
     >
-      <div className="relative w-full overflow-hidden bg-white">
-        <Image
-          src={item.previewImage}
-          alt={item.title}
-          width={480}
-          height={270}
-          unoptimized
-          className="block h-auto w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.015]"
-        />
-        {/* Subtle hover drag hint badge */}
-        <div className="pointer-events-none absolute right-2.5 top-2.5 rounded-md bg-[#3758F9] px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100">
-          Drag or click to add
+      {previewDevice === "desktop" ? (
+        <div className="relative w-full overflow-hidden bg-white">
+          <Image
+            src={item.previewImage}
+            alt={item.title}
+            width={480}
+            height={270}
+            unoptimized
+            className="block h-auto w-full object-cover object-top"
+          />
         </div>
-      </div>
+      ) : (
+        <div className="flex justify-center bg-[#F8FAFC] py-4 overflow-hidden">
+          <div
+            className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-sm"
+            style={{
+              width: previewDevice === "mobile" ? "214px" : "395px",
+              height: "280px",
+            }}
+          >
+            <div
+              style={{
+                width: previewDevice === "mobile" ? "390px" : "790px",
+                transform: previewDevice === "mobile" ? "scale(0.548)" : "scale(0.5)",
+                transformOrigin: "top left",
+              }}
+            >
+              {responsiveSection && (
+                <SectionRenderer
+                  section={responsiveSection}
+                  device={previewDevice}
+                  selectedNodeId={null}
+                  styleTheme={DEFAULT_STYLE_THEME}
+                  readOnly
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -98,17 +133,20 @@ export function ComponentDrawer({
 
   return (
     <>
-      {/* Dimmed backdrop matching deep_01_hover_drawer_headers.png */}
+      {/* Dimmed backdrop */}
       <div
         onClick={onClose}
         className="fixed inset-y-0 left-[260px] right-0 z-30 bg-[#0F172A]/25 animate-fade-in"
       />
 
-      {/* Exact 526px Slide-out Drawer matching deep_01_hover_drawer_headers.png */}
+      {/* Animated Slide-out 526px Drawer */}
       <aside
         id="components-preview-wrapper"
         onMouseEnter={onMouseEnterDrawer}
         onMouseLeave={onMouseLeaveDrawer}
+        style={{
+          animation: "drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        }}
         className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(526px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer transition-colors duration-150 ${
           isDark
             ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
@@ -167,7 +205,7 @@ export function ComponentDrawer({
           </div>
         </div>
 
-        {/* White Rounded Filter Card: Color variants + Pattern switch (exact match to deep_01) */}
+        {/* White Rounded Filter Card: Color variants + Pattern switch */}
         <div className="px-6 pb-4">
           <div
             className={`overflow-hidden rounded-[12px] border ${
@@ -176,7 +214,6 @@ export function ComponentDrawer({
                 : "border-[#E4EAEE] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
             }`}
           >
-            {/* Row 1: Color variants */}
             <div
               className={`flex items-center gap-4 border-b px-4 py-3 ${
                 isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
@@ -210,7 +247,6 @@ export function ComponentDrawer({
               </div>
             </div>
 
-            {/* Row 2: Pattern toggle */}
             <div className="flex items-center gap-4 px-4 py-3">
               <label
                 htmlFor="pattern-switch"
@@ -230,7 +266,7 @@ export function ComponentDrawer({
           </div>
         </div>
 
-        {/* Pure Clean Visual Preview Cards */}
+        {/* Clean Component Cards with Blue Hover Border Only & Live Responsive Previews */}
         <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
           <div className="space-y-4">
             {displayItems.map((item) => (

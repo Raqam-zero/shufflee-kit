@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import * as Accordion from "@radix-ui/react-accordion";
+import * as Select from "@radix-ui/react-select";
+import * as Slider from "@radix-ui/react-slider";
 import {
   EditableNode,
   EditorPage,
@@ -11,7 +13,6 @@ import {
   ViewMode,
 } from "@/types/editor";
 import {
-  AiStarsIcon,
   BrowserViewIcon,
   CloseModalIcon,
   GridDeleteIcon,
@@ -34,13 +35,74 @@ interface RightInspectorProps {
   onToggleNodeHidden: () => void;
   onAddNodeClass: (cls: string) => void;
   onRemoveNodeClass: (cls: string) => void;
-  onOpenAiAgent: () => void;
   onEditInBrowser: () => void;
   onZoomToPage: () => void;
   onOpenInNewTab: () => void;
   onOpenPageSettings: () => void;
   onDuplicatePage: () => void;
   onDeletePage: () => void;
+}
+
+function InspectorSelect({
+  value,
+  onValueChange,
+  options,
+  isDark,
+  placeholder = "Default",
+}: {
+  value: string;
+  onValueChange: (val: string) => void;
+  options: { value: string; label: string }[];
+  isDark: boolean;
+  placeholder?: string;
+}) {
+  const selectVal = value || "__default__";
+  return (
+    <Select.Root
+      value={selectVal}
+      onValueChange={(v) => onValueChange(v === "__default__" ? "" : v)}
+    >
+      <Select.Trigger
+        className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-[11.5px] focus:border-[#3758F9] focus:outline-none ${
+          isDark
+            ? "border-[#333333] bg-[#262626] text-white"
+            : "border-[#E4EAEE] bg-[#F4F6FB] text-[#161E2E]"
+        }`}
+      >
+        <Select.Value placeholder={placeholder} />
+        <Select.Icon>
+          <i className="icon-sidebar-arrow-down text-[7px] text-[#64748B]" />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content
+          position="popper"
+          sideOffset={4}
+          className={`z-[90] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-lg ${
+            isDark
+              ? "border-[#333333] bg-[#262626] text-white"
+              : "border-[#E4EAEE] bg-white text-[#161E2E]"
+          }`}
+        >
+          <Select.Viewport>
+            {options.map((opt) => (
+              <Select.Item
+                key={opt.value || "__default__"}
+                value={opt.value || "__default__"}
+                className={`flex cursor-pointer items-center rounded px-2 py-1.5 text-[11.5px] outline-none select-none ${
+                  isDark
+                    ? "data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
+                    : "data-[highlighted]:bg-[#EEF2FF] data-[highlighted]:text-[#3758F9]"
+                }`}
+              >
+                <Select.ItemText>{opt.label}</Select.ItemText>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
 }
 
 export function RightInspector({
@@ -56,7 +118,6 @@ export function RightInspector({
   onToggleNodeHidden,
   onAddNodeClass,
   onRemoveNodeClass,
-  onOpenAiAgent,
   onEditInBrowser,
   onZoomToPage,
   onOpenInNewTab,
@@ -269,33 +330,9 @@ export function RightInspector({
       <div className="shuffle-scroll flex-1 overflow-y-auto px-4 py-2">
         <Accordion.Root
           type="multiple"
-          defaultValue={["ai", "content", "classes", "groups"]}
+          defaultValue={["content", "classes", "groups"]}
           className={`divide-y ${isDark ? "divide-[#262626]" : "divide-[#EEF1F4]"}`}
         >
-          {/* AI Agent */}
-          <Accordion.Item value="ai" className="py-3">
-            <Accordion.Header>
-              <Accordion.Trigger className="group flex w-full items-center gap-1.5 text-left text-[12px] font-semibold">
-                <i className="icon-sidebar-arrow-expand text-[8px] text-[#64748B] transition-transform duration-150 group-data-[state=closed]:rotate-180" />
-                <span>AI Agent</span>
-              </Accordion.Trigger>
-            </Accordion.Header>
-            <Accordion.Content className="pt-2.5">
-              <button
-                type="button"
-                onClick={onOpenAiAgent}
-                className={`flex h-[36px] w-full items-center justify-center gap-2 rounded-lg text-[12.5px] font-medium transition-colors ${
-                  isDark
-                    ? "bg-[#2C2C2C] text-[#DFDFDF] hover:bg-[#383838]"
-                    : "bg-[#F4F5F7] text-[#161E2E] hover:bg-[#EEF2FF] hover:text-[#3758F9]"
-                }`}
-              >
-                <AiStarsIcon width={13} height={13} />
-                <span>Customize section with AI</span>
-              </button>
-            </Accordion.Content>
-          </Accordion.Item>
-
           {/* Content */}
           <Accordion.Item value="content" className="py-3">
             <Accordion.Header>
@@ -424,17 +461,18 @@ export function RightInspector({
                 </div>
                 <div>
                   <label className="mb-1 block opacity-70">Weight</label>
-                  <select
+                  <InspectorSelect
+                    isDark={isDark}
                     value={cs.fontWeight ?? ""}
-                    onChange={(e) => onUpdateNodeStyles({ fontWeight: e.target.value })}
-                    className={inputCls}
-                  >
-                    <option value="">Default</option>
-                    <option value="400">Regular (400)</option>
-                    <option value="500">Medium (500)</option>
-                    <option value="600">Semibold (600)</option>
-                    <option value="700">Bold (700)</option>
-                  </select>
+                    onValueChange={(val) => onUpdateNodeStyles({ fontWeight: val })}
+                    options={[
+                      { value: "", label: "Default" },
+                      { value: "400", label: "Regular (400)" },
+                      { value: "500", label: "Medium (500)" },
+                      { value: "600", label: "Semibold (600)" },
+                      { value: "700", label: "Bold (700)" },
+                    ]}
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -492,18 +530,19 @@ export function RightInspector({
             </Accordion.Header>
             <Accordion.Content className="pt-2.5 text-[11px]">
               <label className="mb-1 block opacity-70">Display</label>
-              <select
+              <InspectorSelect
+                isDark={isDark}
                 value={cs.display ?? ""}
-                onChange={(e) => onUpdateNodeStyles({ display: e.target.value })}
-                className={inputCls}
-              >
-                <option value="">Default</option>
-                <option value="block">block</option>
-                <option value="inline-block">inline-block</option>
-                <option value="flex">flex</option>
-                <option value="grid">grid</option>
-                <option value="none">none</option>
-              </select>
+                onValueChange={(val) => onUpdateNodeStyles({ display: val })}
+                options={[
+                  { value: "", label: "Default" },
+                  { value: "block", label: "block" },
+                  { value: "inline-block", label: "inline-block" },
+                  { value: "flex", label: "flex" },
+                  { value: "grid", label: "grid" },
+                  { value: "none", label: "none" },
+                ]}
+              />
             </Accordion.Content>
           </Accordion.Item>
 
@@ -558,20 +597,21 @@ export function RightInspector({
             <Accordion.Content className="grid grid-cols-2 gap-2 pt-2.5 text-[11px]">
               <div>
                 <label className="mb-1 block opacity-70">Type</label>
-                <select
+                <InspectorSelect
+                  isDark={isDark}
                   value={cs.position ?? ""}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     onUpdateNodeStyles({
-                      position: (e.target.value || undefined) as NodeCustomStyles["position"],
+                      position: (val || undefined) as NodeCustomStyles["position"],
                     })
                   }
-                  className={inputCls}
-                >
-                  <option value="">Default</option>
-                  <option value="static">static</option>
-                  <option value="relative">relative</option>
-                  <option value="absolute">absolute</option>
-                </select>
+                  options={[
+                    { value: "", label: "Default" },
+                    { value: "static", label: "static" },
+                    { value: "relative", label: "relative" },
+                    { value: "absolute", label: "absolute" },
+                  ]}
+                />
               </div>
               <div>
                 <label className="mb-1 block opacity-70">Z-Index</label>
@@ -638,19 +678,30 @@ export function RightInspector({
             </Accordion.Header>
             <Accordion.Content className="space-y-2 pt-2.5 text-[11px]">
               <div>
-                <label className="mb-1 flex justify-between opacity-70">
+                <label className="mb-2 flex justify-between opacity-70">
                   <span>Opacity</span>
                   <span>{Math.round(Number(cs.opacity ?? 1) * 100)}%</span>
                 </label>
-                <input
-                  type="range"
-                  min="0.1"
-                  max="1"
-                  step="0.05"
-                  value={cs.opacity ?? "1"}
-                  onChange={(e) => onUpdateNodeStyles({ opacity: e.target.value })}
-                  className="w-full accent-[#3758F9]"
-                />
+                <Slider.Root
+                  className="relative flex h-5 w-full touch-none items-center select-none"
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={[Number(cs.opacity ?? 1)]}
+                  onValueChange={([val]) => onUpdateNodeStyles({ opacity: String(val) })}
+                >
+                  <Slider.Track
+                    className={`relative h-1.5 grow rounded-full ${
+                      isDark ? "bg-[#333333]" : "bg-[#E2E8F0]"
+                    }`}
+                  >
+                    <Slider.Range className="absolute h-full rounded-full bg-[#3758F9]" />
+                  </Slider.Track>
+                  <Slider.Thumb
+                    aria-label="Opacity"
+                    className="block h-3.5 w-3.5 rounded-full border border-[#3758F9] bg-white shadow focus:outline-none focus:ring-2 focus:ring-[#3758F9]/40"
+                  />
+                </Slider.Root>
               </div>
             </Accordion.Content>
           </Accordion.Item>

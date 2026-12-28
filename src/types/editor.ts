@@ -61,6 +61,7 @@ export interface CanvasSection {
   pattern: boolean;
   connected: boolean;
   nodes: Record<string, EditableNode>;
+  groupOrders?: Record<string, string[]>;
 }
 
 export interface EditorPage {

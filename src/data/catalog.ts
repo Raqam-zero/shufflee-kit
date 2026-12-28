@@ -59,52 +59,6 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       },
     ],
   },
-  {
-    id: "dashboard",
-    title: "DASHBOARD",
-    subgroups: [
-      {
-        label: "NAVIGATIONS",
-        items: [
-          { id: "dash-vertical", label: "Vertical", catalogKey: "dashboard-navigations" },
-          { id: "dash-horizontal", label: "Horizontal", catalogKey: "dashboard-navigations-horizontal" },
-          { id: "dash-page-headings", label: "Page headings", catalogKey: "dashboard-page-headings" },
-          { id: "dash-section-headings", label: "Section headings", catalogKey: "dashboard-section-headings" },
-        ],
-      },
-      {
-        label: "STATS",
-        items: [
-          { id: "dash-graphs", label: "Graphs", catalogKey: "dashboard-graphs" },
-          { id: "dash-charts", label: "Charts", catalogKey: "dashboard-charts" },
-          { id: "dash-stats", label: "Stats", catalogKey: "dashboard-stats" },
-        ],
-      },
-      {
-        label: "CARDS",
-        items: [
-          { id: "dash-card-headings", label: "Headings", catalogKey: "dashboard-card-headings" },
-          { id: "dash-cards", label: "Cards", catalogKey: "dashboard-cards" },
-        ],
-      },
-      {
-        label: "DATA",
-        items: [
-          { id: "dash-forms", label: "Forms", catalogKey: "dashboard-forms" },
-          { id: "dash-tables", label: "Tables", catalogKey: "dashboard-tables" },
-        ],
-      },
-      {
-        label: "ANNOUNCEMENTS",
-        items: [
-          { id: "dash-modals", label: "Modals", catalogKey: "dashboard-modals" },
-          { id: "dash-notifications", label: "Notifications", catalogKey: "dashboard-notifications" },
-          { id: "dash-banners", label: "Banners", catalogKey: "dashboard-banners" },
-          { id: "dash-alerts", label: "Alerts", catalogKey: "dashboard-alerts" },
-        ],
-      },
-    ],
-  },
 ];
 
 export const COLOR_VARIANTS: { id: ColorVariant; label: string; color?: string; img?: string }[] = [
@@ -228,6 +182,11 @@ export function createSectionInstance(
         variant,
         pattern,
         connected: false,
+        groupOrders: {
+          navLinks: ["nav1", "nav2", "nav3", "nav4"],
+          heroButtons: ["ctaPrimary", "ctaSecondary"],
+          heroColumns: ["leftCol", "rightCol"],
+        },
         nodes: {
           nav1: {
             id: "nav1",
@@ -347,6 +306,9 @@ export function createSectionInstance(
         variant,
         pattern: false,
         connected: true,
+        groupOrders: {
+          navLinks: ["nav1", "nav2", "nav3", "nav4"],
+        },
         nodes: {
           nav1: { id: "nav1", tag: "A", label: "Link", text: "Product", classes: ["text-coolGray-500", "font-medium"], href: "#", breadcrumbPath: makePath("a", "link") },
           nav2: { id: "nav2", tag: "A", label: "Link", text: "Features", classes: ["text-coolGray-500", "font-medium"], href: "#", breadcrumbPath: makePath("a", "link") },
@@ -366,6 +328,9 @@ export function createSectionInstance(
         variant,
         pattern,
         connected: false,
+        groupOrders: {
+          featureCards: ["card1", "card2", "card3"],
+        },
         nodes: {
           badge: { id: "badge", tag: "SPAN", label: "Badge", text: "FEATURES", classes: ["inline-block", "py-px", "px-2", "mb-4", "text-xs", "leading-5", "text-green-500", "bg-green-100", "font-medium", "uppercase", "rounded-full"], breadcrumbPath: makePath("span", "text") },
           heading: { id: "heading", tag: "H2", label: "Heading", text: "Gain more insight into how people use your", classes: ["mb-4", "text-3xl", "md:text-4xl", "leading-tight", "font-bold", "tracking-tight"], breadcrumbPath: makePath("h2", "text") },
@@ -389,12 +354,18 @@ export function createSectionInstance(
         variant,
         pattern,
         connected: false,
+        groupOrders: {
+          stepCards: ["step1", "step2", "step3"],
+        },
         nodes: {
           badge: { id: "badge", tag: "SPAN", label: "Badge", text: "HOW IT WORKS", classes: ["inline-block", "py-px", "px-2", "mb-4", "text-xs", "leading-5", "text-green-500", "bg-green-100", "font-medium", "uppercase", "rounded-full"], breadcrumbPath: makePath("span", "text") },
           heading: { id: "heading", tag: "H2", label: "Heading", text: "Gain more insight into how people use your workflow", classes: ["mb-4", "text-3xl", "md:text-4xl", "leading-tight", "font-bold", "tracking-tight"], breadcrumbPath: makePath("h2", "text") },
           s1: { id: "s1", tag: "H3", label: "Step Title", text: "Connect your tools", classes: ["mb-2", "text-xl", "font-bold"], breadcrumbPath: makePath("h3", "text") },
+          s1Desc: { id: "s1Desc", tag: "P", label: "Step Description", text: "Configure integrations and deploy automated dashboards in minutes with zero boilerplate.", classes: ["text-coolGray-500", "font-medium"], breadcrumbPath: makePath("p", "text") },
           s2: { id: "s2", tag: "H3", label: "Step Title", text: "Automate daily reporting", classes: ["mb-2", "text-xl", "font-bold"], breadcrumbPath: makePath("h3", "text") },
+          s2Desc: { id: "s2Desc", tag: "P", label: "Step Description", text: "Schedule automated snapshots and share real-time metrics across every department.", classes: ["text-coolGray-500", "font-medium"], breadcrumbPath: makePath("p", "text") },
           s3: { id: "s3", tag: "H3", label: "Step Title", text: "Scale across every channel", classes: ["mb-2", "text-xl", "font-bold"], breadcrumbPath: makePath("h3", "text") },
+          s3Desc: { id: "s3Desc", tag: "P", label: "Step Description", text: "Monitor customer journeys and grow conversion rates with unified analytics.", classes: ["text-coolGray-500", "font-medium"], breadcrumbPath: makePath("p", "text") },
         },
       };
 
@@ -408,13 +379,25 @@ export function createSectionInstance(
         variant,
         pattern,
         connected: false,
+        groupOrders: {
+          pricingCards: ["tier1", "tier2", "tier3"],
+        },
         nodes: {
           badge: { id: "badge", tag: "SPAN", label: "Badge", text: "PRICING", classes: ["inline-block", "py-px", "px-2", "mb-4", "text-xs", "leading-5", "text-green-500", "bg-green-100", "font-medium", "uppercase", "rounded-full"], breadcrumbPath: makePath("span", "text") },
           heading: { id: "heading", tag: "H2", label: "Heading", text: "Flexible pricing plan for your startup", classes: ["mb-4", "text-3xl", "md:text-5xl", "leading-tight", "font-bold", "tracking-tight"], breadcrumbPath: makePath("h2", "text") },
           subtitle: { id: "subtitle", tag: "P", label: "Paragraph", text: "Pricing that scales with your business immediately.", classes: ["text-lg", "text-coolGray-500", "font-medium"], breadcrumbPath: makePath("p", "text") },
+          p1Name: { id: "p1Name", tag: "P", label: "Plan Name", text: "Basic Plan", classes: ["text-base", "font-semibold"], breadcrumbPath: makePath("p", "text") },
           p1Price: { id: "p1Price", tag: "SPAN", label: "Price", text: "$10", classes: ["text-5xl", "font-semibold", "tracking-tight"], breadcrumbPath: makePath("span", "text") },
+          p1Desc: { id: "p1Desc", tag: "P", label: "Plan Description", text: "For solo builders getting started", classes: ["text-coolGray-500"], breadcrumbPath: makePath("p", "text") },
+          p1Btn: { id: "p1Btn", tag: "A", label: "Button", text: "Request a Demo", classes: ["w-full", "py-3.5", "text-center", "font-medium", "text-white"], href: "#", breadcrumbPath: makePath("a", "link") },
+          p2Name: { id: "p2Name", tag: "P", label: "Plan Name", text: "Freelancer Plan", classes: ["text-base", "font-semibold"], breadcrumbPath: makePath("p", "text") },
           p2Price: { id: "p2Price", tag: "SPAN", label: "Price", text: "$99", classes: ["text-5xl", "font-semibold", "tracking-tight"], breadcrumbPath: makePath("span", "text") },
+          p2Desc: { id: "p2Desc", tag: "P", label: "Plan Description", text: "For growing teams & startups", classes: ["text-coolGray-500"], breadcrumbPath: makePath("p", "text") },
+          p2Btn: { id: "p2Btn", tag: "A", label: "Button", text: "Request a Demo", classes: ["w-full", "py-3.5", "text-center", "font-medium", "text-white"], href: "#", breadcrumbPath: makePath("a", "link") },
+          p3Name: { id: "p3Name", tag: "P", label: "Plan Name", text: "Enterprise Plan", classes: ["text-base", "font-semibold"], breadcrumbPath: makePath("p", "text") },
           p3Price: { id: "p3Price", tag: "SPAN", label: "Price", text: "$799", classes: ["text-5xl", "font-semibold", "tracking-tight"], breadcrumbPath: makePath("span", "text") },
+          p3Desc: { id: "p3Desc", tag: "P", label: "Plan Description", text: "Dedicated scale & SLA", classes: ["text-coolGray-500"], breadcrumbPath: makePath("p", "text") },
+          p3Btn: { id: "p3Btn", tag: "A", label: "Button", text: "Request a Demo", classes: ["w-full", "py-3.5", "text-center", "font-medium", "text-white"], href: "#", breadcrumbPath: makePath("a", "link") },
         },
       };
 

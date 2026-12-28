@@ -17,6 +17,9 @@ interface SortableCanvasSectionProps {
   selectedNodeId: string | null;
   styleTheme: StyleThemeConfig;
   onSelectNode: (sectionUid: string, nodeId: string) => void;
+  onUpdateNodeText: (sectionUid: string, nodeId: string, text: string) => void;
+  onDuplicateNode: (sectionUid: string, nodeId: string) => void;
+  onDeleteNode: (sectionUid: string, nodeId: string) => void;
   onToggleDragMode: () => void;
   onCycleVariant: (sectionUid: string, dir: -1 | 1) => void;
   onShuffleVariant: (sectionUid: string) => void;
@@ -36,6 +39,9 @@ export function SortableCanvasSection({
   selectedNodeId,
   styleTheme,
   onSelectNode,
+  onUpdateNodeText,
+  onDuplicateNode,
+  onDeleteNode,
   onToggleDragMode,
   onCycleVariant,
   onShuffleVariant,
@@ -214,8 +220,12 @@ export function SortableCanvasSection({
         section={section}
         device={device}
         selectedNodeId={selectedSectionUid === section.uid ? selectedNodeId : null}
+        dragModeEnabled={dragModeEnabled}
         styleTheme={styleTheme}
         onSelectNode={(nodeId) => onSelectNode(section.uid, nodeId)}
+        onUpdateNodeText={(nodeId, text) => onUpdateNodeText(section.uid, nodeId, text)}
+        onDuplicateNode={(nodeId) => onDuplicateNode(section.uid, nodeId)}
+        onDeleteNode={(nodeId) => onDeleteNode(section.uid, nodeId)}
       />
     </div>
   );

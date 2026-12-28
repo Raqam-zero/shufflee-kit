@@ -24,7 +24,6 @@ import {
   PugFormatIcon,
   SshProviderIcon,
   SymfonyFormatIcon,
-  ToolsAgentIcon,
   ZipProviderIcon,
 } from "@/components/icons/ShuffleIcons";
 
@@ -37,7 +36,6 @@ interface TopToolbarProps {
   onChangeExportFormat: (fmt: ExportFormat) => void;
   exportProvider: ExportProvider;
   onChangeExportProvider: (provider: ExportProvider) => void;
-  onOpenTools: () => void;
   onExportProject: () => void;
   onPreviewNewTab: () => void;
   historyCount: number;
@@ -102,7 +100,6 @@ export function TopToolbar({
   onChangeExportFormat,
   exportProvider,
   onChangeExportProvider,
-  onOpenTools,
   onExportProject,
   onPreviewNewTab,
   historyCount,
@@ -235,29 +232,6 @@ export function TopToolbar({
           </Tooltip.Root>
         </div>
 
-        {/* Tools Button */}
-        <Tooltip.Root>
-          <Tooltip.Trigger asChild>
-            <button
-              type="button"
-              onClick={onOpenTools}
-              aria-label="Tools"
-              className={`flex h-[42px] w-[42px] items-center justify-center rounded-[12px] transition-colors duration-150 ${
-                isDark
-                  ? "bg-[#262626] border border-[#303030] hover:bg-[#303030]"
-                  : "bg-white shadow-[0_1px_2px_rgba(166,175,195,0.25)] hover:bg-[#F8FAFC]"
-              }`}
-            >
-              <ToolsAgentIcon />
-            </button>
-          </Tooltip.Trigger>
-          <Tooltip.Portal>
-            <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
-              Tools & Coding Agents
-            </Tooltip.Content>
-          </Tooltip.Portal>
-        </Tooltip.Root>
-
         {/* Right-aligned Preview, Export Group, and History */}
         <div className="ml-auto flex items-center gap-3.5">
           <button
@@ -283,7 +257,7 @@ export function TopToolbar({
               Export project
             </button>
 
-            {/* Export Format Radix Dropdown (exact 6 options matching deep_06) */}
+            {/* Export Format Radix Dropdown */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button
@@ -358,7 +332,7 @@ export function TopToolbar({
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
 
-            {/* Export Destination Radix Dropdown (exact 5 options matching deep_07) */}
+            {/* Export Destination Radix Dropdown */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button

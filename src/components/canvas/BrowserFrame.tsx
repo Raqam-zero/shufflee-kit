@@ -38,6 +38,9 @@ interface BrowserFrameProps {
   onDeletePage: (pageId: string) => void;
   onChangeDevice: (device: DevicePreset) => void;
   onSelectNode: (sectionUid: string, nodeId: string) => void;
+  onUpdateNodeText: (sectionUid: string, nodeId: string, text: string) => void;
+  onDuplicateNode: (sectionUid: string, nodeId: string) => void;
+  onDeleteNode: (sectionUid: string, nodeId: string) => void;
   onClearSelection: () => void;
   onToggleDragMode: () => void;
   onCycleVariant: (sectionUid: string, dir: -1 | 1) => void;
@@ -72,6 +75,9 @@ export function BrowserFrame({
   onDeletePage,
   onChangeDevice,
   onSelectNode,
+  onUpdateNodeText,
+  onDuplicateNode,
+  onDeleteNode,
   onClearSelection,
   onToggleDragMode,
   onCycleVariant,
@@ -176,9 +182,16 @@ export function BrowserFrame({
                   <DropdownMenu.Trigger asChild>
                     <button
                       type="button"
-                      className="flex flex-1 items-center justify-center gap-2 truncate px-2 text-[13.5px] font-medium focus:outline-none"
+                      className="flex flex-1 items-center justify-between gap-2 truncate pl-3 pr-1 text-[13.5px] font-medium focus:outline-none"
                     >
-                      <span className="truncate">{activePage.name}</span>
+                      <span className="flex-1 truncate text-center">{activePage.name}</span>
+                      <span
+                        className={`flex h-6 w-5 shrink-0 items-center justify-center rounded ${
+                          isDark ? "bg-[#2A2A2A] text-[#A3A3A3]" : "bg-[#EEF1F4] text-[#536387]"
+                        }`}
+                      >
+                        <i className="icon-sidebar-arrow-expand rotate-180 text-[8px]" />
+                      </span>
                     </button>
                   </DropdownMenu.Trigger>
                   <DropdownMenu.Portal>
@@ -258,7 +271,7 @@ export function BrowserFrame({
                 </DropdownMenu.Root>
 
                 {/* Page Settings Gear Popover */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center pl-1">
                   <Popover.Root>
                     <Popover.Trigger asChild>
                       <button
@@ -305,14 +318,6 @@ export function BrowserFrame({
                       </Popover.Content>
                     </Popover.Portal>
                   </Popover.Root>
-
-                  <span
-                    className={`flex h-6 w-5 items-center justify-center rounded ${
-                      isDark ? "bg-[#2A2A2A] text-[#A3A3A3]" : "bg-[#EEF1F4] text-[#536387]"
-                    }`}
-                  >
-                    <i className="icon-sidebar-arrow-expand rotate-180 text-[8px]" />
-                  </span>
                 </div>
               </div>
             </div>
@@ -429,6 +434,9 @@ export function BrowserFrame({
                         selectedNodeId={selectedNodeId}
                         styleTheme={styleTheme}
                         onSelectNode={onSelectNode}
+                        onUpdateNodeText={onUpdateNodeText}
+                        onDuplicateNode={onDuplicateNode}
+                        onDeleteNode={onDeleteNode}
                         onToggleDragMode={onToggleDragMode}
                         onCycleVariant={onCycleVariant}
                         onShuffleVariant={onShuffleVariant}

@@ -6,12 +6,7 @@ import Link from "next/link";
 import * as Accordion from "@radix-ui/react-accordion";
 import { SIDEBAR_GROUPS } from "@/data/catalog";
 import { ThemeMode, ViewMode } from "@/types/editor";
-import {
-  AiStarsIcon,
-  BrowserViewIcon,
-  InfoCircleIcon,
-  PaintBrushIcon,
-} from "@/components/icons/ShuffleIcons";
+import { BrowserViewIcon, PaintBrushIcon } from "@/components/icons/ShuffleIcons";
 
 interface LeftSidebarProps {
   theme: ThemeMode;
@@ -21,8 +16,6 @@ interface LeftSidebarProps {
   onSelectCategory: (categoryId: string) => void;
   onLeaveSidebar: () => void;
   onBackToBrowser: () => void;
-  onOpenGuide: () => void;
-  onOpenAiAgent: () => void;
   onOpenChangeStyles: () => void;
   onOpenLibraryModal: () => void;
 }
@@ -35,8 +28,6 @@ export function LeftSidebar({
   onSelectCategory,
   onLeaveSidebar,
   onBackToBrowser,
-  onOpenGuide,
-  onOpenAiAgent,
   onOpenChangeStyles,
   onOpenLibraryModal,
 }: LeftSidebarProps) {
@@ -129,34 +120,7 @@ export function LeftSidebar({
             </div>
           </div>
 
-          {/* PRIVATE */}
-          <div className="mb-4 px-2">
-            <p
-              className={`mb-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] ${
-                isDark ? "text-[#6B7280]" : "text-[#64748B]"
-              }`}
-            >
-              PRIVATE
-            </p>
-            <button
-              type="button"
-              onMouseEnter={() => onHoverCategory("custom-components")}
-              onClick={() => onSelectCategory("custom-components")}
-              className={`flex w-full items-center rounded-lg px-2.5 py-2 text-left text-[13.5px] font-normal transition-colors duration-150 ${
-                activeCategory === "custom-components"
-                  ? isDark
-                    ? "bg-[#303030] text-white font-medium"
-                    : "bg-[#F1F5F9] text-[#161E2E] font-medium"
-                  : isDark
-                    ? "text-[#DFDFDF] hover:bg-[#262626]"
-                    : "text-[#1E293B] hover:bg-[#F1F5F9]"
-              }`}
-            >
-              Custom Components
-            </button>
-          </div>
-
-          {/* LANDING & DASHBOARD Radix Accordions */}
+          {/* LANDING -> BASE */}
           <Accordion.Root type="multiple" defaultValue={["landing"]} className="space-y-2 px-2">
             {SIDEBAR_GROUPS.map((group) => (
               <Accordion.Item key={group.id} value={group.id}>
@@ -217,7 +181,7 @@ export function LeftSidebar({
           </Accordion.Root>
         </div>
 
-        {/* Grid View Left Sidebar Notice matching clean_01_grid_view.png */}
+        {/* Grid View Left Sidebar Notice */}
         {isGrid && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center">
             <BrowserViewIcon
@@ -239,38 +203,12 @@ export function LeftSidebar({
         )}
       </div>
 
-      {/* Pinned Bottom CTAs (All unlocked — no paywall/subscription gates) */}
+      {/* Pinned Bottom CTA: Change Styles */}
       <div
-        className={`shrink-0 space-y-2.5 px-3.5 py-3.5 border-t ${
+        className={`shrink-0 px-3.5 py-3.5 border-t ${
           isDark ? "border-[#262626] bg-[#1D1D1D]" : "border-[#EEF1F4] bg-[#FBFBFB]"
         }`}
       >
-        <button
-          type="button"
-          onClick={onOpenGuide}
-          className={`flex h-[38px] w-full items-center justify-center gap-2 rounded-[10px] text-[13px] font-medium transition-all duration-150 ${
-            isDark
-              ? "border border-[#383838] bg-[#262626] text-[#DFDFDF] hover:bg-[#303030]"
-              : "border border-[#CBD5E1] bg-white text-[#334155] hover:border-[#3758F9] hover:text-[#3758F9]"
-          }`}
-        >
-          <InfoCircleIcon width={15} height={15} />
-          <span>Editor Guide</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenAiAgent}
-          className={`flex h-[38px] w-full items-center justify-center gap-2 rounded-[10px] text-[13px] font-medium transition-all duration-150 ${
-            isDark
-              ? "bg-[#3758F9] text-white hover:bg-[#2847E0]"
-              : "border border-[#3758F9] bg-white text-[#3758F9] hover:bg-[#3758F9] hover:text-white"
-          }`}
-        >
-          <AiStarsIcon width={14} height={14} />
-          <span>AI Agent</span>
-        </button>
-
         <button
           type="button"
           onClick={onOpenChangeStyles}

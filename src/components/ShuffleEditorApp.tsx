@@ -31,7 +31,6 @@ import {
   ExportProvider,
   NodeCustomStyles,
   PersistedProjectSnapshot,
-  SectionTemplateKey,
   StyleThemeConfig,
   ThemeMode,
   ViewMode,
@@ -48,14 +47,7 @@ import { EditorModals } from "./modals/EditorModals";
 
 const STORAGE_KEY = "shuffle_editor_project_v1";
 
-type ActiveModal =
-  | null
-  | "onboarding"
-  | "change-styles"
-  | "tools"
-  | "html"
-  | "ai-agent"
-  | "library";
+type ActiveModal = null | "change-styles" | "html" | "library";
 
 export function ShuffleEditorApp() {
   const [theme, setTheme] = useState<ThemeMode>("light");
@@ -81,9 +73,8 @@ export function ShuffleEditorApp() {
   const [activeDragCatalogItem, setActiveDragCatalogItem] = useState<CatalogTemplate | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Contextual helper overlays extracted from Shuffle (click-anywhere.svg & edit-code-with-ai.svg)
+  // Contextual helper overlay extracted from Shuffle (click-anywhere.svg)
   const [showClickAnywhereHint, setShowClickAnywhereHint] = useState(false);
-  const [showAiArrowHint, setShowAiArrowHint] = useState(false);
 
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -166,7 +157,6 @@ export function ShuffleEditorApp() {
         setSelectedNodeId(null);
         setSelectedSectionUid(null);
         setShowClickAnywhereHint(false);
-        setShowAiArrowHint(false);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         const tag = (e.target as HTMLElement)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA") return;
@@ -231,26 +221,10 @@ export function ShuffleEditorApp() {
       setActiveCategory(null);
       fireShuffleConfetti();
       setShowClickAnywhereHint(true);
-      setShowAiArrowHint(true);
       setTimeout(() => setShowClickAnywhereHint(false), 5500);
-      setTimeout(() => setShowAiArrowHint(false), 6500);
       showToast(`Added "${tpl.title}" to ${activePage.name}`);
     },
     [activePage.id, activePage.name, commitPages, fireShuffleConfetti, showToast]
-  );
-
-  const handleQuickAddTemplate = useCallback(
-    (key: SectionTemplateKey) => {
-      const created = createSectionInstance(key);
-      commitPages((prev) =>
-        prev.map((p) =>
-          p.id === activePage.id ? { ...p, sections: [...p.sections, created] } : p
-        )
-      );
-      fireShuffleConfetti();
-      showToast(`Inserted ${created.title}`);
-    },
-    [activePage.id, commitPages, fireShuffleConfetti, showToast]
   );
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -271,6 +245,38 @@ export function ShuffleEditorApp() {
       const tpl = active.data.current?.template as CatalogTemplate | undefined;
       if (tpl) {
         handleInsertTemplate(tpl, tpl.variant, tpl.pattern);
+      }
+      return;
+    }
+
+    const activeStr = String(active.id);
+    const overStr = String(over.id);
+    if (activeStr.includes("::") && overStr.includes("::")) {
+      const [secUid, groupKey, activeItemId] = activeStr.split("::");
+      const [overSecUid, overGroupKey, overItemId] = overStr.split("::");
+      if (secUid === overSecUid && groupKey === overGroupKey && activeItemId !== overItemId) {
+        commitPages((prev) =>
+          prev.map((p) => {
+            if (p.id !== activePage.id) return p;
+            return {
+              ...p,
+              sections: p.sections.map((s) => {
+                if (s.uid !== secUid) return s;
+                const currentOrder = s.groupOrders?.[groupKey] ?? [];
+                const oldIdx = currentOrder.indexOf(activeItemId);
+                const newIdx = currentOrder.indexOf(overItemId);
+                if (oldIdx === -1 || newIdx === -1) return s;
+                return {
+                  ...s,
+                  groupOrders: {
+                    ...(s.groupOrders ?? {}),
+                    [groupKey]: arrayMove(currentOrder, oldIdx, newIdx),
+                  },
+                };
+              }),
+            };
+          })
+        );
       }
       return;
     }
@@ -310,8 +316,94 @@ export function ShuffleEditorApp() {
     );
   };
 
-  const handleUpdateNodeText = (text: string) => {
-    updateSelectedNode((node) => ({ ...node, text }));
+  const handleUpdateNodeText = (text: string, secUidOverride?: string, nodeIdOverride?: string) => {
+    const targetSecUid = secUidOverride ?? selectedSectionUid;
+    const targetNodeId = nodeIdOverride ?? selectedNodeId;
+    if (!targetSecUid || !targetNodeId) return;
+    commitPages((prev) =>
+      prev.map((p) =>
+        p.id === activePage.id
+          ? {
+              ...p,
+              sections: p.sections.map((s) => {
+                if (s.uid !== targetSecUid) return s;
+                const node = s.nodes[targetNodeId];
+                if (!node) return s;
+                return {
+                  ...s,
+                  nodes: { ...s.nodes, [targetNodeId]: { ...node, text } },
+                };
+              }),
+            }
+          : p
+      )
+    );
+  };
+
+  const handleDuplicateNode = (secUid: string, nodeId: string) => {
+    const newId = `${nodeId}_copy_${Date.now().toString(36)}`;
+    commitPages((prev) =>
+      prev.map((p) => {
+        if (p.id !== activePage.id) return p;
+        return {
+          ...p,
+          sections: p.sections.map((s) => {
+            if (s.uid !== secUid) return s;
+            const orig = s.nodes[nodeId];
+            if (!orig) return s;
+            const cloned = { ...orig, id: newId };
+            const nextGroupOrders = { ...(s.groupOrders ?? {}) };
+            for (const [gk, list] of Object.entries(nextGroupOrders)) {
+              const idx = list.indexOf(nodeId);
+              if (idx !== -1) {
+                const updated = [...list];
+                updated.splice(idx + 1, 0, newId);
+                nextGroupOrders[gk] = updated;
+              }
+            }
+            return {
+              ...s,
+              nodes: { ...s.nodes, [newId]: cloned },
+              groupOrders: nextGroupOrders,
+            };
+          }),
+        };
+      })
+    );
+    setSelectedSectionUid(secUid);
+    setSelectedNodeId(newId);
+    showToast("Duplicated element");
+  };
+
+  const handleDeleteNode = (secUid: string, nodeId: string) => {
+    commitPages((prev) =>
+      prev.map((p) => {
+        if (p.id !== activePage.id) return p;
+        return {
+          ...p,
+          sections: p.sections.map((s) => {
+            if (s.uid !== secUid) return s;
+            const orig = s.nodes[nodeId];
+            if (!orig) return s;
+            const nextGroupOrders = { ...(s.groupOrders ?? {}) };
+            for (const [gk, list] of Object.entries(nextGroupOrders)) {
+              if (list.includes(nodeId)) {
+                nextGroupOrders[gk] = list.filter((id) => id !== nodeId);
+              }
+            }
+            return {
+              ...s,
+              nodes: { ...s.nodes, [nodeId]: { ...orig, hidden: true } },
+              groupOrders: nextGroupOrders,
+            };
+          }),
+        };
+      })
+    );
+    if (selectedSectionUid === secUid && selectedNodeId === nodeId) {
+      setSelectedNodeId(null);
+    }
+    showToast("Element deleted");
   };
 
   const handleUpdateNodeStyles = (styles: Partial<NodeCustomStyles>) => {
@@ -496,82 +588,6 @@ export function ShuffleEditorApp() {
     showToast("Auto-arranged all pages");
   };
 
-  // Real interactive AI Agent command handler (no paywall!)
-  const handleExecuteAiCommand = (prompt: string) => {
-    const lower = prompt.toLowerCase();
-    if (lower.includes("pricing")) {
-      const pricing = createSectionInstance("flex-pricing");
-      commitPages((prev) =>
-        prev.map((p) =>
-          p.id === activePage.id ? { ...p, sections: [...p.sections, pricing] } : p
-        )
-      );
-      fireShuffleConfetti();
-      showToast("AI Agent added Pricing section");
-      return;
-    }
-    if (lower.includes("testimonial")) {
-      const test = createSectionInstance("flex-testimonials");
-      commitPages((prev) =>
-        prev.map((p) => {
-          if (p.id !== activePage.id) return p;
-          const pricingIdx = p.sections.findIndex((s) => s.templateKey === "flex-pricing");
-          const nextSecs = [...p.sections];
-          if (pricingIdx >= 0) nextSecs.splice(pricingIdx, 0, test);
-          else nextSecs.push(test);
-          return { ...p, sections: nextSecs };
-        })
-      );
-      fireShuffleConfetti();
-      showToast("AI Agent inserted Testimonials");
-      return;
-    }
-    if (lower.includes("green") || lower.includes("blue") || lower.includes("button")) {
-      const isBlue = lower.includes("blue");
-      setStyleTheme((prev) => ({
-        ...prev,
-        accentHex: isBlue ? "#3758F9" : "#22C55E",
-        accentHoverHex: isBlue ? "#2847E0" : "#16A34A",
-        accentTintHex: isBlue ? "#EEF2FF" : "#DCFCE7",
-      }));
-      showToast(`AI Agent updated button accent to ${isBlue ? "blue" : "green"}`);
-      return;
-    }
-    if (lower.includes("shorten") || lower.includes("headline")) {
-      commitPages((prev) =>
-        prev.map((p) => {
-          if (p.id !== activePage.id || p.sections.length === 0) return p;
-          const first = p.sections[0];
-          if (!first.nodes.heading) return p;
-          return {
-            ...p,
-            sections: [
-              {
-                ...first,
-                nodes: {
-                  ...first.nodes,
-                  heading: { ...first.nodes.heading, text: "Better tools for growing teams." },
-                },
-              },
-              ...p.sections.slice(1),
-            ],
-          };
-        })
-      );
-      showToast("AI Agent shortened the hero headline");
-      return;
-    }
-
-    const feat = createSectionInstance("flex-features-grid");
-    commitPages((prev) =>
-      prev.map((p) =>
-        p.id === activePage.id ? { ...p, sections: [...p.sections, feat] } : p
-      )
-    );
-    fireShuffleConfetti();
-    showToast("AI Agent updated the page");
-  };
-
   const handleExportProject = () => {
     const extMap: Record<ExportFormat, string> = {
       tsx: "tsx",
@@ -638,22 +654,6 @@ export function ShuffleEditorApp() {
         {/* Mobile Resolution Guard (< 768px) */}
         <MobileResolutionGuard />
 
-        {/* Contextual Shuffle Floating Arrow & Helper Callouts (edit-code-with-ai.svg & click-anywhere.svg) */}
-        {showAiArrowHint && viewMode === "browser" && (
-          <div
-            onClick={() => setShowAiArrowHint(false)}
-            className="pointer-events-auto fixed left-[490px] top-[66px] z-40 cursor-pointer animate-fade-in"
-          >
-            <Image
-              src="/assets/info/edit-code-with-ai.svg"
-              alt="Edit with AI Tools"
-              width={180}
-              height={64}
-              unoptimized
-            />
-          </div>
-        )}
-
         {showClickAnywhereHint && viewMode === "browser" && (
           <div
             onClick={() => setShowClickAnywhereHint(false)}
@@ -686,8 +686,6 @@ export function ShuffleEditorApp() {
           }}
           onLeaveSidebar={scheduleHoverClose}
           onBackToBrowser={() => setViewMode("browser")}
-          onOpenGuide={() => setActiveModal("onboarding")}
-          onOpenAiAgent={() => setActiveModal("ai-agent")}
           onOpenChangeStyles={() => setActiveModal("change-styles")}
           onOpenLibraryModal={() => setActiveModal("library")}
         />
@@ -717,10 +715,6 @@ export function ShuffleEditorApp() {
             onChangeExportFormat={setExportFormat}
             exportProvider={exportProvider}
             onChangeExportProvider={setExportProvider}
-            onOpenTools={() => {
-              setShowAiArrowHint(false);
-              setActiveModal("tools");
-            }}
             onExportProject={handleExportProject}
             onPreviewNewTab={handlePreviewNewTab}
             historyCount={history.length}
@@ -781,6 +775,9 @@ export function ShuffleEditorApp() {
               onToggleConnected={handleToggleConnected}
               onDeleteSection={handleDeleteSection}
               onOpenHeadersDrawer={() => setActiveCategory("headers")}
+              onUpdateNodeText={(secUid, nodeId, text) => handleUpdateNodeText(text, secUid, nodeId)}
+              onDuplicateNode={handleDuplicateNode}
+              onDeleteNode={handleDeleteNode}
             />
           ) : (
             <PagesGridView
@@ -841,7 +838,6 @@ export function ShuffleEditorApp() {
           onToggleNodeHidden={handleToggleNodeHidden}
           onAddNodeClass={handleAddNodeClass}
           onRemoveNodeClass={handleRemoveNodeClass}
-          onOpenAiAgent={() => setActiveModal("ai-agent")}
           onEditInBrowser={() => setViewMode("browser")}
           onZoomToPage={() => setGridZoomTrigger((n) => n + 1)}
           onOpenInNewTab={handlePreviewNewTab}
@@ -859,10 +855,6 @@ export function ShuffleEditorApp() {
           styleTheme={styleTheme}
           onUpdateStyleTheme={setStyleTheme}
           htmlSection={htmlSection}
-          exportFormat={exportFormat}
-          onExecuteAiCommand={handleExecuteAiCommand}
-          onQuickAddTemplate={handleQuickAddTemplate}
-          onTriggerDownload={handleExportProject}
         />
 
         {/* Floating Toast Notification */}
