@@ -52,19 +52,18 @@ function DraggableVariantCard({
       {...attributes}
       {...listeners}
       onClick={() => onInsert(entry)}
-      className={`group relative cursor-grab active:cursor-grabbing rounded-[10px] border p-2 transition-all duration-150 ${
-        isDragging ? "opacity-45 ring-2 ring-[#3758F9]" : ""
+      className={`group relative cursor-grab active:cursor-grabbing rounded-[10px] border p-1.5 transition-colors duration-150 ${
+        isDragging ? "opacity-45 border-[#3758F9]" : ""
       } ${
         isDark
-          ? "border-[#2E2E2E] bg-[#242424] hover:border-[#3758F9] hover:ring-2 hover:ring-[#3758F9]"
-          : "border-[#E4EAEE] bg-white hover:border-[#3758F9] hover:ring-2 hover:ring-[#3758F9] shadow-[0_2px_8px_rgba(15,23,42,0.05)]"
+          ? "border-[#2E2E2E] bg-[#242424] hover:border-[#3758F9]"
+          : "border-[#E4EAEE] bg-white hover:border-[#3758F9] shadow-[0_2px_8px_rgba(15,23,42,0.05)]"
       }`}
     >
       {/* Live Token-Skinned Miniature Preview Container */}
       <div
-        className="w-full overflow-hidden rounded-[6px] border"
+        className="w-full overflow-hidden rounded-[6px]"
         style={{
-          borderColor: isDark ? "#333333" : "#E2E8F0",
           height: entry.category === "header" ? "64px" : "150px",
         }}
       >
@@ -73,7 +72,7 @@ function DraggableVariantCard({
           style={{
             ...tokenStyle,
             width: "1200px",
-            transform: "scale(0.365)",
+            transform: "scale(0.328)",
             transformOrigin: "top left",
           }}
         >
@@ -82,7 +81,7 @@ function DraggableVariantCard({
       </div>
 
       {/* Metadata footer */}
-      <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
+      <div className="mt-2 flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
           <p className="truncate text-[12.5px] font-semibold">{entry.thumbnailLabel}</p>
         </div>
@@ -156,7 +155,7 @@ export function ComponentDrawer({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="shuffle-scroll flex-1 overflow-y-auto pr-1">
+        <div className="shuffle-scroll flex-1 overflow-y-auto px-0.5 py-1">
           {entries.length === 0 ? (
             <div
               className={`rounded-xl border border-dashed px-4 py-10 text-center text-[13px] ${

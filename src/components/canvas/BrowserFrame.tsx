@@ -241,7 +241,7 @@ export function BrowserFrame({
             <div
               ref={viewportRef}
               onClick={() => onSelectSection(null)}
-              className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden ${
+              className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden transition-colors duration-300 ${
                 isFramedNarrow
                   ? isDark
                     ? "bg-[#161616] py-5"
@@ -257,7 +257,7 @@ export function BrowserFrame({
                   height: `${scaledHeight}px`,
                   ...tokenStyle,
                 }}
-                className={`sk-canvas relative shrink-0 overflow-hidden ${
+                className={`sk-canvas relative shrink-0 overflow-hidden transition-[width,height,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isFramedNarrow ? "rounded-lg shadow-lg" : ""
                 } ${
                   isOver || isDraggingFromLibrary
@@ -267,6 +267,7 @@ export function BrowserFrame({
               >
                 <div
                   ref={contentRef}
+                  className="transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   style={{
                     width: `${targetVirtualWidth}px`,
                     transform: `scale(${scale})`,
