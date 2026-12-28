@@ -19,11 +19,10 @@ interface TopToolbarProps {
   onChangeTheme: (theme: EditorThemeMode) => void;
   onShuffleAll: () => void;
   onReplayAnimations: () => void;
-  onOpenExportModal: () => void;
   onPreviewNewTab: () => void;
 }
 
-const COMING_SOON_FORMATS = [
+const EXPORT_FORMATS = [
   { id: "tsx", label: "Next.js (TSX)", Icon: NextJsFormatIcon },
   { id: "jsx", label: "Next.js (JSX)", Icon: JsxFormatIcon },
   { id: "html", label: "Static HTML", Icon: HtmlFormatIcon },
@@ -37,7 +36,6 @@ export function TopToolbar({
   onChangeTheme,
   onShuffleAll,
   onReplayAnimations,
-  onOpenExportModal,
   onPreviewNewTab,
 }: TopToolbarProps) {
   const isDark = theme === "dark";
@@ -156,14 +154,13 @@ export function TopToolbar({
             <i className="icon-link-ext text-[13px]" />
           </button>
 
-          {/* Export Group Pill matching clone UI */}
+          {/* Export Group Pill */}
           <div className={`inline-flex h-[42px] items-center rounded-[12px] p-1 ${pillContainerCls}`}>
             <button
               type="button"
-              onClick={onOpenExportModal}
               className="inline-flex h-[34px] items-center rounded-[8px] bg-[#3758F9] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#2847E0]"
             >
-              Export JSON
+              Export
             </button>
 
             <DropdownMenu.Root>
@@ -171,11 +168,11 @@ export function TopToolbar({
                 <button
                   type="button"
                   aria-label="Export formats"
-                  className={`ml-1 flex h-[34px] items-center gap-1 rounded-[8px] px-2 text-[12px] font-semibold transition-colors ${
+                  className={`ml-1 flex h-[34px] items-center gap-1.5 rounded-[8px] px-2 text-[12px] font-semibold transition-colors ${
                     isDark ? "text-[#DFDFDF] hover:bg-[#333333]" : "text-[#536387] hover:bg-[#F4F5F7]"
                   }`}
                 >
-                  <span className="font-mono text-[11px]">JSON</span>
+                  <NextJsFormatIcon width={14} height={14} />
                   <i className="icon-sidebar-arrow-expand rotate-180 text-[8px]" />
                 </button>
               </DropdownMenu.Trigger>
@@ -183,37 +180,24 @@ export function TopToolbar({
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={8}
-                  className={`animate-dropdown-in z-50 w-64 rounded-xl border p-1.5 shadow-shuffle-modal ${
+                  className={`animate-dropdown-in z-50 w-56 rounded-xl border p-1.5 shadow-shuffle-modal ${
                     isDark
                       ? "border-[#303030] bg-[#1F1F1F] text-[#DFDFDF]"
                       : "border-[#E4EAEE] bg-white text-[#161E2E]"
                   }`}
                 >
-                  <DropdownMenu.Item
-                    onSelect={onOpenExportModal}
-                    className="flex cursor-pointer items-center justify-between rounded-lg bg-[#3758F9]/10 px-3 py-2 text-[12.5px] font-semibold text-[#3758F9] outline-none"
-                  >
-                    <span>JSON Config (Export / Import)</span>
-                    <span className="rounded bg-[#3758F9] px-1.5 py-0.5 text-[10px] text-white">Active</span>
-                  </DropdownMenu.Item>
-
-                  <DropdownMenu.Separator
-                    className={`my-1.5 h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`}
-                  />
-
-                  {COMING_SOON_FORMATS.map(({ id, label, Icon }) => (
+                  {EXPORT_FORMATS.map(({ id, label, Icon }) => (
                     <DropdownMenu.Item
                       key={id}
-                      disabled
-                      className="flex cursor-not-allowed items-center justify-between rounded-lg px-3 py-2 text-[12px] opacity-50 outline-none"
+                      onSelect={(e) => e.preventDefault()}
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[12.5px] font-medium outline-none transition-colors ${
+                        isDark
+                          ? "text-[#DFDFDF] hover:bg-[#2C2C2C] hover:text-white"
+                          : "text-[#161E2E] hover:bg-[#F4F5F7]"
+                      }`}
                     >
-                      <span className="flex items-center gap-2">
-                        <Icon width={14} height={14} />
-                        <span>{label}</span>
-                      </span>
-                      <span className="rounded bg-black/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase">
-                        Soon
-                      </span>
+                      <Icon width={14} height={14} />
+                      <span>{label}</span>
                     </DropdownMenu.Item>
                   ))}
                 </DropdownMenu.Content>

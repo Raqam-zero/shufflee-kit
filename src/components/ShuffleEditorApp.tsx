@@ -35,7 +35,6 @@ import { BottomBreadcrumbs } from "./editor/BottomBreadcrumbs";
 import { RightInspector } from "./editor/RightInspector";
 import { MobileResolutionGuard } from "./editor/MobileResolutionGuard";
 import { BrowserFrame } from "./canvas/BrowserFrame";
-import { EditorModals } from "./modals/EditorModals";
 
 const CONFIG_STORAGE_KEY = "shufflekit_config_v1";
 
@@ -49,7 +48,6 @@ export function ShuffleEditorApp() {
   const [activeCategory, setActiveCategory] = useState<SectionCategory | null>(null);
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
   const [replayKey, setReplayKey] = useState(0);
-  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [activeDragEntry, setActiveDragEntry] = useState<SectionRegistryEntry | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -392,20 +390,6 @@ export function ShuffleEditorApp() {
     }
   };
 
-  // Import JSON & Clear Canvas
-  const handleImportConfig = (nextConfig: SiteConfig) => {
-    commitConfig(() => nextConfig);
-    setSelectedSectionUid(null);
-    setReplayKey((k) => k + 1);
-    showToast("Restored site from JSON");
-  };
-
-  const handleClearCanvas = () => {
-    commitConfig((prev) => ({ ...prev, sections: [] }));
-    setSelectedSectionUid(null);
-    showToast("Canvas cleared");
-  };
-
   const handlePreviewNewTab = () => {
     try {
       localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
@@ -466,7 +450,6 @@ export function ShuffleEditorApp() {
             onChangeTheme={handleChangeEditorTheme}
             onShuffleAll={handleShuffleAll}
             onReplayAnimations={() => setReplayKey((k) => k + 1)}
-            onOpenExportModal={() => setExportModalOpen(true)}
             onPreviewNewTab={handlePreviewNewTab}
           />
 
@@ -517,16 +500,6 @@ export function ShuffleEditorApp() {
           onRemoveSection={handleRemoveSection}
           onUpdateSectionPadding={handleUpdateSectionPadding}
           onReplayAnimations={() => setReplayKey((k) => k + 1)}
-        />
-
-        {/* Export / Import JSON Modal */}
-        <EditorModals
-          theme={editorTheme}
-          open={exportModalOpen}
-          config={config}
-          onClose={() => setExportModalOpen(false)}
-          onImportConfig={handleImportConfig}
-          onClearCanvas={handleClearCanvas}
         />
 
         {/* Toast Notification */}
