@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./AllBranchesSection.module.css";
 
 interface BranchItem {
@@ -258,7 +259,7 @@ export function AllBranchesSection() {
           animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.1 }}
         >
-          {t("جميع الفروع", "ALL BRANCHES")}
+          <AnimatedWords text={t("جميع الفروع", "ALL BRANCHES")} startDelay={60} stepMs={60} />
         </motion.h3>
         <motion.p
           className={styles.subtext}
@@ -266,10 +267,14 @@ export function AllBranchesSection() {
           animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.2 }}
         >
-          {t(
-            "نخدمكم عبر 10 فروع في المنطقة الشرقية بالمملكة العربية السعودية لتختار الفرع الأقرب إليك بكل سهولة.",
-            "We have 10 branches across Saudi Arabia for your convenience to choose the one closest to you."
-          )}
+          <AnimatedWords
+            text={t(
+              "نخدمكم عبر 10 فروع في المنطقة الشرقية بالمملكة العربية السعودية لتختار الفرع الأقرب إليك بكل سهولة.",
+              "We have 10 branches across Saudi Arabia for your convenience to choose the one closest to you."
+            )}
+            startDelay={160}
+            stepMs={18}
+          />
         </motion.p>
       </div>
 

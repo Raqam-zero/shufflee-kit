@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import * as Slider from "@radix-ui/react-slider";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./Heavyset.module.css";
 
 function getBmiCategory(bmi: number): {
@@ -68,27 +69,32 @@ export function HeavysetBmiSection() {
                   className={`${styles.hsBlurLine} block`}
                   style={{ color: "var(--color-text, #f5f5f0)" }}
                 >
-                  START WHERE
+                  <AnimatedWords text="START WHERE" startDelay={80} stepMs={55} />
                 </span>
                 <span
                   className={`${styles.hsBlurLine} block`}
                   style={{ color: "var(--color-accent, #c6ff00)" }}
                 >
-                  YOU ARE
+                  <AnimatedWords text="YOU ARE" startDelay={160} stepMs={55} />
                 </span>
               </h2>
               <p
                 className="max-w-[480px] text-[clamp(15px,1.25cqw,18px)] leading-[1.55]"
                 style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
               >
-                Drag the sliders to get your BMI in seconds. It is only a
-                starting point: your coach will do a full body composition
-                scan on your first visit.
+                <AnimatedWords
+                  text="Drag the sliders to get your BMI in seconds. It is only a starting point: your coach will do a full body composition scan on your first visit."
+                  startDelay={200}
+                  stepMs={16}
+                />
               </p>
             </div>
 
             {/* Right Interactive Panel */}
-            <div className={`${styles.hsBmiCalcCol} ${styles.hsBmiPanel} ${styles.hsPanel}`}>
+            <div
+              className={`${styles.hsBmiCalcCol} ${styles.hsBmiPanel} ${styles.hsPanel}`}
+              style={{ "--sk-elem-delay": "140ms" } as React.CSSProperties}
+            >
               {/* Height Slider */}
               <div className="flex flex-col gap-3.5">
                 <div className="flex items-center justify-between">

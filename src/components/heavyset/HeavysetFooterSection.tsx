@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { PlusIcon } from "./HeavysetIcons";
 import { HsPillButton } from "./HeavysetPrimitives";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./Heavyset.module.css";
 
 export function HeavysetFooterSection() {
@@ -37,8 +38,11 @@ export function HeavysetFooterSection() {
               className="text-[16px] leading-[1.55] max-w-[340px]"
               style={{ color: "var(--color-muted, rgba(245,245,240,0.78))" }}
             >
-              New programs, open-gym events and member-only drops. One email a
-              month.
+              <AnimatedWords
+                text="New programs, open-gym events and member-only drops. One email a month."
+                startDelay={80}
+                stepMs={18}
+              />
             </p>
             <Dialog.Root
               open={dialogOpen}
@@ -201,7 +205,9 @@ export function HeavysetFooterSection() {
 
         {/* Giant Full-Width Wordmark */}
         <div className="py-6 select-none overflow-hidden">
-          <p className={styles.hsFooterWordmark}>HEAVYSET</p>
+          <p className={styles.hsFooterWordmark}>
+            <AnimatedWords text="HEAVYSET" startDelay={120} stepMs={60} />
+          </p>
         </div>
 
         {/* Bottom Legal Bar */}

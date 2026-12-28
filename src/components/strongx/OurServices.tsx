@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./OurServices.module.css";
 
 interface ServiceItem {
@@ -391,7 +392,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
           viewport={{ once: true, amount: 0.5 }}
           transition={skipEntrance ? { duration: 0 } : springDelay(0.1)}
         >
-          {t("خدماتنا", "Our services")}
+          <AnimatedWords text={t("خدماتنا", "Our services")} startDelay={60} stepMs={60} />
         </motion.h2>
 
         <motion.p
@@ -401,10 +402,14 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
           viewport={{ once: true, amount: 0.5 }}
           transition={skipEntrance ? { duration: 0 } : springDelay(0.2)}
         >
-          {t(
-            "تقدّم صالات القوة الرياضية خدمات التدريب والاستشفاء وتحليل الجسم المتكاملة لمساعدتك على تحقيق أهدافك الرياضية.",
-            "Power Gym offers core training, recovery, and body-analysis services to help you reach your fitness goals."
-          )}
+          <AnimatedWords
+            text={t(
+              "تقدّم صالات القوة الرياضية خدمات التدريب والاستشفاء وتحليل الجسم المتكاملة لمساعدتك على تحقيق أهدافك الرياضية.",
+              "Power Gym offers core training, recovery, and body-analysis services to help you reach your fitness goals."
+            )}
+            startDelay={160}
+            stepMs={18}
+          />
         </motion.p>
       </div>
 

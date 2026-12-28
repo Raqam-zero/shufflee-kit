@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { StrongXLogo } from "./StrongXLogo";
 import styles from "./TrialSignupSection.module.css";
 
@@ -95,21 +96,33 @@ export function TrialSignupSection({
               <h2 id="trial-signup-heading" className={styles.heading}>
                 {isAr ? (
                   <>
-                    <span className={styles.headingLine}>تجربة مجانية</span>
-                    <span className={styles.headingLine}>لمدة 7 أيام</span>
+                    <span className={styles.headingLine}>
+                      <AnimatedWords text="تجربة مجانية" startDelay={60} stepMs={55} />
+                    </span>
+                    <span className={styles.headingLine}>
+                      <AnimatedWords text="لمدة 7 أيام" startDelay={180} stepMs={55} />
+                    </span>
                   </>
                 ) : (
                   <>
-                    <span className={styles.headingLine}>FREE 7-DAY TRIAL</span>
-                    <span className={styles.headingLine}>SIGNUP</span>
+                    <span className={styles.headingLine}>
+                      <AnimatedWords text="FREE 7-DAY TRIAL" startDelay={60} stepMs={55} />
+                    </span>
+                    <span className={styles.headingLine}>
+                      <AnimatedWords text="SIGNUP" startDelay={240} stepMs={55} />
+                    </span>
                   </>
                 )}
               </h2>
               <p className={styles.description}>
-                {t(
-                  "سجّل الآن للحصول على تجربة مجانية لمدة 7 أيام واستمتع بجميع مرافق وخدمات صالات القوة الرياضية.",
-                  "Sign up for free 7-day trial with us and experience all of our services for free at Power Gym."
-                )}
+                <AnimatedWords
+                  text={t(
+                    "سجّل الآن للحصول على تجربة مجانية لمدة 7 أيام واستمتع بجميع مرافق وخدمات صالات القوة الرياضية.",
+                    "Sign up for free 7-day trial with us and experience all of our services for free at Power Gym."
+                  )}
+                  startDelay={260}
+                  stepMs={18}
+                />
               </p>
             </div>
 

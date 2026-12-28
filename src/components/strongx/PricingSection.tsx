@@ -5,6 +5,7 @@ import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./PricingSection.module.css";
 
 type PricingFilter = "memberships" | "massage" | "daypass";
@@ -295,7 +296,7 @@ export function PricingSection() {
             animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            {t("الباقات والأسعار", "PRICING")}
+            <AnimatedWords text={t("الباقات والأسعار", "PRICING")} startDelay={60} stepMs={60} />
           </motion.h3>
 
           <div

@@ -13,6 +13,7 @@ import {
 } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./ExpertTrainersSection.module.css";
 
 interface TrainerData {
@@ -472,7 +473,11 @@ export function ExpertTrainersSection({
           animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.1 }}
         >
-          {t("مدربون وأبطال خبراء", "EXPERT TRAINERS")}
+          <AnimatedWords
+            text={t("مدربون وأبطال خبراء", "EXPERT TRAINERS")}
+            startDelay={60}
+            stepMs={60}
+          />
         </motion.h3>
         <motion.p
           className={styles.subtext}
@@ -480,10 +485,14 @@ export function ExpertTrainersSection({
           animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.2 }}
         >
-          {t(
-            "حقّق أهدافك الرياضية بإشراف نخبة من الأبطال المحترفين والمدربين المعتمدين في صالات القوة الرياضية.",
-            "Achieve your fitness goals with our experienced and passionate trainers at Power Gym."
-          )}
+          <AnimatedWords
+            text={t(
+              "حقّق أهدافك الرياضية بإشراف نخبة من الأبطال المحترفين والمدربين المعتمدين في صالات القوة الرياضية.",
+              "Achieve your fitness goals with our experienced and passionate trainers at Power Gym."
+            )}
+            startDelay={160}
+            stepMs={18}
+          />
         </motion.p>
 
         {mode === "full" && (

@@ -4,6 +4,7 @@ import React from "react";
 import { CheckIcon } from "./HeavysetIcons";
 import { HS_PLANS } from "./heavysetData";
 import { HsPillButton } from "./HeavysetPrimitives";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./Heavyset.module.css";
 
 export function HeavysetMembershipSection() {
@@ -29,45 +30,49 @@ export function HeavysetMembershipSection() {
             </span>
             <h2 className={styles.hsSectionHeading}>
               <span className={`${styles.hsBlurLine} block text-[#0a0a0a]`}>
-                NO
+                <AnimatedWords text="NO" startDelay={80} stepMs={55} />
               </span>
               <span className={`${styles.hsBlurLine} block text-[#0a0a0a]`}>
-                CONTRACTS.
+                <AnimatedWords text="CONTRACTS." startDelay={140} stepMs={55} />
               </span>
               <span
                 className={`${styles.hsBlurLine} block`}
                 style={{ color: "var(--color-accent, #c6ff00)" }}
               >
-                NO EXCUSES.
+                <AnimatedWords text="NO EXCUSES." startDelay={240} stepMs={55} />
               </span>
             </h2>
           </div>
 
           <p className="max-w-[360px] text-[clamp(16px,1.3cqw,19px)] leading-[1.55] tracking-[-0.01em] text-[rgba(10,10,10,0.68)]">
-            Month to month on every plan. Freeze or cancel from the app
-            whenever you need.
+            <AnimatedWords
+              text="Month to month on every plan. Freeze or cancel from the app whenever you need."
+              startDelay={200}
+              stepMs={18}
+            />
           </p>
         </div>
 
         <div className={styles.hsPlansGrid}>
-          {HS_PLANS.map((plan) => {
+          {HS_PLANS.map((plan, idx) => {
             const isFeatured = plan.featured;
+            const cardStyle: React.CSSProperties = isFeatured
+              ? ({
+                  backgroundColor: "var(--color-accent, #c6ff00)",
+                  color: "var(--color-accent-contrast, #0a0a0a)",
+                  boxShadow: "0 24px 60px rgba(0,0,0,0.16)",
+                  "--sk-elem-delay": `${idx * 80}ms`,
+                } as React.CSSProperties)
+              : ({
+                  backgroundColor: "var(--color-bg, #0a0a0a)",
+                  color: "var(--color-text, #f5f5f0)",
+                  "--sk-elem-delay": `${idx * 80}ms`,
+                } as React.CSSProperties);
             return (
               <article
                 key={plan.id}
                 className={`${styles.hsPlanCard} ${styles.hsCard}`}
-                style={
-                  isFeatured
-                    ? {
-                        backgroundColor: "var(--color-accent, #c6ff00)",
-                        color: "var(--color-accent-contrast, #0a0a0a)",
-                        boxShadow: "0 24px 60px rgba(0,0,0,0.16)",
-                      }
-                    : {
-                        backgroundColor: "var(--color-bg, #0a0a0a)",
-                        color: "var(--color-text, #f5f5f0)",
-                      }
-                }
+                style={cardStyle}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-6">

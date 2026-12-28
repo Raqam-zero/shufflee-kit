@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./FaqSection.module.css";
 
 export interface FaqItem {
@@ -117,13 +118,21 @@ export function FaqSection() {
         >
           {isAr ? (
             <>
-              <span className={styles.headingLine}>الأسئلة</span>
-              <span className={styles.headingLine}>الشائعة</span>
+              <span className={styles.headingLine}>
+                <AnimatedWords text="الأسئلة" startDelay={60} stepMs={55} />
+              </span>
+              <span className={styles.headingLine}>
+                <AnimatedWords text="الشائعة" startDelay={140} stepMs={55} />
+              </span>
             </>
           ) : (
             <>
-              <span className={styles.headingLine}>FREQUENTLY</span>
-              <span className={styles.headingLine}>ASKED QUESTIONS</span>
+              <span className={styles.headingLine}>
+                <AnimatedWords text="FREQUENTLY" startDelay={60} stepMs={55} />
+              </span>
+              <span className={styles.headingLine}>
+                <AnimatedWords text="ASKED QUESTIONS" startDelay={140} stepMs={55} />
+              </span>
             </>
           )}
         </motion.h2>

@@ -29,14 +29,14 @@ export function MotionWrapper({
 }: MotionWrapperProps) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollContainerRef } = useCanvasScroll();
-  const [visible, setVisible] = useState(immediate);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (prefersReduced || (immediate && replayKey === 0)) {
+    if (prefersReduced) {
       setVisible(true);
       return;
     }
@@ -46,12 +46,15 @@ export function MotionWrapper({
     if (!el) return;
 
     const rootEl = scrollContainerRef?.current ?? null;
-    let rafReveal = 0;
+    let raf1 = 0;
+    let raf2 = 0;
     let observer: IntersectionObserver | null = null;
 
     const triggerReveal = () => {
-      rafReveal = requestAnimationFrame(() => {
-        setVisible(true);
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setVisible(true);
+        });
       });
     };
 
@@ -84,11 +87,12 @@ export function MotionWrapper({
         }
       );
       observer.observe(el);
-    }, 32);
+    }, 24);
 
     return () => {
       window.clearTimeout(startTimer);
-      cancelAnimationFrame(rafReveal);
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
       observer?.disconnect();
     };
   }, [textAnimation, elementsAnimation, sectionAnimation, replayKey, immediate, scrollContainerRef]);

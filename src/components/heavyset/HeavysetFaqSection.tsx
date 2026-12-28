@@ -4,6 +4,7 @@ import React from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import { PlusIcon } from "./HeavysetIcons";
 import { HS_FAQS } from "./heavysetData";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./Heavyset.module.css";
 
 export function HeavysetFaqSection() {
@@ -24,21 +25,24 @@ export function HeavysetFaqSection() {
                 className={`${styles.hsBlurLine} block`}
                 style={{ color: "var(--color-text, #f5f5f0)" }}
               >
-                QUESTIONS,
+                <AnimatedWords text="QUESTIONS," startDelay={80} stepMs={55} />
               </span>
               <span
                 className={`${styles.hsBlurLine} block`}
                 style={{ color: "var(--color-accent, #c6ff00)" }}
               >
-                ANSWERED
+                <AnimatedWords text="ANSWERED" startDelay={160} stepMs={55} />
               </span>
             </h2>
             <p
               className="max-w-[380px] text-[16px] leading-[1.6]"
               style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
             >
-              Still unsure? Write to hello@heavyset.fit and a coach replies
-              within the day.
+              <AnimatedWords
+                text="Still unsure? Write to hello@heavyset.fit and a coach replies within the day."
+                startDelay={200}
+                stepMs={18}
+              />
             </p>
           </div>
 
@@ -55,7 +59,12 @@ export function HeavysetFaqSection() {
                   key={item.question}
                   value={`faq-${idx}`}
                   className="faqItem"
-                  style={{ borderColor: "var(--color-border, rgba(245,245,240,0.12))" }}
+                  style={
+                    {
+                      borderColor: "var(--color-border, rgba(245,245,240,0.12))",
+                      "--sk-elem-delay": `${idx * 55}ms`,
+                    } as React.CSSProperties
+                  }
                 >
                   <Accordion.Header>
                     <Accordion.Trigger
@@ -64,7 +73,7 @@ export function HeavysetFaqSection() {
                     >
                       <span>{item.question}</span>
                       <span
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-200 group-data-[state=open]:bg-[#c6ff00] group-data-[state=open]:border-[#c6ff00] group-data-[state=open]:text-[#0a0a0a]"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-200 group-hover:border-[#c6ff00] group-hover:text-[#c6ff00] group-data-[state=open]:bg-[#c6ff00] group-data-[state=open]:border-[#c6ff00] group-data-[state=open]:text-[#0a0a0a]"
                         style={{
                           borderColor: "var(--color-border, rgba(245,245,240,0.18))",
                         }}
@@ -77,7 +86,7 @@ export function HeavysetFaqSection() {
                       </span>
                     </Accordion.Trigger>
                   </Accordion.Header>
-                  <Accordion.Content className="overflow-hidden">
+                  <Accordion.Content className={`${styles.hsFaqAccordionContent} overflow-hidden`}>
                     <p
                       className="pb-6 pr-12 text-[16px] leading-[1.6]"
                       style={{ color: "var(--color-muted, rgba(245,245,240,0.68))" }}

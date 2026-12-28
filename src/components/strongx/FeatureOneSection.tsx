@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./FeatureOneSection.module.css";
 
 interface StatConfig {
@@ -193,37 +194,41 @@ export function FeatureOneSection() {
       <div className={styles.headerBlock}>
         <motion.h2
           className={styles.heading}
-          initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+          whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.1 }}
-          transition={springDelay(0.1)}
+          transition={skipEntrance ? { duration: 0 } : springDelay(0.1)}
         >
           {isAr ? (
             <>
-              دعنا نصنع فارقاً حقيقياً
+              <AnimatedWords text="دعنا نصنع فارقاً حقيقياً" startDelay={60} stepMs={55} />
               <br />
-              في رحلتك الرياضية
+              <AnimatedWords text="في رحلتك الرياضية" startDelay={220} stepMs={55} />
             </>
           ) : (
             <>
-              Let&apos;s us Transform Your
+              <AnimatedWords text="Let's us Transform Your" startDelay={60} stepMs={55} />
               <br />
-              Fitness Journey
+              <AnimatedWords text="Fitness Journey" startDelay={240} stepMs={55} />
             </>
           )}
         </motion.h2>
 
         <motion.p
           className={styles.subtext}
-          initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={skipEntrance ? false : { opacity: 0, y: 24 }}
+          whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.1 }}
-          transition={springDelay(0.2)}
+          transition={skipEntrance ? { duration: 0 } : springDelay(0.2)}
         >
-          {t(
-            "منظومة لياقة بدنية رائدة في المملكة العربية السعودية، بخبرة تمتد لثلاثين عاماً وثقة أكثر من 100,000 عضو ومشترك.",
-            "We are a leading fitness system in Saudi Arabia, with 30 years of experience in the fitness industry and trusted by over 100.000 customers."
-          )}
+          <AnimatedWords
+            text={t(
+              "منظومة لياقة بدنية رائدة في المملكة العربية السعودية، بخبرة تمتد لثلاثين عاماً وثقة أكثر من 100,000 عضو ومشترك.",
+              "We are a leading fitness system in Saudi Arabia, with 30 years of experience in the fitness industry and trusted by over 100.000 customers."
+            )}
+            startDelay={280}
+            stepMs={18}
+          />
         </motion.p>
       </div>
 

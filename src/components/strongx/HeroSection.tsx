@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { Header } from "./Header";
 import { PrimaryButton } from "./PrimaryButton";
 import styles from "./HeroSection.module.css";
@@ -299,7 +300,11 @@ export function HeroSection() {
                   animate={HERO_ANIMATE}
                   transition={springDelay(0.2)}
                 >
-                  {t("غيّر جسمك", "Transform")}
+                  <AnimatedWords
+                    text={t("غيّر جسمك", "Transform")}
+                    startDelay={60}
+                    stepMs={55}
+                  />
                 </motion.span>
                 <motion.span
                   className={`${styles.headlineLine} ${styles.headlineYellow}`}
@@ -307,7 +312,11 @@ export function HeroSection() {
                   animate={HERO_ANIMATE}
                   transition={springDelay(0.3)}
                 >
-                  {t("ونمط حياتك", "body and mind")}
+                  <AnimatedWords
+                    text={t("ونمط حياتك", "body and mind")}
+                    startDelay={140}
+                    stepMs={55}
+                  />
                 </motion.span>
                 <motion.span
                   className={`${styles.headlineLine} ${styles.headlineWhite}`}
@@ -315,7 +324,11 @@ export function HeroSection() {
                   animate={HERO_ANIMATE}
                   transition={springDelay(0.4)}
                 >
-                  {t("في باور جيم", "at Power Gym")}
+                  <AnimatedWords
+                    text={t("في باور جيم", "at Power Gym")}
+                    startDelay={280}
+                    stepMs={55}
+                  />
                 </motion.span>
               </h1>
             </div>
@@ -326,10 +339,14 @@ export function HeroSection() {
               animate={HERO_ANIMATE}
               transition={springDelay(0.5)}
             >
-              {t(
-                "بخبرة تمتد لثلاثين عاماً في عالم اللياقة والصحة، تواصل صالات القوة الرياضية تصدّرها كخيار أول في المملكة العربية السعودية.",
-                "With thirty years of experience in the health and wellness industry, our fitness solution continues to be a top option throughout Saudi Arabia."
-              )}
+              <AnimatedWords
+                text={t(
+                  "بخبرة تمتد لثلاثين عاماً في عالم اللياقة والصحة، تواصل صالات القوة الرياضية تصدّرها كخيار أول في المملكة العربية السعودية.",
+                  "With thirty years of experience in the health and wellness industry, our fitness solution continues to be a top option throughout Saudi Arabia."
+                )}
+                startDelay={340}
+                stepMs={18}
+              />
             </motion.p>
           </div>
 
