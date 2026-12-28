@@ -36,6 +36,8 @@ export interface NodeCustomStyles {
   opacity?: string;
   boxShadow?: string;
   zIndex?: string;
+  tx?: number;
+  ty?: number;
 }
 
 export interface EditableNode {

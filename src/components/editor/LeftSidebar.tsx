@@ -6,7 +6,7 @@ import Link from "next/link";
 import * as Accordion from "@radix-ui/react-accordion";
 import { SIDEBAR_GROUPS } from "@/data/catalog";
 import { ThemeMode, ViewMode } from "@/types/editor";
-import { BrowserViewIcon, PaintBrushIcon } from "@/components/icons/ShuffleIcons";
+import { BrowserViewIcon } from "@/components/icons/ShuffleIcons";
 
 interface LeftSidebarProps {
   theme: ThemeMode;
@@ -16,7 +16,6 @@ interface LeftSidebarProps {
   onSelectCategory: (categoryId: string) => void;
   onLeaveSidebar: () => void;
   onBackToBrowser: () => void;
-  onOpenChangeStyles: () => void;
   onOpenLibraryModal: () => void;
 }
 
@@ -28,7 +27,6 @@ export function LeftSidebar({
   onSelectCategory,
   onLeaveSidebar,
   onBackToBrowser,
-  onOpenChangeStyles,
   onOpenLibraryModal,
 }: LeftSidebarProps) {
   const isDark = theme === "dark";
@@ -66,62 +64,75 @@ export function LeftSidebar({
         </Link>
       </div>
 
-      {/* Scrollable Category List */}
+      {/* Scrollable Category List with Radix UI Accordion */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           className={`shuffle-scroll flex-1 overflow-y-auto px-4 py-4 transition-opacity duration-200 ${
             isGrid ? "pointer-events-none opacity-15" : "opacity-100"
           }`}
         >
-          {/* UI LIBRARY */}
-          <div className="mb-4 px-2">
-            <p
-              className={`mb-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] ${
-                isDark ? "text-[#6B7280]" : "text-[#64748B]"
-              }`}
-            >
-              UI LIBRARY
-            </p>
-            <div className="flex items-center gap-3 pl-2">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-                  isDark ? "bg-[#262626]" : "bg-[#F1F5F9]"
-                }`}
-              >
-                <Image
-                  src="/assets/brand/flex-sign-green.svg"
-                  alt="Flex"
-                  width={22}
-                  height={22}
-                  unoptimized
-                />
-              </div>
-              <div className="min-w-0 leading-tight">
-                <div className="flex items-baseline gap-1.5">
-                  <span className={`text-[15px] font-semibold ${isDark ? "text-white" : "text-[#161E2E]"}`}>
-                    Flex
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onOpenLibraryModal}
-                    className={`text-[12px] underline decoration-1 underline-offset-2 transition-colors ${
-                      isDark
-                        ? "text-[#9CA3AF] hover:text-white"
-                        : "text-[#536387] hover:text-[#161E2E]"
+          <Accordion.Root
+            type="multiple"
+            defaultValue={["ui-library", "landing"]}
+            className="space-y-4 px-2"
+          >
+            {/* UI LIBRARY Accordion */}
+            <Accordion.Item value="ui-library">
+              <Accordion.Header>
+                <Accordion.Trigger
+                  className={`group flex w-full items-center justify-between py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.04em] transition-colors ${
+                    isDark ? "text-[#6B7280] hover:text-white" : "text-[#64748B] hover:text-[#161E2E]"
+                  }`}
+                >
+                  <span>UI LIBRARY</span>
+                  <i
+                    className={`icon-sidebar-arrow-expand text-[9px] transition-transform duration-200 group-data-[state=closed]:rotate-180 ${
+                      isDark ? "text-[#8C8C8C]" : "text-[#536387]"
+                    }`}
+                  />
+                </Accordion.Trigger>
+              </Accordion.Header>
+              <Accordion.Content className="overflow-hidden pt-2">
+                <div className="flex items-center gap-3 pl-1">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                      isDark ? "bg-[#262626]" : "bg-[#F1F5F9]"
                     }`}
                   >
-                    (change)
-                  </button>
+                    <Image
+                      src="/assets/brand/flex-sign-green.svg"
+                      alt="Flex"
+                      width={22}
+                      height={22}
+                      unoptimized
+                    />
+                  </div>
+                  <div className="min-w-0 leading-tight">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className={`text-[15px] font-semibold ${isDark ? "text-white" : "text-[#161E2E]"}`}>
+                        Flex
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onOpenLibraryModal}
+                        className={`text-[12px] underline decoration-1 underline-offset-2 transition-colors ${
+                          isDark
+                            ? "text-[#9CA3AF] hover:text-white"
+                            : "text-[#536387] hover:text-[#161E2E]"
+                        }`}
+                      >
+                        (change)
+                      </button>
+                    </div>
+                    <p className={`mt-0.5 text-[12px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+                      for Tailwind CSS
+                    </p>
+                  </div>
                 </div>
-                <p className={`mt-0.5 text-[12px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
-                  for Tailwind CSS
-                </p>
-              </div>
-            </div>
-          </div>
+              </Accordion.Content>
+            </Accordion.Item>
 
-          {/* LANDING -> BASE */}
-          <Accordion.Root type="multiple" defaultValue={["landing"]} className="space-y-2 px-2">
+            {/* LANDING -> BASE (Navigations, Headers, Features only) */}
             {SIDEBAR_GROUPS.map((group) => (
               <Accordion.Item key={group.id} value={group.id}>
                 <Accordion.Header>
@@ -201,26 +212,6 @@ export function LeftSidebar({
             </button>
           </div>
         )}
-      </div>
-
-      {/* Pinned Bottom CTA: Change Styles */}
-      <div
-        className={`shrink-0 px-3.5 py-3.5 border-t ${
-          isDark ? "border-[#262626] bg-[#1D1D1D]" : "border-[#EEF1F4] bg-[#FBFBFB]"
-        }`}
-      >
-        <button
-          type="button"
-          onClick={onOpenChangeStyles}
-          className={`flex h-[38px] w-full items-center justify-center gap-2 rounded-[10px] text-[13px] font-medium transition-all duration-150 ${
-            isDark
-              ? "bg-[#3758F9] text-white hover:bg-[#2847E0]"
-              : "border border-[#3758F9] bg-white text-[#3758F9] hover:bg-[#3758F9] hover:text-white"
-          }`}
-        >
-          <PaintBrushIcon width={14} height={14} />
-          <span>Change Styles</span>
-        </button>
       </div>
     </aside>
   );

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import * as Popover from "@radix-ui/react-popover";
+import { useDraggable } from "@dnd-kit/core";
 import {
   SortableContext,
   horizontalListSortingStrategy,
@@ -30,8 +30,14 @@ interface SectionRendererProps {
   onDeleteNode?: (nodeId: string) => void;
 }
 
-function buildNodeInlineStyle(node?: EditableNode, extra?: React.CSSProperties): React.CSSProperties {
+function buildNodeInlineStyle(
+  node?: EditableNode,
+  extra?: React.CSSProperties,
+  dragDelta?: { x: number; y: number } | null
+): React.CSSProperties {
   const cs = node?.customStyles;
+  const tx = (cs?.tx ?? 0) + (dragDelta?.x ?? 0);
+  const ty = (cs?.ty ?? 0) + (dragDelta?.y ?? 0);
   return {
     ...(extra ?? {}),
     ...(cs?.fontSize ? { fontSize: cs.fontSize } : {}),
@@ -53,8 +59,37 @@ function buildNodeInlineStyle(node?: EditableNode, extra?: React.CSSProperties):
     ...(cs?.opacity ? { opacity: Number(cs.opacity) } : {}),
     ...(cs?.boxShadow ? { boxShadow: cs.boxShadow } : {}),
     ...(cs?.zIndex ? { zIndex: Number(cs.zIndex) } : {}),
+    ...(tx !== 0 || ty !== 0
+      ? { transform: `translate3d(${tx}px, ${ty}px, 0)`, position: cs?.position ?? "relative" }
+      : {}),
     ...(node?.hidden ? { display: "none" } : {}),
   };
+}
+
+interface DraggableNodeProps {
+  id: string;
+  disabled: boolean;
+  className?: string;
+  children: (dragTransform: { x: number; y: number } | null) => React.ReactNode;
+}
+
+function DraggableNode({ id, disabled, className, children }: DraggableNodeProps) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id,
+    disabled,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...(disabled ? {} : { ...attributes, ...listeners })}
+      className={`${className ?? ""} ${disabled ? "" : "cursor-grab active:cursor-grabbing"} ${
+        isDragging ? "z-30 opacity-85" : ""
+      }`}
+    >
+      {children(transform ? { x: transform.x, y: transform.y } : null)}
+    </div>
+  );
 }
 
 interface SortableInnerItemProps {
@@ -84,7 +119,7 @@ function SortableInnerItem({ id, enabled, className, children }: SortableInnerIt
       style={style}
       {...(enabled ? { ...attributes, ...listeners } : {})}
       className={`${className ?? ""} ${
-        enabled ? "cursor-grab active:cursor-grabbing ring-1 ring-dashed ring-[#3758F9]/50 rounded-md" : ""
+        enabled ? "cursor-grab active:cursor-grabbing" : ""
       }`}
     >
       {children}
@@ -105,13 +140,15 @@ export function SectionRenderer({
   onDeleteNode,
 }: SectionRendererProps) {
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
-  const [gearMenuOpenFor, setGearMenuOpenFor] = useState<string | null>(null);
 
   const isDarkVariant = section.variant === "dark" || section.variant === "dark-wave";
   const isGrayVariant = section.variant === "gray" || section.variant === "gray-wave";
   const isMobile = device === "mobile";
   const isTablet = device === "tablet";
   const compact = isMobile || isTablet;
+
+  const variantMatch = section.componentId.match(/_0(\d)/);
+  const styleVariant = variantMatch ? Number(variantMatch[1]) : 1;
 
   const sectionBgStyle: React.CSSProperties = {
     backgroundColor: isDarkVariant
@@ -139,59 +176,40 @@ export function SectionRenderer({
     borderRadius: styleTheme.buttonRadius,
   };
 
-  // Green gear badge with Radix Popover (Duplicate & Delete)
+  // Auto-shown Duplicate & Delete floating toolbar when element is clicked/selected
   const renderBadgeIcon = (nodeId: string) => {
-    if (readOnly || selectedNodeId !== nodeId) return null;
+    if (readOnly || selectedNodeId !== nodeId || editingNodeId === nodeId) return null;
     return (
-      <Popover.Root
-        open={gearMenuOpenFor === nodeId}
-        onOpenChange={(open) => setGearMenuOpenFor(open ? nodeId : null)}
+      <div
+        role="toolbar"
+        aria-label="Element actions"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="pointer-events-auto absolute -top-9 left-0 z-40 flex items-center gap-1 rounded-lg border border-[#E4EAEE] bg-white px-1.5 py-1 text-[#161E2E] shadow-lg animate-dropdown-in"
       >
-        <Popover.Trigger asChild>
-          <button
-            type="button"
-            aria-label="Element options"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            className="pointer-events-auto absolute -top-5 left-0 z-30 inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#22C55E] shadow-sm transition-transform hover:scale-110"
-          >
-            <Image src="/assets/editor/cog.svg" alt="" width={12} height={12} unoptimized />
-          </button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content
-            align="start"
-            sideOffset={6}
-            onClick={(e) => e.stopPropagation()}
-            className="animate-dropdown-in z-50 w-40 rounded-xl border border-[#E4EAEE] bg-white p-1.5 text-[#161E2E] shadow-shuffle-modal"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                onDuplicateNode?.(nodeId);
-                setGearMenuOpenFor(null);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#161E2E] transition-colors hover:bg-[#F4F5F7]"
-            >
-              <GridDuplicateIcon width={14} height={14} className="text-[#536387]" />
-              <span>Duplicate</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onDeleteNode?.(nodeId);
-                setGearMenuOpenFor(null);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#DF3C4B] transition-colors hover:bg-[#DF3C4B]/10"
-            >
-              <GridDeleteIcon width={14} height={14} />
-              <span>Delete</span>
-            </button>
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-[#22C55E]">
+          <Image src="/assets/editor/cog.svg" alt="" width={11} height={11} unoptimized />
+        </span>
+        <button
+          type="button"
+          onClick={() => onDuplicateNode?.(nodeId)}
+          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-medium text-[#161E2E] transition-colors hover:bg-[#F4F5F7]"
+        >
+          <GridDuplicateIcon width={12} height={12} className="text-[#536387]" />
+          <span>Duplicate</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onDeleteNode?.(nodeId)}
+          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-medium text-[#DF3C4B] transition-colors hover:bg-[#DF3C4B]/10"
+        >
+          <GridDeleteIcon width={12} height={12} />
+          <span>Delete</span>
+        </button>
+      </div>
     );
   };
 
@@ -228,10 +246,8 @@ export function SectionRenderer({
         }
       },
       className: `${baseClasses} canvas-selectable ${
-        dragModeEnabled ? "cursor-grab" : "cursor-pointer"
-      } ${selectedNodeId === nodeId ? "canvas-selected" : ""} ${
-        isEditing ? "cursor-text outline-2 outline-[#3758F9]" : ""
-      }`,
+        isEditing ? "cursor-text outline-2 outline-[#3758F9]" : "cursor-grab active:cursor-grabbing"
+      } ${selectedNodeId === nodeId ? "canvas-selected" : ""}`,
     };
   };
 
@@ -255,6 +271,10 @@ export function SectionRenderer({
           : compact
             ? "text-[36px]"
             : "text-[60px]";
+
+    const isCenteredHero = styleVariant === 3;
+    const hasVideoPlay = styleVariant === 2;
+    const hasChecklist = styleVariant === 4;
 
     return (
       <section className="flex-canvas relative overflow-hidden" style={sectionBgStyle}>
@@ -286,7 +306,7 @@ export function SectionRenderer({
                         <li key={key}>
                           <SortableInnerItem
                             id={`${section.uid}::navLinks::${key}`}
-                            enabled={dragModeEnabled && !readOnly}
+                            enabled={!readOnly && editingNodeId !== key}
                           >
                             <span
                               {...selectableProps(
@@ -314,30 +334,44 @@ export function SectionRenderer({
             {!compact ? (
               <div className="flex w-1/3 items-center justify-end gap-2 text-[15px]">
                 {n.login && !n.login.hidden && (
-                  <span
-                    {...selectableProps(
-                      "login",
-                      `inline-block py-2 px-4 leading-5 font-medium rounded-md ${
-                        isDarkVariant ? "text-coolGray-200" : "text-coolGray-500 hover:text-coolGray-900"
-                      }`
-                    )}
-                    style={buildNodeInlineStyle(n.login)}
+                  <DraggableNode
+                    id={`dragnode::${section.uid}::login`}
+                    disabled={readOnly || editingNodeId === "login"}
                   >
-                    {renderBadgeIcon("login")}
-                    {n.login.text}
-                  </span>
+                    {(dt) => (
+                      <span
+                        {...selectableProps(
+                          "login",
+                          `inline-block py-2 px-4 leading-5 font-medium rounded-md ${
+                            isDarkVariant ? "text-coolGray-200" : "text-coolGray-500 hover:text-coolGray-900"
+                          }`
+                        )}
+                        style={buildNodeInlineStyle(n.login, undefined, dt)}
+                      >
+                        {renderBadgeIcon("login")}
+                        {n.login.text}
+                      </span>
+                    )}
+                  </DraggableNode>
                 )}
                 {n.signup && !n.signup.hidden && (
-                  <span
-                    {...selectableProps(
-                      "signup",
-                      "inline-block py-2.5 px-5 text-[14px] leading-5 text-white font-medium shadow-sm"
-                    )}
-                    style={buildNodeInlineStyle(n.signup, accentBgStyle)}
+                  <DraggableNode
+                    id={`dragnode::${section.uid}::signup`}
+                    disabled={readOnly || editingNodeId === "signup"}
                   >
-                    {renderBadgeIcon("signup")}
-                    {n.signup.text}
-                  </span>
+                    {(dt) => (
+                      <span
+                        {...selectableProps(
+                          "signup",
+                          "inline-block py-2.5 px-5 text-[14px] leading-5 text-white font-medium shadow-sm"
+                        )}
+                        style={buildNodeInlineStyle(n.signup, accentBgStyle, dt)}
+                      >
+                        {renderBadgeIcon("signup")}
+                        {n.signup.text}
+                      </span>
+                    )}
+                  </DraggableNode>
                 )}
               </div>
             ) : (
@@ -348,62 +382,86 @@ export function SectionRenderer({
           </div>
         </nav>
 
-        {/* Hero Split Grid */}
+        {/* Hero Body */}
         <div className={compact ? "px-6 pb-16 pt-8" : "px-8 pb-24 pt-20"}>
           <div
             className={`mx-auto grid items-center ${
-              compact ? "grid-cols-1 gap-10" : "grid-cols-12 gap-12"
+              isCenteredHero || compact ? "grid-cols-1 gap-10" : "grid-cols-12 gap-12"
             }`}
             style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}
           >
-            {/* Left Copy Column */}
-            <div className={compact ? "" : "col-span-6 pr-6"}>
+            {/* Copy Column */}
+            <div className={isCenteredHero ? "mx-auto max-w-[780px] text-center" : compact ? "" : "col-span-6 pr-6"}>
               {n.badge && !n.badge.hidden && (
-                <div className="mb-4">
-                  <span
-                    {...selectableProps(
-                      "badge",
-                      "inline-block py-0.5 px-3 text-[12px] leading-5 text-white font-medium uppercase rounded-full shadow-sm"
-                    )}
-                    style={buildNodeInlineStyle(n.badge, { backgroundColor: styleTheme.accentHex })}
-                  >
-                    {renderBadgeIcon("badge")}
-                    {n.badge.text}
-                  </span>
-                </div>
+                <DraggableNode
+                  id={`dragnode::${section.uid}::badge`}
+                  disabled={readOnly || editingNodeId === "badge"}
+                  className="mb-4"
+                >
+                  {(dt) => (
+                    <span
+                      {...selectableProps(
+                        "badge",
+                        "inline-block py-0.5 px-3 text-[12px] leading-5 text-white font-medium uppercase rounded-full shadow-sm"
+                      )}
+                      style={buildNodeInlineStyle(n.badge, { backgroundColor: styleTheme.accentHex }, dt)}
+                    >
+                      {renderBadgeIcon("badge")}
+                      {n.badge.text}
+                    </span>
+                  )}
+                </DraggableNode>
               )}
 
               {n.heading && !n.heading.hidden && (
-                <h1
-                  {...selectableProps(
-                    "heading",
-                    `mb-6 font-bold leading-[1.18] tracking-[-0.025em] ${h1SizeClass}`
-                  )}
-                  style={buildNodeInlineStyle(n.heading, {
-                    fontFamily:
-                      styleTheme.headingFont === "Poppins"
-                        ? "var(--font-poppins), sans-serif"
-                        : `${styleTheme.headingFont}, sans-serif`,
-                  })}
+                <DraggableNode
+                  id={`dragnode::${section.uid}::heading`}
+                  disabled={readOnly || editingNodeId === "heading"}
                 >
-                  {renderBadgeIcon("heading")}
-                  {n.heading.text}
-                </h1>
+                  {(dt) => (
+                    <h1
+                      {...selectableProps(
+                        "heading",
+                        `mb-6 font-bold leading-[1.18] tracking-[-0.025em] ${h1SizeClass}`
+                      )}
+                      style={buildNodeInlineStyle(
+                        n.heading,
+                        {
+                          fontFamily:
+                            styleTheme.headingFont === "Poppins"
+                              ? "var(--font-poppins), sans-serif"
+                              : `${styleTheme.headingFont}, sans-serif`,
+                        },
+                        dt
+                      )}
+                    >
+                      {renderBadgeIcon("heading")}
+                      {n.heading.text}
+                    </h1>
+                  )}
+                </DraggableNode>
               )}
 
               {n.subtitle && !n.subtitle.hidden && (
-                <p
-                  {...selectableProps(
-                    "subtitle",
-                    `mb-8 text-[20px] leading-[1.6] font-medium ${
-                      isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"
-                    }`
-                  )}
-                  style={buildNodeInlineStyle(n.subtitle)}
+                <DraggableNode
+                  id={`dragnode::${section.uid}::subtitle`}
+                  disabled={readOnly || editingNodeId === "subtitle"}
                 >
-                  {renderBadgeIcon("subtitle")}
-                  {n.subtitle.text}
-                </p>
+                  {(dt) => (
+                    <p
+                      {...selectableProps(
+                        "subtitle",
+                        `mb-8 text-[20px] leading-[1.6] font-medium ${
+                          isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"
+                        }`
+                      )}
+                      style={buildNodeInlineStyle(n.subtitle, undefined, dt)}
+                    >
+                      {renderBadgeIcon("subtitle")}
+                      {n.subtitle.text}
+                    </p>
+                  )}
+                </DraggableNode>
               )}
 
               {/* Sortable Hero CTA Buttons */}
@@ -411,7 +469,11 @@ export function SectionRenderer({
                 items={heroBtnOrder.map((k) => `${section.uid}::heroButtons::${k}`)}
                 strategy={horizontalListSortingStrategy}
               >
-                <div className={`flex flex-wrap items-center gap-4 ${isMobile ? "flex-col items-stretch" : ""}`}>
+                <div
+                  className={`flex flex-wrap items-center gap-4 ${
+                    isCenteredHero ? "justify-center" : ""
+                  } ${isMobile ? "flex-col items-stretch" : ""}`}
+                >
                   {heroBtnOrder.map((btnKey) => {
                     const node = n[btnKey];
                     if (!node || node.hidden) return null;
@@ -420,7 +482,7 @@ export function SectionRenderer({
                       <SortableInnerItem
                         key={btnKey}
                         id={`${section.uid}::heroButtons::${btnKey}`}
-                        enabled={dragModeEnabled && !readOnly}
+                        enabled={!readOnly && editingNodeId !== btnKey}
                       >
                         <span
                           {...selectableProps(
@@ -446,12 +508,25 @@ export function SectionRenderer({
                   })}
                 </div>
               </SortableContext>
+
+              {hasChecklist && (
+                <div className="mt-6 flex flex-wrap items-center gap-5 text-[14px] font-medium text-coolGray-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#22C55E] text-[10px] text-white">&#10003;</span>
+                    No credit card required
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#22C55E] text-[10px] text-white">&#10003;</span>
+                    14-day free trial
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Right Media Column */}
+            {/* Right / Bottom Media Column */}
             {n.heroImage && !n.heroImage.hidden && (
-              <div className={compact ? "pt-4" : "col-span-6"}>
-                <div className="relative mx-auto max-w-[554px]">
+              <div className={isCenteredHero ? "mx-auto w-full max-w-[820px] pt-4" : compact ? "pt-4" : "col-span-6"}>
+                <div className={`relative mx-auto ${isCenteredHero ? "max-w-[820px]" : "max-w-[554px]"}`}>
                   <Image
                     src="/flex-ui-assets/elements/circle3-yellow.svg"
                     alt=""
@@ -468,24 +543,41 @@ export function SectionRenderer({
                     unoptimized
                     className="pointer-events-none absolute -bottom-10 -right-8 z-10 h-[91px] w-[149px]"
                   />
-                  <div
-                    {...selectableProps(
-                      "heroImage",
-                      "relative z-[5] overflow-hidden rounded-[24px] shadow-md",
-                      false
-                    )}
-                    style={buildNodeInlineStyle(n.heroImage)}
+                  <DraggableNode
+                    id={`dragnode::${section.uid}::heroImage`}
+                    disabled={readOnly}
                   >
-                    {renderBadgeIcon("heroImage")}
-                    <Image
-                      src={n.heroImage?.src || "/flex-ui-assets/images/headers/header.jpg"}
-                      alt={n.heroImage?.text || "Flex workspace"}
-                      width={554}
-                      height={464}
-                      priority
-                      className="h-auto w-full object-cover"
-                    />
-                  </div>
+                    {(dt) => (
+                      <div
+                        {...selectableProps(
+                          "heroImage",
+                          "relative z-[5] overflow-hidden rounded-[24px] shadow-md",
+                          false
+                        )}
+                        style={buildNodeInlineStyle(n.heroImage, undefined, dt)}
+                      >
+                        {renderBadgeIcon("heroImage")}
+                        <Image
+                          src={n.heroImage?.src || "/flex-ui-assets/images/headers/header.jpg"}
+                          alt={n.heroImage?.text || "Flex workspace"}
+                          width={554}
+                          height={464}
+                          priority
+                          className="h-auto w-full object-cover"
+                        />
+                        {hasVideoPlay && (
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15">
+                            <span
+                              className="flex h-16 w-16 items-center justify-center rounded-full text-white shadow-xl"
+                              style={{ backgroundColor: styleTheme.accentHex }}
+                            >
+                              &#9654;
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </DraggableNode>
                 </div>
               </div>
             )}
@@ -496,32 +588,33 @@ export function SectionRenderer({
   }
 
   if (section.templateKey === "flex-navigation") {
+    const isRightAligned = styleVariant === 2;
+    const isCenteredLogo = styleVariant === 3;
+    const isOutlinedAccent = styleVariant === 4;
+
     return (
-      <section className="flex-canvas border-b border-coolGray-100 px-8 py-6" style={sectionBgStyle}>
+      <section
+        className={`flex-canvas border-b px-8 py-6 ${
+          isOutlinedAccent ? "border-b-2 border-[#22C55E]/30" : "border-coolGray-100"
+        }`}
+        style={sectionBgStyle}
+      >
         <div
-          className="mx-auto flex items-center justify-between"
+          className="mx-auto flex items-center justify-between gap-6"
           style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}
         >
-          <Image
-            src="/flex-ui-assets/logos/flex-ui-green-light.svg"
-            alt="Flex"
-            width={95}
-            height={32}
-            unoptimized
-            className={isDarkVariant ? "brightness-200" : ""}
-          />
-          {!compact && (
+          {isCenteredLogo && !compact && (
             <SortableContext
               items={navOrder.map((k) => `${section.uid}::navLinks::${k}`)}
               strategy={horizontalListSortingStrategy}
             >
-              <div className="flex items-center gap-10 text-[16px]">
+              <div className="flex items-center gap-8 text-[15px]">
                 {navOrder.map((k) =>
                   n[k] && !n[k].hidden ? (
                     <SortableInnerItem
                       key={k}
                       id={`${section.uid}::navLinks::${k}`}
-                      enabled={dragModeEnabled && !readOnly}
+                      enabled={!readOnly && editingNodeId !== k}
                     >
                       <span
                         {...selectableProps(k, "text-coolGray-500 font-medium")}
@@ -536,14 +629,71 @@ export function SectionRenderer({
               </div>
             </SortableContext>
           )}
+
+          <Image
+            src="/flex-ui-assets/logos/flex-ui-green-light.svg"
+            alt="Flex"
+            width={95}
+            height={32}
+            unoptimized
+            className={isDarkVariant ? "brightness-200" : ""}
+          />
+
+          {!isCenteredLogo && !compact && (
+            <div className={`flex items-center gap-10 ${isRightAligned ? "ml-auto" : ""}`}>
+              <SortableContext
+                items={navOrder.map((k) => `${section.uid}::navLinks::${k}`)}
+                strategy={horizontalListSortingStrategy}
+              >
+                <div className="flex items-center gap-10 text-[16px]">
+                  {navOrder.map((k) =>
+                    n[k] && !n[k].hidden ? (
+                      <SortableInnerItem
+                        key={k}
+                        id={`${section.uid}::navLinks::${k}`}
+                        enabled={!readOnly && editingNodeId !== k}
+                      >
+                        <span
+                          {...selectableProps(k, "text-coolGray-500 font-medium")}
+                          style={buildNodeInlineStyle(n[k])}
+                        >
+                          {renderBadgeIcon(k)}
+                          {n[k].text}
+                        </span>
+                      </SortableInnerItem>
+                    ) : null
+                  )}
+                </div>
+              </SortableContext>
+            </div>
+          )}
+
           {n.cta && !n.cta.hidden && (
-            <span
-              {...selectableProps("cta", "py-2.5 px-5 text-[14px] text-white font-medium")}
-              style={buildNodeInlineStyle(n.cta, accentBgStyle)}
+            <DraggableNode
+              id={`dragnode::${section.uid}::cta`}
+              disabled={readOnly || editingNodeId === "cta"}
             >
-              {renderBadgeIcon("cta")}
-              {n.cta.text}
-            </span>
+              {(dt) => (
+                <span
+                  {...selectableProps(
+                    "cta",
+                    isOutlinedAccent
+                      ? "inline-block py-2.5 px-5 text-[14px] font-semibold border-2 rounded-full"
+                      : "inline-block py-2.5 px-5 text-[14px] text-white font-medium"
+                  )}
+                  style={buildNodeInlineStyle(
+                    n.cta,
+                    isOutlinedAccent
+                      ? { borderColor: styleTheme.accentHex, color: styleTheme.accentHex }
+                      : accentBgStyle,
+                    dt
+                  )}
+                >
+                  {renderBadgeIcon("cta")}
+                  {n.cta.text}
+                </span>
+              )}
+            </DraggableNode>
           )}
         </div>
       </section>
@@ -557,49 +707,78 @@ export function SectionRenderer({
       card3: { t: "f3Title", d: "f3Desc", num: "03" },
     };
 
+    const isLeftHeader = styleVariant === 2;
+    const isSplitRows = styleVariant === 3;
+    const isTopBordered = styleVariant === 4;
+
     return (
       <section className="flex-canvas px-8 py-20" style={sectionBgStyle}>
         <div className="mx-auto" style={{ maxWidth: styleTheme.containerMaxWidth || "1280px" }}>
-          <div className="mx-auto mb-16 max-w-[740px] text-center">
+          <div className={`mb-16 max-w-[740px] ${isLeftHeader || isSplitRows ? "text-left" : "mx-auto text-center"}`}>
             {n.badge && !n.badge.hidden && (
-              <span
-                {...selectableProps("badge", "inline-block py-0.5 px-3 mb-4 text-[12px] font-semibold uppercase rounded-full")}
-                style={buildNodeInlineStyle(n.badge, {
-                  backgroundColor: styleTheme.accentTintHex,
-                  color: styleTheme.accentHex,
-                })}
+              <DraggableNode
+                id={`dragnode::${section.uid}::badge`}
+                disabled={readOnly || editingNodeId === "badge"}
               >
-                {renderBadgeIcon("badge")}
-                {n.badge.text}
-              </span>
+                {(dt) => (
+                  <span
+                    {...selectableProps("badge", "inline-block py-0.5 px-3 mb-4 text-[12px] font-semibold uppercase rounded-full")}
+                    style={buildNodeInlineStyle(
+                      n.badge,
+                      {
+                        backgroundColor: styleTheme.accentTintHex,
+                        color: styleTheme.accentHex,
+                      },
+                      dt
+                    )}
+                  >
+                    {renderBadgeIcon("badge")}
+                    {n.badge.text}
+                  </span>
+                )}
+              </DraggableNode>
             )}
             {n.heading && !n.heading.hidden && (
-              <h2
-                {...selectableProps("heading", "mb-4 text-[42px] font-bold leading-tight tracking-tight")}
-                style={buildNodeInlineStyle(n.heading)}
+              <DraggableNode
+                id={`dragnode::${section.uid}::heading`}
+                disabled={readOnly || editingNodeId === "heading"}
               >
-                {renderBadgeIcon("heading")}
-                {n.heading.text}
-              </h2>
+                {(dt) => (
+                  <h2
+                    {...selectableProps("heading", "mb-4 text-[42px] font-bold leading-tight tracking-tight")}
+                    style={buildNodeInlineStyle(n.heading, undefined, dt)}
+                  >
+                    {renderBadgeIcon("heading")}
+                    {n.heading.text}
+                  </h2>
+                )}
+              </DraggableNode>
             )}
             {n.subtitle && !n.subtitle.hidden && (
-              <p
-                {...selectableProps(
-                  "subtitle",
-                  `text-[19px] font-medium ${isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"}`
-                )}
-                style={buildNodeInlineStyle(n.subtitle)}
+              <DraggableNode
+                id={`dragnode::${section.uid}::subtitle`}
+                disabled={readOnly || editingNodeId === "subtitle"}
               >
-                {renderBadgeIcon("subtitle")}
-                {n.subtitle.text}
-              </p>
+                {(dt) => (
+                  <p
+                    {...selectableProps(
+                      "subtitle",
+                      `text-[19px] font-medium ${isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"}`
+                    )}
+                    style={buildNodeInlineStyle(n.subtitle, undefined, dt)}
+                  >
+                    {renderBadgeIcon("subtitle")}
+                    {n.subtitle.text}
+                  </p>
+                )}
+              </DraggableNode>
             )}
           </div>
           <SortableContext
             items={featureOrder.map((cid) => `${section.uid}::featureCards::${cid}`)}
             strategy={rectSortingStrategy}
           >
-            <div className={`grid gap-8 ${compact ? "grid-cols-1" : "grid-cols-3"}`}>
+            <div className={`grid gap-8 ${isSplitRows || compact ? "grid-cols-1" : "grid-cols-3"}`}>
               {featureOrder.map((cid) => {
                 const card = cardMap[cid];
                 if (!card) return null;
@@ -607,42 +786,54 @@ export function SectionRenderer({
                   <SortableInnerItem
                     key={cid}
                     id={`${section.uid}::featureCards::${cid}`}
-                    enabled={dragModeEnabled && !readOnly}
+                    enabled={!readOnly && editingNodeId !== card.t && editingNodeId !== card.d}
                     className={`rounded-2xl border p-8 ${
+                      isSplitRows ? "flex items-start gap-6" : ""
+                    } ${
+                      isTopBordered ? "border-t-4 border-t-[#22C55E]" : ""
+                    } ${
                       isDarkVariant
                         ? "border-coolGray-700 bg-coolGray-800/60"
                         : "border-coolGray-100 bg-white shadow-sm"
                     }`}
                   >
                     <div
-                      className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-xl text-[18px] font-bold text-white"
-                      style={accentBgStyle}
+                      className={`inline-flex h-14 w-14 shrink-0 items-center justify-center text-[18px] font-bold ${
+                        isLeftHeader ? "rounded-full border-2 bg-transparent" : "rounded-xl text-white"
+                      } ${isSplitRows ? "" : "mb-5"}`}
+                      style={
+                        isLeftHeader
+                          ? { borderColor: styleTheme.accentHex, color: styleTheme.accentHex }
+                          : accentBgStyle
+                      }
                     >
                       {card.num}
                     </div>
-                    {n[card.t] && !n[card.t].hidden && (
-                      <h3
-                        {...selectableProps(card.t, "mb-3 text-[22px] font-bold")}
-                        style={buildNodeInlineStyle(n[card.t])}
-                      >
-                        {renderBadgeIcon(card.t)}
-                        {n[card.t].text}
-                      </h3>
-                    )}
-                    {n[card.d] && !n[card.d].hidden && (
-                      <p
-                        {...selectableProps(
-                          card.d,
-                          `text-[16px] leading-relaxed ${
-                            isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"
-                          }`
-                        )}
-                        style={buildNodeInlineStyle(n[card.d])}
-                      >
-                        {renderBadgeIcon(card.d)}
-                        {n[card.d].text}
-                      </p>
-                    )}
+                    <div>
+                      {n[card.t] && !n[card.t].hidden && (
+                        <h3
+                          {...selectableProps(card.t, "mb-3 text-[22px] font-bold")}
+                          style={buildNodeInlineStyle(n[card.t])}
+                        >
+                          {renderBadgeIcon(card.t)}
+                          {n[card.t].text}
+                        </h3>
+                      )}
+                      {n[card.d] && !n[card.d].hidden && (
+                        <p
+                          {...selectableProps(
+                            card.d,
+                            `text-[16px] leading-relaxed ${
+                              isDarkVariant ? "text-coolGray-300" : "text-coolGray-500"
+                            }`
+                          )}
+                          style={buildNodeInlineStyle(n[card.d])}
+                        >
+                          {renderBadgeIcon(card.d)}
+                          {n[card.d].text}
+                        </p>
+                      )}
+                    </div>
                   </SortableInnerItem>
                 );
               })}

@@ -236,12 +236,51 @@ export function ShuffleEditorApp() {
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
+    const { active, over, delta } = event;
     setActiveDragCatalogItem(null);
+
+    const activeStr = String(active.id);
+
+    // Universal free element / text drag anywhere on the page
+    if (activeStr.startsWith("dragnode::")) {
+      if (Math.abs(delta.x) > 2 || Math.abs(delta.y) > 2) {
+        const [, secUid, nodeId] = activeStr.split("::");
+        commitPages((prev) =>
+          prev.map((p) => {
+            if (p.id !== activePage.id) return p;
+            return {
+              ...p,
+              sections: p.sections.map((s) => {
+                if (s.uid !== secUid) return s;
+                const orig = s.nodes[nodeId];
+                if (!orig) return s;
+                const prevTx = orig.customStyles?.tx ?? 0;
+                const prevTy = orig.customStyles?.ty ?? 0;
+                return {
+                  ...s,
+                  nodes: {
+                    ...s.nodes,
+                    [nodeId]: {
+                      ...orig,
+                      customStyles: {
+                        ...(orig.customStyles ?? {}),
+                        tx: Math.round(prevTx + delta.x),
+                        ty: Math.round(prevTy + delta.y),
+                      },
+                    },
+                  },
+                };
+              }),
+            };
+          })
+        );
+      }
+      return;
+    }
 
     if (!over) return;
 
-    if (String(active.id).startsWith("catalog:")) {
+    if (activeStr.startsWith("catalog:")) {
       const tpl = active.data.current?.template as CatalogTemplate | undefined;
       if (tpl) {
         handleInsertTemplate(tpl, tpl.variant, tpl.pattern);
@@ -249,7 +288,6 @@ export function ShuffleEditorApp() {
       return;
     }
 
-    const activeStr = String(active.id);
     const overStr = String(over.id);
     if (activeStr.includes("::") && overStr.includes("::")) {
       const [secUid, groupKey, activeItemId] = activeStr.split("::");
@@ -686,7 +724,6 @@ export function ShuffleEditorApp() {
           }}
           onLeaveSidebar={scheduleHoverClose}
           onBackToBrowser={() => setViewMode("browser")}
-          onOpenChangeStyles={() => setActiveModal("change-styles")}
           onOpenLibraryModal={() => setActiveModal("library")}
         />
 

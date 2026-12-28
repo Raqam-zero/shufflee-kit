@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
+import * as Dialog from "@radix-ui/react-dialog";
 import * as Switch from "@radix-ui/react-switch";
 import { useDraggable } from "@dnd-kit/core";
 import {
@@ -31,7 +32,6 @@ function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: Draggab
     data: { type: "catalog-item", template: item },
   });
 
-  // Live responsive preview instance when user toggles Tablet or Mobile in the drawer!
   const responsiveSection = useMemo(() => {
     if (previewDevice === "desktop") return null;
     return createSectionInstance(item.templateKey, {
@@ -48,7 +48,7 @@ function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: Draggab
       {...attributes}
       {...listeners}
       onClick={() => onInsert(item)}
-      className={`group relative cursor-grab active:cursor-grabbing overflow-hidden rounded-[10px] border transition-all duration-150 ${
+      className={`group relative cursor-grab active:cursor-grabbing rounded-[10px] border p-1.5 transition-all duration-150 ${
         isDragging ? "opacity-45 ring-2 ring-[#3758F9]" : ""
       } ${
         isDark
@@ -57,23 +57,22 @@ function DraggableCatalogCard({ item, isDark, previewDevice, onInsert }: Draggab
       }`}
     >
       {previewDevice === "desktop" ? (
-        <div className="relative w-full overflow-hidden bg-white">
+        <div className="w-full overflow-hidden rounded-[6px] bg-white">
           <Image
             src={item.previewImage}
             alt={item.title}
             width={240}
             height={135}
             unoptimized
-            className="block h-auto w-full object-cover object-top"
+            className="block h-auto w-full object-contain"
           />
         </div>
       ) : (
-        <div className="flex justify-center bg-[#F8FAFC] py-2.5 overflow-hidden">
+        <div className="flex justify-center rounded-[6px] bg-[#F8FAFC] p-2">
           <div
             className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white shadow-sm"
             style={{
               width: previewDevice === "mobile" ? "187px" : "355px",
-              height: previewDevice === "mobile" ? "210px" : "200px",
             }}
           >
             <div
@@ -129,158 +128,167 @@ export function ComponentDrawer({
     return getCatalogItemsForCategory(activeCategory, selectedVariant, patternEnabled);
   }, [activeCategory, selectedVariant, patternEnabled]);
 
-  if (!activeCategory) return null;
+  const isOpen = Boolean(activeCategory);
 
   return (
-    <>
-      {/* Dimmed backdrop */}
-      <div
-        onClick={onClose}
-        className="fixed inset-y-0 left-[260px] right-0 z-30 bg-[#0F172A]/25 animate-fade-in"
-      />
-
-      {/* Animated Slide-out 526px Drawer */}
-      <aside
-        id="components-preview-wrapper"
-        onMouseEnter={onMouseEnterDrawer}
-        onMouseLeave={onMouseLeaveDrawer}
-        style={{
-          animation: "drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
-        }}
-        className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(526px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer transition-colors duration-150 ${
-          isDark
-            ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
-            : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"
-        }`}
-      >
-        {/* Top Title + Desktop / Tablet / Mobile Preview Buttons */}
-        <div className="flex shrink-0 items-center justify-between px-6 pb-4 pt-6">
-          <h2 className={`text-[21px] font-bold tracking-tight ${isDark ? "text-white" : "text-[#161E2E]"}`}>
-            {categoryLabel}
-          </h2>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setPreviewDevice("desktop")}
-              aria-label="Desktop preview"
-              className={`transition-colors ${
-                previewDevice === "desktop"
-                  ? "text-[#3758F9]"
-                  : isDark
-                    ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
-                    : "text-[#94A3B8] hover:text-[#536387]"
-              }`}
-            >
-              <DesktopScreenIcon />
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewDevice("tablet")}
-              aria-label="Tablet preview"
-              className={`transition-colors ${
-                previewDevice === "tablet"
-                  ? "text-[#3758F9]"
-                  : isDark
-                    ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
-                    : "text-[#94A3B8] hover:text-[#536387]"
-              }`}
-            >
-              <TabletScreenIcon />
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewDevice("mobile")}
-              aria-label="Mobile preview"
-              className={`transition-colors ${
-                previewDevice === "mobile"
-                  ? "text-[#3758F9]"
-                  : isDark
-                    ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
-                    : "text-[#94A3B8] hover:text-[#536387]"
-              }`}
-            >
-              <MobileScreenIcon />
-            </button>
-          </div>
-        </div>
-
-        {/* White Rounded Filter Card: Color variants + Pattern switch */}
-        <div className="px-6 pb-4">
+    <Dialog.Root open={isOpen} modal={false} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        {isOpen && (
           <div
-            className={`overflow-hidden rounded-[12px] border ${
-              isDark
-                ? "border-[#2E2E2E] bg-[#222222]"
-                : "border-[#E4EAEE] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-            }`}
-          >
+            onClick={onClose}
+            className="fixed inset-y-0 left-[260px] right-0 z-30 bg-[#0F172A]/25 animate-fade-in"
+          />
+        )}
+
+        <Dialog.Content
+          id="components-preview-wrapper"
+          onMouseEnter={onMouseEnterDrawer}
+          onMouseLeave={onMouseLeaveDrawer}
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={onClose}
+          style={{
+            animation: "drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+          }}
+          className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(526px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer transition-colors duration-150 focus:outline-none ${
+            isDark
+              ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
+              : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"
+          }`}
+        >
+          <Dialog.Title className="sr-only">{categoryLabel || "Components"}</Dialog.Title>
+          <Dialog.Description className="sr-only">
+            Drag or click a component to insert it onto the active page.
+          </Dialog.Description>
+
+          {/* Top Title + Desktop / Tablet / Mobile Preview Buttons */}
+          <div className="flex shrink-0 items-center justify-between px-6 pb-4 pt-6">
+            <h2 className={`text-[21px] font-bold tracking-tight ${isDark ? "text-white" : "text-[#161E2E]"}`}>
+              {categoryLabel}
+            </h2>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPreviewDevice("desktop")}
+                aria-label="Desktop preview"
+                className={`transition-colors ${
+                  previewDevice === "desktop"
+                    ? "text-[#3758F9]"
+                    : isDark
+                      ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
+                      : "text-[#94A3B8] hover:text-[#536387]"
+                }`}
+              >
+                <DesktopScreenIcon />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewDevice("tablet")}
+                aria-label="Tablet preview"
+                className={`transition-colors ${
+                  previewDevice === "tablet"
+                    ? "text-[#3758F9]"
+                    : isDark
+                      ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
+                      : "text-[#94A3B8] hover:text-[#536387]"
+                }`}
+              >
+                <TabletScreenIcon />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewDevice("mobile")}
+                aria-label="Mobile preview"
+                className={`transition-colors ${
+                  previewDevice === "mobile"
+                    ? "text-[#3758F9]"
+                    : isDark
+                      ? "text-[#6E6E6E] hover:text-[#DFDFDF]"
+                      : "text-[#94A3B8] hover:text-[#536387]"
+                }`}
+              >
+                <MobileScreenIcon />
+              </button>
+            </div>
+          </div>
+
+          {/* White Rounded Filter Card: Color variants + Pattern switch */}
+          <div className="px-6 pb-4">
             <div
-              className={`flex items-center gap-4 border-b px-4 py-3 ${
-                isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
+              className={`overflow-hidden rounded-[12px] border ${
+                isDark
+                  ? "border-[#2E2E2E] bg-[#222222]"
+                  : "border-[#E4EAEE] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
               }`}
             >
-              <span className={`text-[13px] font-medium ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
-                Color variants
-              </span>
-              <div className="flex items-center gap-2.5">
-                {COLOR_VARIANTS.map((v) => {
-                  const active = selectedVariant === v.id;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => setSelectedVariant(v.id)}
-                      title={v.label}
-                      className={`flex h-[24px] w-[24px] items-center justify-center overflow-hidden rounded-full transition-all ${
-                        active
-                          ? "ring-2 ring-[#3758F9] ring-offset-2 ring-offset-white dark:ring-offset-[#222222]"
-                          : "border border-[#CBD5E1] hover:scale-105"
-                      }`}
-                      style={v.color ? { backgroundColor: v.color } : undefined}
-                    >
-                      {v.img && (
-                        <Image src={v.img} alt={v.label} width={24} height={24} unoptimized />
-                      )}
-                    </button>
-                  );
-                })}
+              <div
+                className={`flex items-center gap-4 border-b px-4 py-3 ${
+                  isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
+                }`}
+              >
+                <span className={`text-[13px] font-medium ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
+                  Color variants
+                </span>
+                <div className="flex items-center gap-2.5">
+                  {COLOR_VARIANTS.map((v) => {
+                    const active = selectedVariant === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setSelectedVariant(v.id)}
+                        title={v.label}
+                        className={`flex h-[24px] w-[24px] items-center justify-center overflow-hidden rounded-full transition-all ${
+                          active
+                            ? "ring-2 ring-[#3758F9] ring-offset-2 ring-offset-white dark:ring-offset-[#222222]"
+                            : "border border-[#CBD5E1] hover:scale-105"
+                        }`}
+                        style={v.color ? { backgroundColor: v.color } : undefined}
+                      >
+                        {v.img && (
+                          <Image src={v.img} alt={v.label} width={24} height={24} unoptimized />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 px-4 py-3">
+                <label
+                  htmlFor="pattern-switch"
+                  className={`text-[13px] font-medium ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}
+                >
+                  Pattern
+                </label>
+                <Switch.Root
+                  id="pattern-switch"
+                  checked={patternEnabled}
+                  onCheckedChange={setPatternEnabled}
+                  className="relative h-[20px] w-[36px] cursor-pointer rounded-full bg-[#CBD5E1] transition-colors data-[state=checked]:bg-[#3758F9]"
+                >
+                  <Switch.Thumb className="block h-[16px] w-[16px] translate-x-[2px] rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[18px]" />
+                </Switch.Root>
               </div>
             </div>
+          </div>
 
-            <div className="flex items-center gap-4 px-4 py-3">
-              <label
-                htmlFor="pattern-switch"
-                className={`text-[13px] font-medium ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}
-              >
-                Pattern
-              </label>
-              <Switch.Root
-                id="pattern-switch"
-                checked={patternEnabled}
-                onCheckedChange={setPatternEnabled}
-                className="relative h-[20px] w-[36px] cursor-pointer rounded-full bg-[#CBD5E1] transition-colors data-[state=checked]:bg-[#3758F9]"
-              >
-                <Switch.Thumb className="block h-[16px] w-[16px] translate-x-[2px] rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[18px]" />
-              </Switch.Root>
+          {/* Normal Container Component Cards (no object-cover clipping) */}
+          <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
+            <div className={previewDevice === "tablet" ? "space-y-3" : "grid grid-cols-2 gap-3"}>
+              {displayItems.map((item) => (
+                <DraggableCatalogCard
+                  key={item.id}
+                  item={item}
+                  isDark={isDark}
+                  previewDevice={previewDevice}
+                  onInsert={(tpl) => onInsertTemplate(tpl, selectedVariant, patternEnabled)}
+                />
+              ))}
             </div>
           </div>
-        </div>
-
-        {/* Compact Component Cards with Blue Hover Border Only & Live Responsive Previews */}
-        <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
-          <div className={previewDevice === "tablet" ? "space-y-3" : "grid grid-cols-2 gap-3"}>
-            {displayItems.map((item) => (
-              <DraggableCatalogCard
-                key={item.id}
-                item={item}
-                isDark={isDark}
-                previewDevice={previewDevice}
-                onInsert={(tpl) => onInsertTemplate(tpl, selectedVariant, patternEnabled)}
-              />
-            ))}
-          </div>
-        </div>
-      </aside>
-    </>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
