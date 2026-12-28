@@ -134,30 +134,35 @@ export function ComponentDrawer({
         onMouseLeave={onMouseLeaveDrawer}
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={onClose}
-        className={`!left-[260px] w-[min(490px,calc(100vw-260px))] shadow-shuffle-drawer ${
+        closeButtonClassName={
           isDark
-            ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
-            : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"
+            ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
+            : "text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#161E2E]"
+        }
+        className={`!left-[260px] !w-[min(460px,calc(100vw-260px))] !max-w-none shadow-shuffle-drawer ${
+          isDark
+            ? "border-[#2E2E2E] bg-[#1D1D1D] text-[#DFDFDF]"
+            : "border-[#E4EAEE] bg-white text-[#161E2E]"
         }`}
       >
-        <SheetHeader className="shrink-0 px-6 pb-3 pt-6">
+        <SheetHeader className="shrink-0 pr-8">
           <SheetTitle
-            className={`text-[20px] ${isDark ? "text-white" : "text-[#161E2E]"}`}
+            className={`text-[18px] font-bold ${isDark ? "text-white" : "text-[#161E2E]"}`}
           >
             {categoryLabel || "Sections"}
           </SheetTitle>
-          <SheetDescription className={isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}>
+          <SheetDescription className={`text-[13px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
             Drag onto canvas or click to add
           </SheetDescription>
         </SheetHeader>
 
-        <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
+        <div className="shuffle-scroll flex-1 overflow-y-auto pr-1">
           {entries.length === 0 ? (
             <div
-              className={`rounded-xl border border-dashed px-4 py-8 text-center text-[13px] ${
+              className={`rounded-xl border border-dashed px-4 py-10 text-center text-[13px] ${
                 isDark
-                  ? "border-[#333333] bg-[#222222] text-[#8C8C8C]"
-                  : "border-[#D6DEE6] bg-white/70 text-[#64748B]"
+                  ? "border-[#333333] bg-[#242424] text-[#8C8C8C]"
+                  : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]"
               }`}
             >
               No sections in this category yet.
