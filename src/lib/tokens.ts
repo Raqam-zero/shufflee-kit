@@ -284,7 +284,6 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   sections: [
     { uid: "pg-sec-header", sectionId: "pg-header-1", locked: false, hidden: false },
     { uid: "pg-sec-hero", sectionId: "pg-hero-1", locked: false, hidden: false },
-    { uid: "pg-sec-ticker", sectionId: "pg-ticker-1", locked: false, hidden: false },
     { uid: "pg-sec-services", sectionId: "pg-services-1", locked: false, hidden: false },
     { uid: "pg-sec-features", sectionId: "pg-features-1", locked: false, hidden: false },
     { uid: "pg-sec-transforms", sectionId: "pg-transformations-1", locked: false, hidden: false },

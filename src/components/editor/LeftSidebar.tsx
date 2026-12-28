@@ -4,7 +4,6 @@ import React from "react";
 import {
   CATEGORY_LABELS,
   getAvailableCategories,
-  getSectionsByCategory,
 } from "@/registry/sectionRegistry";
 import { EditorThemeMode, SectionCategory } from "@/types/shufflekit";
 
@@ -39,7 +38,6 @@ export function LeftSidebar({
       <div className="shuffle-scroll flex-1 overflow-y-auto px-4 py-5">
         <ul className="space-y-1">
           {categories.map((cat) => {
-            const count = getSectionsByCategory(cat, "all").length;
             const isActive = activeCategory === cat;
             return (
               <li key={cat}>
@@ -58,17 +56,6 @@ export function LeftSidebar({
                   }`}
                 >
                   <span>{CATEGORY_LABELS[cat]}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
-                      isActive
-                        ? "bg-[#3758F9] text-white"
-                        : isDark
-                          ? "bg-[#2C2C2C] text-[#A3A3A3]"
-                          : "bg-[#EEF1F4] text-[#64748B]"
-                    }`}
-                  >
-                    {count}
-                  </span>
                 </button>
               </li>
             );

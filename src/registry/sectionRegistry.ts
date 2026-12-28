@@ -9,7 +9,6 @@ import {
 } from "@/types/shufflekit";
 import { PowerGymHeader } from "@/components/powergym/PowerGymHeader";
 import { HeroSection } from "@/components/powergym/HeroSection";
-import { DoubleTicker } from "@/components/powergym/DoubleTicker";
 import { OurServices } from "@/components/powergym/OurServices";
 import { FeatureOneSection } from "@/components/powergym/FeatureOneSection";
 import { BodyTransformSection } from "@/components/powergym/BodyTransformSection";
@@ -22,19 +21,18 @@ import { TrialSignupSection } from "@/components/powergym/TrialSignupSection";
 import { Footer } from "@/components/powergym/Footer";
 
 export const CATEGORY_LABELS: Record<SectionCategory, string> = {
-  header: "Headers",
-  hero: "Heroes",
-  ticker: "Ticker",
+  header: "Header",
+  hero: "Hero Section",
   services: "Services",
-  features: "Features",
-  transformations: "Transformations",
+  features: "Overview",
+  transformations: "Before & After",
   trainers: "Trainers",
   branches: "Branches",
-  testimonials: "Testimonials",
+  testimonials: "What People Say",
   pricing: "Pricing",
   faq: "FAQ",
-  cta: "Call to Action",
-  footer: "Footers",
+  cta: "7-Day Free Trial",
+  footer: "Footer",
 };
 
 export const NICHE_LABELS: Record<NichePack, string> = {
@@ -47,7 +45,6 @@ export const NICHE_LABELS: Record<NichePack, string> = {
 const PgHeaderAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
   React.createElement(PowerGymHeader, { compact });
 const PgHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeroSection);
-const PgTickerAdapter: React.FC<SectionComponentProps> = () => React.createElement(DoubleTicker);
 const PgServicesAdapter: React.FC<SectionComponentProps> = () => React.createElement(OurServices);
 const PgFeaturesAdapter: React.FC<SectionComponentProps> = () => React.createElement(FeatureOneSection);
 const PgTransformAdapter: React.FC<SectionComponentProps> = () => React.createElement(BodyTransformSection);
@@ -61,7 +58,7 @@ const PgFooterAdapter: React.FC<SectionComponentProps> = () => React.createEleme
 
 /**
  * Single Source of Truth — Section Registry.
- * Populated with all 13 homepage sections extracted from Raqam-zero/Power-Gym.
+ * Populated with the 12 homepage sections extracted from Raqam-zero/Power-Gym.
  */
 export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
   {
@@ -79,17 +76,8 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     name: "Power Gym Video Hero",
     niche: "gym",
     styleTags: ["dark", "bold"],
-    thumbnailLabel: "Hero — Power Gym Video Hero",
+    thumbnailLabel: "Hero Section — Video Hero",
     component: PgHeroAdapter,
-  },
-  {
-    id: "pg-ticker-1",
-    category: "ticker",
-    name: "Crossing Marquee Ticker",
-    niche: "gym",
-    styleTags: ["dark", "bold"],
-    thumbnailLabel: "Ticker — Double Ribbon Marquee",
-    component: PgTickerAdapter,
   },
   {
     id: "pg-services-1",

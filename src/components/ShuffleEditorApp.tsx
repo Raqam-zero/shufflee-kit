@@ -175,19 +175,6 @@ export function ShuffleEditorApp() {
     [commitConfig]
   );
 
-  const handleSwapSectionVariant = useCallback(
-    (uid: string, nextSectionId: string) => {
-      commitConfig((prev) => ({
-        ...prev,
-        sections: prev.sections.map((sec) =>
-          sec.uid === uid ? { ...sec, sectionId: nextSectionId } : sec
-        ),
-      }));
-      setReplayKey((k) => k + 1);
-    },
-    [commitConfig]
-  );
-
   const handleToggleLockSection = useCallback(
     (uid: string) => {
       commitConfig((prev) => ({
@@ -523,7 +510,6 @@ export function ShuffleEditorApp() {
           onUpdateSettings={handleUpdateSettings}
           onUpdateContent={handleUpdateContent}
           onUpdatePricingPlan={handleUpdatePricingPlan}
-          onSwapSectionVariant={handleSwapSectionVariant}
           onShuffleSection={handleShuffleSection}
           onToggleLockSection={handleToggleLockSection}
           onToggleHideSection={handleToggleHideSection}

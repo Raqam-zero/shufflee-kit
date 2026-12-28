@@ -6,7 +6,6 @@ export type DevicePreset = "large" | "desktop" | "tablet" | "mobile";
 export type SectionCategory =
   | "header"
   | "hero"
-  | "ticker"
   | "services"
   | "features"
   | "transformations"

@@ -80,18 +80,6 @@ function DraggableVariantCard({
         <div className="min-w-0">
           <p className="truncate text-[12.5px] font-semibold">{entry.thumbnailLabel}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {entry.styleTags.map((tag) => (
-            <span
-              key={tag}
-              className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
-                isDark ? "bg-[#303030] text-[#A3A3A3]" : "bg-[#F1F5F9] text-[#64748B]"
-              }`}
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -155,9 +143,9 @@ export function ComponentDrawer({
               : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"
           }`}
         >
-          <Dialog.Title className="sr-only">{categoryLabel || "Section Variants"}</Dialog.Title>
+          <Dialog.Title className="sr-only">{categoryLabel || "Sections"}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Drag or click a section variant from the registry to add it to the canvas.
+            Drag or click a section from the library to add it to the canvas.
           </Dialog.Description>
 
           <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-6">
@@ -166,7 +154,7 @@ export function ComponentDrawer({
                 {categoryLabel}
               </h2>
               <p className={`text-[12px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
-                {entries.length} variants &middot; Drag onto canvas or click to add
+                Drag onto canvas or click to add
               </p>
             </div>
           </div>

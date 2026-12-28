@@ -13,7 +13,6 @@ import {
 import {
   CATEGORY_LABELS,
   getSectionById,
-  getSectionsByCategory,
 } from "@/registry/sectionRegistry";
 import {
   AnimationPreset,
@@ -37,7 +36,6 @@ interface RightInspectorProps {
     planId: string,
     partial: Partial<SiteContent["pricingPlans"][number]>
   ) => void;
-  onSwapSectionVariant: (uid: string, nextSectionId: string) => void;
   onShuffleSection: (uid: string) => void;
   onToggleLockSection: (uid: string) => void;
   onToggleHideSection: (uid: string) => void;
@@ -55,7 +53,6 @@ export function RightInspector({
   onUpdateSettings,
   onUpdateContent,
   onUpdatePricingPlan,
-  onSwapSectionVariant,
   onShuffleSection,
   onToggleLockSection,
   onToggleHideSection,
@@ -66,9 +63,6 @@ export function RightInspector({
 }: RightInspectorProps) {
   const isDark = theme === "dark";
   const selectedEntry = selectedSection ? getSectionById(selectedSection.sectionId) : undefined;
-  const siblingVariants = selectedEntry
-    ? getSectionsByCategory(selectedEntry.category, "all")
-    : [];
 
   const inputCls = `w-full rounded-lg border px-2.5 py-1.5 text-[12px] focus:border-[#3758F9] focus:outline-none ${
     isDark
@@ -326,31 +320,6 @@ export function RightInspector({
                 >
                   Shuffle
                 </button>
-              </div>
-
-              {/* Variant Switcher */}
-              <div className="mb-3 space-y-1">
-                <span className={labelCls}>Switch Variant</span>
-                {siblingVariants.map((v) => {
-                  const isCurrent = v.id === selectedSection.sectionId;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => onSwapSectionVariant(selectedSection.uid, v.id)}
-                      className={`flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors ${
-                        isCurrent
-                          ? "border-[#3758F9] bg-[#3758F9]/10 text-[#3758F9]"
-                          : isDark
-                            ? "border-[#333] bg-[#1D1D1D] hover:border-[#555]"
-                            : "border-[#E4EAEE] bg-white hover:border-[#CBD5E1]"
-                      }`}
-                    >
-                      <span className="truncate">{v.name}</span>
-                      {isCurrent && <span className="text-[10px] font-bold">Active</span>}
-                    </button>
-                  );
-                })}
               </div>
 
               {/* Padding Scale */}
