@@ -162,19 +162,31 @@ export function RightInspector({
                 <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
                   Animations
                 </span>
-                <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B] transition-transform duration-200 group-data-[state=open]:rotate-0" />
+                <span className="flex items-center gap-2">
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onReplayAnimations();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onReplayAnimations();
+                      }
+                    }}
+                    className="text-[11px] font-semibold text-[#3758F9] hover:underline"
+                  >
+                    Replay
+                  </span>
+                  <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B] transition-transform duration-200 group-data-[state=open]:rotate-0" />
+                </span>
               </Accordion.Trigger>
             </Accordion.Header>
             <Accordion.Content className="space-y-3 pt-2">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={onReplayAnimations}
-                  className="text-[11px] font-semibold text-[#3758F9] hover:underline"
-                >
-                  Replay
-                </button>
-              </div>
 
               {(
                 [
