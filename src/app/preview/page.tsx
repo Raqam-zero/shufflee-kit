@@ -3,9 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { DEFAULT_SITE_CONFIG, buildTokenStyle } from "@/lib/tokens";
+import { buildTokenStyle } from "@/lib/tokens";
 import { getSectionById } from "@/registry/sectionRegistry";
-import { DevicePreset, SiteConfig } from "@/types/shufflekit";
+import { DevicePreset } from "@/types/shufflekit";
+import { useEditorStore } from "@/store/useEditorStore";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import {
   CloseModalIcon,
@@ -14,33 +15,21 @@ import {
   TabletScreenIcon,
 } from "@/components/icons/ShuffleIcons";
 
-const CONFIG_STORAGE_KEY = "shufflekit_config_v1";
-
 export default function PreviewPage() {
-  const [config, setConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
+  const config = useEditorStore((s) => s.config);
   const [device, setDevice] = useState<DevicePreset>("desktop");
   const [viewportW, setViewportW] = useState(1440);
   const [replayKey, setReplayKey] = useState(0);
+
+  useEffect(() => {
+    void useEditorStore.persist.rehydrate();
+  }, []);
 
   useEffect(() => {
     const updateW = () => setViewportW(window.innerWidth);
     updateW();
     window.addEventListener("resize", updateW);
     return () => window.removeEventListener("resize", updateW);
-  }, []);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as SiteConfig;
-        if (parsed.version === 1 && Array.isArray(parsed.sections)) {
-          setConfig(parsed);
-        }
-      }
-    } catch {
-      // keep default
-    }
   }, []);
 
   const tokenStyle = useMemo(() => buildTokenStyle(config.settings), [config.settings]);

@@ -12,22 +12,16 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { DEFAULT_SITE_CONFIG } from "@/lib/tokens";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { CATEGORY_LABELS } from "@/registry/sectionRegistry";
 import {
-  CATEGORY_LABELS,
-  pickDifferentVariant,
-} from "@/registry/sectionRegistry";
-import {
-  DevicePreset,
   EditorThemeMode,
-  PageSectionInstance,
   SectionCategory,
   SectionRegistryEntry,
-  SiteConfig,
   SiteContent,
   SiteSettings,
 } from "@/types/shufflekit";
+import { useEditorStore } from "@/store/useEditorStore";
 import { LeftSidebar } from "./editor/LeftSidebar";
 import { ComponentDrawer } from "./editor/ComponentDrawer";
 import { TopToolbar } from "./editor/TopToolbar";
@@ -36,27 +30,43 @@ import { RightInspector } from "./editor/RightInspector";
 import { MobileResolutionGuard } from "./editor/MobileResolutionGuard";
 import { BrowserFrame } from "./canvas/BrowserFrame";
 
-const CONFIG_STORAGE_KEY = "shufflekit_config_v1";
-
-function createUid(): string {
-  return `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-}
-
 export function ShuffleEditorApp() {
-  const [editorTheme, setEditorTheme] = useState<EditorThemeMode>("light");
-  const [device, setDevice] = useState<DevicePreset>("desktop");
+  const editorTheme = useEditorStore((s) => s.editorTheme);
+  const device = useEditorStore((s) => s.device);
+  const config = useEditorStore((s) => s.config);
+  const history = useEditorStore((s) => s.history);
+  const historyIdx = useEditorStore((s) => s.historyIdx);
+
+  const setEditorTheme = useEditorStore((s) => s.setEditorTheme);
+  const setDevice = useEditorStore((s) => s.setDevice);
+  const storeUndo = useEditorStore((s) => s.undo);
+  const storeRedo = useEditorStore((s) => s.redo);
+  const storeInsertSection = useEditorStore((s) => s.insertSection);
+  const storeReorderSections = useEditorStore((s) => s.reorderSections);
+  const storeMoveSection = useEditorStore((s) => s.moveSection);
+  const storeShuffleSection = useEditorStore((s) => s.shuffleSection);
+  const storeShuffleAll = useEditorStore((s) => s.shuffleAll);
+  const storeToggleLockSection = useEditorStore((s) => s.toggleLockSection);
+  const storeToggleHideSection = useEditorStore((s) => s.toggleHideSection);
+  const storeDuplicateSection = useEditorStore((s) => s.duplicateSection);
+  const storeRemoveSection = useEditorStore((s) => s.removeSection);
+  const storeUpdateSectionPadding = useEditorStore((s) => s.updateSectionPadding);
+  const storeUpdateSettings = useEditorStore((s) => s.updateSettings);
+  const storeUpdateContent = useEditorStore((s) => s.updateContent);
+  const storeUpdatePricingPlan = useEditorStore((s) => s.updatePricingPlan);
+
   const [activeCategory, setActiveCategory] = useState<SectionCategory | null>(null);
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
   const [replayKey, setReplayKey] = useState(0);
   const [activeDragEntry, setActiveDragEntry] = useState<SectionRegistryEntry | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Undo / Redo history of the full SiteConfig
-  const [history, setHistory] = useState<SiteConfig[]>([DEFAULT_SITE_CONFIG]);
-  const [historyIdx, setHistoryIdx] = useState(0);
-  const config = history[historyIdx];
-
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Rehydrate persisted Zustand canvas state after client mount (avoids SSR hydration mismatch)
+  useEffect(() => {
+    void useEditorStore.persist.rehydrate();
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -65,38 +75,16 @@ export function ShuffleEditorApp() {
     }, 2400);
   }, []);
 
-  // Persist active config to localStorage for /preview
-  useEffect(() => {
-    try {
-      localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
-    } catch {
-      // ignore storage errors
-    }
-  }, [config]);
-
-  const commitConfig = useCallback(
-    (updater: (prev: SiteConfig) => SiteConfig) => {
-      setHistory((prevHist) => {
-        const current = prevHist[historyIdx];
-        const next = updater(current);
-        const sliced = prevHist.slice(0, historyIdx + 1);
-        return [...sliced, next];
-      });
-      setHistoryIdx((idx) => idx + 1);
-    },
-    [historyIdx]
-  );
-
   const canUndo = historyIdx > 0;
   const canRedo = historyIdx < history.length - 1;
 
   const handleUndo = useCallback(() => {
-    setHistoryIdx((i) => Math.max(0, i - 1));
-  }, []);
+    storeUndo();
+  }, [storeUndo]);
 
   const handleRedo = useCallback(() => {
-    setHistoryIdx((i) => Math.min(history.length - 1, i + 1));
-  }, [history.length]);
+    storeRedo();
+  }, [storeRedo]);
 
   // Keyboard shortcuts: Ctrl+Z / Ctrl+Shift+Z, Escape
   useEffect(() => {
@@ -143,137 +131,77 @@ export function ShuffleEditorApp() {
 
   // Shuffle All unlocked sections
   const handleShuffleAll = useCallback(() => {
-    commitConfig((prev) => ({
-      ...prev,
-      sections: prev.sections.map((sec) => {
-        if (sec.locked) return sec;
-        const picked = pickDifferentVariant(sec.sectionId, "all");
-        if (!picked) return sec;
-        return { ...sec, sectionId: picked.id };
-      }),
-    }));
+    storeShuffleAll();
     setReplayKey((k) => k + 1);
     showToast("Shuffled unlocked sections");
-  }, [commitConfig, showToast]);
+  }, [storeShuffleAll, showToast]);
 
   // Shuffle a single section only (keeps same content)
   const handleShuffleSection = useCallback(
     (uid: string) => {
-      commitConfig((prev) => ({
-        ...prev,
-        sections: prev.sections.map((sec) => {
-          if (sec.uid !== uid) return sec;
-          const picked = pickDifferentVariant(sec.sectionId, "all");
-          if (!picked) return sec;
-          return { ...sec, sectionId: picked.id };
-        }),
-      }));
+      storeShuffleSection(uid);
       setReplayKey((k) => k + 1);
     },
-    [commitConfig]
+    [storeShuffleSection]
   );
 
   const handleMoveSection = useCallback(
     (uid: string, dir: -1 | 1) => {
-      commitConfig((prev) => {
-        const visible = prev.sections.filter((s) => !s.hidden);
-        const visIdx = visible.findIndex((s) => s.uid === uid);
-        if (visIdx === -1) return prev;
-        const targetVisIdx = visIdx + dir;
-        if (targetVisIdx < 0 || targetVisIdx >= visible.length) return prev;
-        const targetUid = visible[targetVisIdx].uid;
-        const oldIdx = prev.sections.findIndex((s) => s.uid === uid);
-        const newIdx = prev.sections.findIndex((s) => s.uid === targetUid);
-        if (oldIdx === -1 || newIdx === -1) return prev;
-        return { ...prev, sections: arrayMove(prev.sections, oldIdx, newIdx) };
-      });
+      storeMoveSection(uid, dir);
     },
-    [commitConfig]
+    [storeMoveSection]
   );
 
   const handleToggleLockSection = useCallback(
     (uid: string) => {
-      commitConfig((prev) => ({
-        ...prev,
-        sections: prev.sections.map((sec) =>
-          sec.uid === uid ? { ...sec, locked: !sec.locked } : sec
-        ),
-      }));
+      storeToggleLockSection(uid);
     },
-    [commitConfig]
+    [storeToggleLockSection]
   );
 
   const handleToggleHideSection = useCallback(
     (uid: string) => {
-      commitConfig((prev) => ({
-        ...prev,
-        sections: prev.sections.map((sec) =>
-          sec.uid === uid ? { ...sec, hidden: !sec.hidden } : sec
-        ),
-      }));
+      storeToggleHideSection(uid);
     },
-    [commitConfig]
+    [storeToggleHideSection]
   );
 
   const handleDuplicateSection = useCallback(
     (uid: string) => {
-      const newUid = createUid();
-      commitConfig((prev) => {
-        const idx = prev.sections.findIndex((s) => s.uid === uid);
-        if (idx === -1) return prev;
-        const copy: PageSectionInstance = {
-          ...prev.sections[idx],
-          uid: newUid,
-          locked: false,
-        };
-        const next = [...prev.sections];
-        next.splice(idx + 1, 0, copy);
-        return { ...prev, sections: next };
-      });
-      setSelectedSectionUid(newUid);
-      showToast("Section duplicated");
+      const newUid = storeDuplicateSection(uid);
+      if (newUid) {
+        setSelectedSectionUid(newUid);
+        showToast("Section duplicated");
+      }
     },
-    [commitConfig, showToast]
+    [storeDuplicateSection, showToast]
   );
 
   const handleRemoveSection = useCallback(
     (uid: string) => {
-      commitConfig((prev) => ({
-        ...prev,
-        sections: prev.sections.filter((s) => s.uid !== uid),
-      }));
+      storeRemoveSection(uid);
       if (selectedSectionUid === uid) setSelectedSectionUid(null);
       showToast("Section removed");
     },
-    [commitConfig, selectedSectionUid, showToast]
+    [storeRemoveSection, selectedSectionUid, showToast]
   );
 
   const handleUpdateSectionPadding = useCallback(
     (uid: string, paddingScale: "compact" | "normal" | "spacious") => {
-      commitConfig((prev) => ({
-        ...prev,
-        sections: prev.sections.map((s) => (s.uid === uid ? { ...s, paddingScale } : s)),
-      }));
+      storeUpdateSectionPadding(uid, paddingScale);
     },
-    [commitConfig]
+    [storeUpdateSectionPadding]
   );
 
   const handleInsertSection = useCallback(
     (entry: SectionRegistryEntry) => {
-      const newUid = createUid();
-      commitConfig((prev) => ({
-        ...prev,
-        sections: [
-          ...prev.sections,
-          { uid: newUid, sectionId: entry.id, locked: false, hidden: false },
-        ],
-      }));
+      const newUid = storeInsertSection(entry);
       setSelectedSectionUid(newUid);
       setActiveCategory(null);
       setReplayKey((k) => k + 1);
       showToast(`Added ${entry.name}`);
     },
-    [commitConfig, showToast]
+    [storeInsertSection, showToast]
   );
 
   const runInstantThemeSwitch = useCallback((fn: () => void) => {
@@ -291,17 +219,12 @@ export function ShuffleEditorApp() {
     (nextTheme: EditorThemeMode) => {
       runInstantThemeSwitch(() => setEditorTheme(nextTheme));
     },
-    [runInstantThemeSwitch]
+    [runInstantThemeSwitch, setEditorTheme]
   );
 
   const handleUpdateSettings = useCallback(
     (partial: Partial<SiteSettings>) => {
-      const apply = () => {
-        commitConfig((prev) => ({
-          ...prev,
-          settings: { ...prev.settings, ...partial },
-        }));
-      };
+      const apply = () => storeUpdateSettings(partial);
       if (partial.themeId) {
         runInstantThemeSwitch(apply);
       } else {
@@ -311,32 +234,21 @@ export function ShuffleEditorApp() {
         setReplayKey((k) => k + 1);
       }
     },
-    [commitConfig, runInstantThemeSwitch]
+    [storeUpdateSettings, runInstantThemeSwitch]
   );
 
   const handleUpdateContent = useCallback(
     (partial: Partial<SiteContent>) => {
-      commitConfig((prev) => ({
-        ...prev,
-        content: { ...prev.content, ...partial },
-      }));
+      storeUpdateContent(partial);
     },
-    [commitConfig]
+    [storeUpdateContent]
   );
 
   const handleUpdatePricingPlan = useCallback(
     (planId: string, partial: Partial<SiteContent["pricingPlans"][number]>) => {
-      commitConfig((prev) => ({
-        ...prev,
-        content: {
-          ...prev.content,
-          pricingPlans: prev.content.pricingPlans.map((p) =>
-            p.id === planId ? { ...p, ...partial } : p
-          ),
-        },
-      }));
+      storeUpdatePricingPlan(planId, partial);
     },
-    [commitConfig]
+    [storeUpdatePricingPlan]
   );
 
   // Drag & Drop: from library sheet, within canvas, or within Structure tab
@@ -360,20 +272,7 @@ export function ShuffleEditorApp() {
     if (activeStr.startsWith("registry:")) {
       const entry = active.data.current?.entry as SectionRegistryEntry | undefined;
       if (entry) {
-        const newUid = createUid();
-        commitConfig((prev) => {
-          const targetIdx = prev.sections.findIndex((s) => s.uid === overStr);
-          const next = [...prev.sections];
-          const item: PageSectionInstance = {
-            uid: newUid,
-            sectionId: entry.id,
-            locked: false,
-            hidden: false,
-          };
-          if (targetIdx >= 0) next.splice(targetIdx, 0, item);
-          else next.push(item);
-          return { ...prev, sections: next };
-        });
+        const newUid = storeInsertSection(entry, overStr);
         setSelectedSectionUid(newUid);
         setActiveCategory(null);
         setReplayKey((k) => k + 1);
@@ -386,34 +285,17 @@ export function ShuffleEditorApp() {
     if (activeStr.startsWith("struct::") && overStr.startsWith("struct::")) {
       const aUid = activeStr.replace("struct::", "");
       const oUid = overStr.replace("struct::", "");
-      if (aUid !== oUid) {
-        commitConfig((prev) => {
-          const oldIdx = prev.sections.findIndex((s) => s.uid === aUid);
-          const newIdx = prev.sections.findIndex((s) => s.uid === oUid);
-          if (oldIdx === -1 || newIdx === -1) return prev;
-          return { ...prev, sections: arrayMove(prev.sections, oldIdx, newIdx) };
-        });
-      }
+      storeReorderSections(aUid, oUid);
       return;
     }
 
     // 3. Reorder directly on Canvas
     if (activeStr !== overStr) {
-      commitConfig((prev) => {
-        const oldIdx = prev.sections.findIndex((s) => s.uid === activeStr);
-        const newIdx = prev.sections.findIndex((s) => s.uid === overStr);
-        if (oldIdx === -1 || newIdx === -1) return prev;
-        return { ...prev, sections: arrayMove(prev.sections, oldIdx, newIdx) };
-      });
+      storeReorderSections(activeStr, overStr);
     }
   };
 
   const handlePreviewNewTab = () => {
-    try {
-      localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
-    } catch {
-      // ignore
-    }
     window.open("/preview", "_blank", "noopener,noreferrer");
   };
 

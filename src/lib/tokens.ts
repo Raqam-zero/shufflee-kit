@@ -281,20 +281,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   version: 1,
-  sections: [
-    { uid: "pg-sec-header", sectionId: "pg-header-1", locked: false, hidden: false },
-    { uid: "pg-sec-hero", sectionId: "pg-hero-1", locked: false, hidden: false },
-    { uid: "pg-sec-services", sectionId: "pg-services-1", locked: false, hidden: false },
-    { uid: "pg-sec-features", sectionId: "pg-features-1", locked: false, hidden: false },
-    { uid: "pg-sec-transforms", sectionId: "pg-transformations-1", locked: false, hidden: false },
-    { uid: "pg-sec-trainers", sectionId: "pg-trainers-1", locked: false, hidden: false },
-    { uid: "pg-sec-branches", sectionId: "pg-branches-1", locked: false, hidden: false },
-    { uid: "pg-sec-testimonials", sectionId: "pg-testimonials-1", locked: false, hidden: false },
-    { uid: "pg-sec-pricing", sectionId: "pg-pricing-1", locked: false, hidden: false },
-    { uid: "pg-sec-faq", sectionId: "pg-faq-1", locked: false, hidden: false },
-    { uid: "pg-sec-cta", sectionId: "pg-cta-1", locked: false, hidden: false },
-    { uid: "pg-sec-footer", sectionId: "pg-footer-1", locked: false, hidden: false },
-  ],
+  sections: [],
   settings: DEFAULT_SITE_SETTINGS,
   content: DEFAULT_GYM_CONTENT,
 };

@@ -222,7 +222,7 @@ export function BrowserFrame({
                     Assemble your next client site.
                   </h3>
                   <p className={`mb-5 max-w-[440px] text-[14.5px] leading-relaxed ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
-                    Drag section variants from the Sections panel or click Shuffle All to generate a fresh layout.
+                    Drag or click any section from the Sections sidebar on the left to build your page.
                   </p>
                   <button
                     type="button"
