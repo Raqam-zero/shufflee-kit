@@ -110,7 +110,9 @@ export default function PreviewPage() {
               return (
                 <MotionWrapper
                   key={`${sec.uid}-${sec.sectionId}`}
-                  preset={config.settings.animationPreset}
+                  textAnimation={config.settings.textAnimation}
+                  elementsAnimation={config.settings.elementsAnimation}
+                  sectionAnimation={config.settings.sectionAnimation}
                   replayKey={replayKey}
                 >
                   <SectionComp

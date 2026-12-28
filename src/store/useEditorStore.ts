@@ -3,7 +3,13 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { arrayMove } from "@dnd-kit/sortable";
-import { DEFAULT_SITE_CONFIG, getFontPairing, getThemePreset } from "@/lib/tokens";
+import {
+  DEFAULT_SITE_CONFIG,
+  DEFAULT_SITE_SETTINGS,
+  getFontPairing,
+  getStrongXAnimation,
+  getThemePreset,
+} from "@/lib/tokens";
 import { getSectionById, pickDifferentVariant } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
@@ -268,9 +274,19 @@ export const useEditorStore = create<EditorStoreState>()(
             ...state.config,
             sections: validSections,
             settings: {
+              ...DEFAULT_SITE_SETTINGS,
               ...state.config.settings,
               themeId: getThemePreset(state.config.settings.themeId).id,
               fontPairingId: getFontPairing(state.config.settings.fontPairingId).id,
+              textAnimation: getStrongXAnimation(
+                state.config.settings.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
+              ),
+              elementsAnimation: getStrongXAnimation(
+                state.config.settings.elementsAnimation ?? DEFAULT_SITE_SETTINGS.elementsAnimation
+              ),
+              sectionAnimation: getStrongXAnimation(
+                state.config.settings.sectionAnimation ?? DEFAULT_SITE_SETTINGS.sectionAnimation
+              ),
             },
           };
           state.config = sanitizedConfig;

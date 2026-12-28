@@ -214,7 +214,7 @@ export function ShuffleEditorApp() {
       } else {
         apply();
       }
-      if (partial.animationPreset) {
+      if (partial.textAnimation || partial.elementsAnimation || partial.sectionAnimation) {
         setReplayKey((k) => k + 1);
       }
     },

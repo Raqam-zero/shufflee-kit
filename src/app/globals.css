@@ -225,83 +225,258 @@ body {
 }
 
 /* ==========================================================================
-   ShuffleKit Unified Site Animation System (Calm / Bold / Luxury)
+   StrongX 3-Layer Animation System (Section / Text / Elements)
+   Pulled from StrongX: Spring Lift (100/30), Smooth Ease ([0.22,1,0.36,1]),
+   and Snappy Slide (500/60)
    ========================================================================== */
-.sk-motion {
-  will-change: opacity, transform, clip-path;
-}
-.sk-motion[data-visible="true"] {
-  will-change: auto;
-}
-
-/* Calm: fade-up, 600ms */
-.sk-motion[data-preset="calm"] {
-  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.sk-motion[data-preset="calm"][data-visible="false"] {
-  opacity: 0;
-  transform: translateY(20px);
-}
-.sk-motion[data-preset="calm"][data-visible="true"] {
-  opacity: 1;
-  transform: none;
+@keyframes sxSpringLift {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-/* Bold: masked line rise + stagger, 800ms */
-.sk-motion[data-preset="bold"] {
-  transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes sxSmoothEase {
+  0% {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
-.sk-motion[data-preset="bold"][data-visible="false"] {
-  opacity: 0;
-  transform: translateY(24px);
-}
-.sk-motion[data-preset="bold"][data-visible="true"] {
-  opacity: 1;
-  transform: none;
-}
-.sk-motion[data-preset="bold"] .sk-stagger {
-  transition: opacity 750ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 750ms cubic-bezier(0.16, 1, 0.3, 1),
-    clip-path 750ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.sk-motion[data-preset="bold"][data-visible="false"] .sk-stagger {
-  opacity: 0;
-  transform: translateY(22px);
-  clip-path: inset(0 0 100% 0);
-}
-.sk-motion[data-preset="bold"][data-visible="true"] .sk-stagger {
-  opacity: 1;
-  transform: none;
-  clip-path: inset(0 0 0% 0);
-}
-.sk-motion[data-preset="bold"][data-visible="true"] .sk-stagger-1 { transition-delay: 80ms; }
-.sk-motion[data-preset="bold"][data-visible="true"] .sk-stagger-2 { transition-delay: 160ms; }
-.sk-motion[data-preset="bold"][data-visible="true"] .sk-stagger-3 { transition-delay: 240ms; }
 
-/* Luxury: slow fade + slight scale, 1000ms */
-.sk-motion[data-preset="luxury"] {
-  transition: opacity 1000ms cubic-bezier(0.25, 0.1, 0.25, 1),
-    transform 1000ms cubic-bezier(0.25, 0.1, 0.25, 1);
+@keyframes sxTextSmoothReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0% 0);
+  }
 }
-.sk-motion[data-preset="luxury"][data-visible="false"] {
+
+@keyframes sxTextSnappySlide {
+  0% {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sxElemSnappySlide {
+  0% {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sxSectionSnappyScale {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Layer 1: Section Wrapper Animation */
+.sk-motion[data-visible="false"]:not([data-section-anim="none"]) {
   opacity: 0;
-  transform: scale(0.97);
 }
-.sk-motion[data-preset="luxury"][data-visible="true"] {
-  opacity: 1;
-  transform: none;
+.sk-motion[data-visible="true"][data-section-anim="spring-lift"] {
+  animation: sxSpringLift 680ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.sk-motion[data-visible="true"][data-section-anim="smooth-ease"] {
+  animation: sxSmoothEase 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.sk-motion[data-visible="true"][data-section-anim="snappy-slide"] {
+  animation: sxSectionSnappyScale 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Layer 2: Text-Only Animation (headings, lines, paragraphs) */
+.sk-motion[data-visible="false"]:not([data-text-anim="none"])
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    p,
+    blockquote,
+    [class*="headlineLine"],
+    [class*="headingLine"]
+  ):not(#results [class*="splitWord"]) {
+  opacity: 0;
+}
+
+.sk-motion[data-visible="true"][data-text-anim="spring-lift"]
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    p,
+    blockquote,
+    [class*="headlineLine"],
+    [class*="headingLine"]
+  ):not(#results [class*="splitWord"]) {
+  animation: sxSpringLift 660ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.sk-motion[data-visible="true"][data-text-anim="smooth-ease"]
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    p,
+    blockquote,
+    [class*="headlineLine"],
+    [class*="headingLine"]
+  ):not(#results [class*="splitWord"]) {
+  animation: sxTextSmoothReveal 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sk-motion[data-visible="true"][data-text-anim="snappy-slide"]
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    p,
+    blockquote,
+    [class*="headlineLine"],
+    [class*="headingLine"]
+  ):not(#results [class*="splitWord"]) {
+  animation: sxTextSnappySlide 440ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+
+.sk-motion[data-visible="true"]:not([data-text-anim="none"]) :where(h1, h2, h3, [class*="headlineLine"]:nth-child(1)) {
+  animation-delay: 40ms;
+}
+.sk-motion[data-visible="true"]:not([data-text-anim="none"]) :where([class*="headlineLine"]:nth-child(2), [class*="headingLine"]:nth-child(2)) {
+  animation-delay: 120ms;
+}
+.sk-motion[data-visible="true"]:not([data-text-anim="none"]) :where(h4, [class*="headlineLine"]:nth-child(3)) {
+  animation-delay: 180ms;
+}
+.sk-motion[data-visible="true"]:not([data-text-anim="none"]) :where(p, blockquote) {
+  animation-delay: 200ms;
+}
+
+/* Layer 3: Elements-Only Animation (cards, stats, panels, badges, CTA groups) */
+.sk-motion[data-visible="false"]:not([data-elements-anim="none"])
+  :where(
+    article,
+    [class*="columnOuter"],
+    [class*="statItem"],
+    [class*="carouselViewport"],
+    [class*="filterBar"],
+    [class*="filterTabs"],
+    [class*="panel"],
+    [class*="faqItem"],
+    [class*="ctaRow"],
+    [class*="badge"],
+    [class*="card"]:not(#results [class*="card"]),
+    [class*="viewAllWrap"]
+  ) {
+  opacity: 0;
+}
+
+.sk-motion[data-visible="true"][data-elements-anim="spring-lift"]
+  :where(
+    article,
+    [class*="columnOuter"],
+    [class*="statItem"],
+    [class*="carouselViewport"],
+    [class*="filterBar"],
+    [class*="filterTabs"],
+    [class*="panel"],
+    [class*="faqItem"],
+    [class*="ctaRow"],
+    [class*="badge"],
+    [class*="card"]:not(#results [class*="card"]),
+    [class*="viewAllWrap"]
+  ) {
+  animation: sxSpringLift 680ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.sk-motion[data-visible="true"][data-elements-anim="smooth-ease"]
+  :where(
+    article,
+    [class*="columnOuter"],
+    [class*="statItem"],
+    [class*="carouselViewport"],
+    [class*="filterBar"],
+    [class*="filterTabs"],
+    [class*="panel"],
+    [class*="faqItem"],
+    [class*="ctaRow"],
+    [class*="badge"],
+    [class*="card"]:not(#results [class*="card"]),
+    [class*="viewAllWrap"]
+  ) {
+  animation: sxSmoothEase 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sk-motion[data-visible="true"][data-elements-anim="snappy-slide"]
+  :where(
+    article,
+    [class*="columnOuter"],
+    [class*="statItem"],
+    [class*="carouselViewport"],
+    [class*="filterBar"],
+    [class*="filterTabs"],
+    [class*="panel"],
+    [class*="faqItem"],
+    [class*="ctaRow"],
+    [class*="badge"],
+    [class*="card"]:not(#results [class*="card"]),
+    [class*="viewAllWrap"]
+  ) {
+  animation: sxElemSnappySlide 460ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="card"]):nth-child(2) {
+  animation-delay: 80ms;
+}
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="card"]):nth-child(3) {
+  animation-delay: 160ms;
+}
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="card"]):nth-child(4) {
+  animation-delay: 240ms;
+}
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="card"]):nth-child(5) {
+  animation-delay: 320ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sk-motion,
-  .sk-motion .sk-stagger {
-    transition: none !important;
+  .sk-motion * {
     animation: none !important;
+    transition: none !important;
     opacity: 1 !important;
-    transform: none !important;
-    clip-path: none !important;
   }
 }
 

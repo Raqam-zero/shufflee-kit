@@ -6,8 +6,8 @@ import * as Select from "@radix-ui/react-select";
 import * as Slider from "@radix-ui/react-slider";
 import * as Tabs from "@radix-ui/react-tabs";
 import {
-  ANIMATION_PRESETS,
   FONT_PAIRINGS,
+  STRONGX_ANIMATIONS,
   THEME_PRESETS,
 } from "@/lib/tokens";
 import {
@@ -15,12 +15,12 @@ import {
   getSectionById,
 } from "@/registry/sectionRegistry";
 import {
-  AnimationPreset,
   EditorThemeMode,
   FontPairingId,
   PageSectionInstance,
   SiteContent,
   SiteSettings,
+  StrongXAnimationId,
   ThemePresetId,
 } from "@/types/shufflekit";
 import { GridDeleteIcon, GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
@@ -251,11 +251,11 @@ export function RightInspector({
             </div>
           </div>
 
-          {/* Unified Animation Preset Selector */}
-          <div>
-            <div className="mb-2 flex items-center justify-between">
+          {/* StrongX 3-Layer Animations (Text, Elements, Section) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
               <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
-                Motion Preset
+                Animations
               </span>
               <button
                 type="button"
@@ -265,32 +265,74 @@ export function RightInspector({
                 Replay
               </button>
             </div>
-            <div className="space-y-1.5">
-              {ANIMATION_PRESETS.map((ap) => {
-                const active = settings.animationPreset === ap.id;
-                return (
-                  <button
-                    key={ap.id}
-                    type="button"
-                    onClick={() =>
-                      onUpdateSettings({ animationPreset: ap.id as AnimationPreset })
-                    }
-                    className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${
-                      active
-                        ? "border-[#3758F9] bg-[#3758F9]/10"
-                        : isDark
-                          ? "border-[#2E2E2E] bg-[#242424] hover:border-[#444]"
-                          : "border-[#E4EAEE] bg-[#F8FAFC] hover:border-[#CBD5E1]"
+
+            {(
+              [
+                {
+                  key: "textAnimation",
+                  label: "Text Animation",
+                  value: settings.textAnimation,
+                },
+                {
+                  key: "elementsAnimation",
+                  label: "Elements Animation",
+                  value: settings.elementsAnimation,
+                },
+                {
+                  key: "sectionAnimation",
+                  label: "Section Animation",
+                  value: settings.sectionAnimation,
+                },
+              ] as const
+            ).map((layer) => (
+              <div key={layer.key}>
+                <span className={labelCls}>{layer.label}</span>
+                <Select.Root
+                  value={layer.value}
+                  onValueChange={(v) =>
+                    onUpdateSettings({ [layer.key]: v as StrongXAnimationId })
+                  }
+                >
+                  <Select.Trigger
+                    aria-label={layer.label}
+                    className={`flex h-[36px] w-full items-center justify-between rounded-lg border px-3 text-[12.5px] font-medium focus:border-[#3758F9] focus:outline-none ${
+                      isDark
+                        ? "border-[#333333] bg-[#262626] text-white"
+                        : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E]"
                     }`}
                   >
-                    <p className={`text-[12.5px] font-semibold ${active ? "text-[#3758F9]" : ""}`}>
-                      {ap.label}
-                    </p>
-                    <p className="text-[10.5px] opacity-65">{ap.desc}</p>
-                  </button>
-                );
-              })}
-            </div>
+                    <Select.Value />
+                    <Select.Icon>
+                      <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B]" />
+                    </Select.Icon>
+                  </Select.Trigger>
+                  <Select.Portal>
+                    <Select.Content
+                      position="popper"
+                      sideOffset={4}
+                      className={`z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-lg ${
+                        isDark
+                          ? "border-[#333333] bg-[#262626] text-white"
+                          : "border-[#E4EAEE] bg-white text-[#161E2E]"
+                      }`}
+                    >
+                      <Select.Viewport>
+                        {STRONGX_ANIMATIONS.map((anim) => (
+                          <Select.Item
+                            key={anim.id}
+                            value={anim.id}
+                            className="flex cursor-pointer flex-col rounded px-2.5 py-1.5 text-[12px] outline-none data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
+                          >
+                            <Select.ItemText>{anim.label}</Select.ItemText>
+                            <span className="text-[10px] opacity-70">{anim.desc}</span>
+                          </Select.Item>
+                        ))}
+                      </Select.Viewport>
+                    </Select.Content>
+                  </Select.Portal>
+                </Select.Root>
+              </div>
+            ))}
           </div>
         </Tabs.Content>
 

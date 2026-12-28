@@ -1,11 +1,11 @@
 import type React from "react";
 import {
-  AnimationPreset,
   FontPairingDefinition,
   FontPairingId,
   SiteConfig,
   SiteContent,
   SiteSettings,
+  StrongXAnimationId,
   ThemePresetDefinition,
   ThemePresetId,
 } from "@/types/shufflekit";
@@ -126,15 +126,20 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
   },
 ] as const;
 
-export const ANIMATION_PRESETS: readonly {
-  id: AnimationPreset;
+export const STRONGX_ANIMATIONS: readonly {
+  id: StrongXAnimationId;
   label: string;
   desc: string;
 }[] = [
-  { id: "calm", label: "Calm", desc: "Fade-up entrance, 600ms" },
-  { id: "bold", label: "Bold", desc: "Masked rise + stagger, 800ms" },
-  { id: "luxury", label: "Luxury", desc: "Slow fade + subtle scale, 1000ms" },
+  { id: "spring-lift", label: "Spring Lift", desc: "StrongX Hero · stiffness 100, damping 30" },
+  { id: "smooth-ease", label: "Smooth Ease", desc: "StrongX Pricing · ease [0.22, 1, 0.36, 1]" },
+  { id: "snappy-slide", label: "Snappy Slide", desc: "StrongX Stats · stiffness 500, damping 60" },
+  { id: "none", label: "None", desc: "No entrance animation for this layer" },
 ] as const;
+
+export function getStrongXAnimation(id: StrongXAnimationId | undefined): StrongXAnimationId {
+  return STRONGX_ANIMATIONS.find((a) => a.id === id)?.id ?? "spring-lift";
+}
 
 export function getThemePreset(id: ThemePresetId): ThemePresetDefinition {
   return THEME_PRESETS.find((t) => t.id === id) ?? THEME_PRESETS[0];
@@ -275,7 +280,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   radius: 8,
   containerWidth: 1200,
   sectionPadding: 72,
-  animationPreset: "calm",
+  textAnimation: "spring-lift",
+  elementsAnimation: "smooth-ease",
+  sectionAnimation: "snappy-slide",
 };
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {

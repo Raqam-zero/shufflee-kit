@@ -1,30 +1,31 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AnimationPreset } from "@/types/shufflekit";
+import { StrongXAnimationId } from "@/types/shufflekit";
+import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
 
 interface MotionWrapperProps {
-  preset: AnimationPreset;
+  textAnimation: StrongXAnimationId;
+  elementsAnimation: StrongXAnimationId;
+  sectionAnimation: StrongXAnimationId;
   replayKey: number;
   immediate?: boolean;
   children: React.ReactNode;
 }
 
 export function MotionWrapper({
-  preset,
+  textAnimation,
+  elementsAnimation,
+  sectionAnimation,
   replayKey,
   immediate = false,
   children,
 }: MotionWrapperProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const { scrollContainerRef } = useCanvasScroll();
   const [visible, setVisible] = useState(immediate);
 
   useEffect(() => {
-    if (immediate) {
-      setVisible(true);
-      return;
-    }
-
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -38,48 +39,65 @@ export function MotionWrapper({
     const el = ref.current;
     if (!el) return;
 
-    let rafId = 0;
-    const reveal = () => {
-      rafId = requestAnimationFrame(() => {
+    const rootEl = scrollContainerRef?.current ?? null;
+    let rafReveal = 0;
+    let observer: IntersectionObserver | null = null;
+
+    const triggerReveal = () => {
+      rafReveal = requestAnimationFrame(() => {
         setVisible(true);
       });
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          reveal();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0 }
-    );
-
-    const startTimer = setTimeout(() => {
-      observer.observe(el);
-      // Fallback for CSS-scaled editor viewports where element is already in view
+    const isIntersectingNow = () => {
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight + 120 && rect.bottom > -120) {
-        reveal();
-        observer.disconnect();
+      if (rootEl) {
+        const rootRect = rootEl.getBoundingClientRect();
+        return rect.top < rootRect.bottom + 80 && rect.bottom > rootRect.top - 80;
       }
-    }, 40);
+      return rect.top < window.innerHeight + 80 && rect.bottom > -80;
+    };
+
+    const startTimer = window.setTimeout(() => {
+      if (immediate || isIntersectingNow()) {
+        triggerReveal();
+        return;
+      }
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            triggerReveal();
+            observer?.disconnect();
+          }
+        },
+        {
+          root: rootEl,
+          rootMargin: "80px 0px",
+          threshold: 0,
+        }
+      );
+      observer.observe(el);
+    }, 32);
 
     return () => {
-      clearTimeout(startTimer);
-      cancelAnimationFrame(rafId);
-      observer.disconnect();
+      window.clearTimeout(startTimer);
+      cancelAnimationFrame(rafReveal);
+      observer?.disconnect();
     };
-  }, [preset, replayKey, immediate]);
+  }, [textAnimation, elementsAnimation, sectionAnimation, replayKey, immediate, scrollContainerRef]);
 
   return (
     <div
       ref={ref}
+      key={`${replayKey}-${textAnimation}-${elementsAnimation}-${sectionAnimation}`}
       className="sk-motion"
-      data-preset={preset}
+      data-text-anim={textAnimation}
+      data-elements-anim={elementsAnimation}
+      data-section-anim={sectionAnimation}
       data-visible={visible ? "true" : "false"}
     >
-      {children}
+      <React.Fragment key={replayKey}>{children}</React.Fragment>
     </div>
   );
 }

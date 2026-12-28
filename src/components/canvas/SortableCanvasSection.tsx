@@ -6,10 +6,10 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { CATEGORY_LABELS, getSectionById } from "@/registry/sectionRegistry";
 import {
-  AnimationPreset,
   DevicePreset,
   PageSectionInstance,
   SiteContent,
+  StrongXAnimationId,
 } from "@/types/shufflekit";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import { GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
@@ -21,7 +21,9 @@ interface SortableCanvasSectionProps {
   device: DevicePreset;
   isSelected: boolean;
   content: SiteContent;
-  animationPreset: AnimationPreset;
+  textAnimation: StrongXAnimationId;
+  elementsAnimation: StrongXAnimationId;
+  sectionAnimation: StrongXAnimationId;
   replayKey: number;
   onSelect: () => void;
   onShuffleSection: () => void;
@@ -37,7 +39,9 @@ export function SortableCanvasSection({
   device,
   isSelected,
   content,
-  animationPreset,
+  textAnimation,
+  elementsAnimation,
+  sectionAnimation,
   replayKey,
   onSelect,
   onShuffleSection,
@@ -198,7 +202,12 @@ export function SortableCanvasSection({
 
       {/* Non-interactive Canvas Preview (no clicks/links/actions inside the editor canvas) */}
       <div className="pointer-events-none select-none">
-        <MotionWrapper preset={animationPreset} replayKey={replayKey}>
+        <MotionWrapper
+          textAnimation={textAnimation}
+          elementsAnimation={elementsAnimation}
+          sectionAnimation={sectionAnimation}
+          replayKey={replayKey}
+        >
           <SectionComp
             content={content}
             compact={compact}

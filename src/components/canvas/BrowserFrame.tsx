@@ -271,7 +271,9 @@ export function BrowserFrame({
                           device={device}
                           isSelected={selectedSectionUid === sec.uid}
                           content={content}
-                          animationPreset={settings.animationPreset}
+                          textAnimation={settings.textAnimation}
+                          elementsAnimation={settings.elementsAnimation}
+                          sectionAnimation={settings.sectionAnimation}
                           replayKey={replayKey}
                           onSelect={() => onSelectSection(sec.uid)}
                           onShuffleSection={() => onShuffleSection(sec.uid)}

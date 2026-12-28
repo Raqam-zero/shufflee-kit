@@ -21,7 +21,8 @@ export type NichePack = "gym" | "restaurant" | "clinic";
 
 export type StyleTag = "dark" | "light" | "bold" | "minimal" | "luxury";
 
-export type AnimationPreset = "calm" | "bold" | "luxury";
+export type StrongXAnimationId = "none" | "spring-lift" | "smooth-ease" | "snappy-slide";
+export type AnimationLayer = "text" | "elements" | "section";
 
 export type ThemePresetId =
   | "strongx"
@@ -87,7 +88,9 @@ export interface SiteSettings {
   radius: number;
   containerWidth: number;
   sectionPadding: number;
-  animationPreset: AnimationPreset;
+  textAnimation: StrongXAnimationId;
+  elementsAnimation: StrongXAnimationId;
+  sectionAnimation: StrongXAnimationId;
 }
 
 export interface PageSectionInstance {
