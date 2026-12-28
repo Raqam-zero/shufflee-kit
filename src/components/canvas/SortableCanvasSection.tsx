@@ -65,38 +65,34 @@ export function SortableCanvasSection({
     <div
       ref={setNodeRef}
       style={style}
+      {...attributes}
+      {...listeners}
       onClick={(e) => {
         e.stopPropagation();
         onSelect();
       }}
       data-section-uid={instance.uid}
       data-section-id={instance.sectionId}
-      className={`group/section relative transition-shadow ${
+      className={`group/section relative cursor-grab active:cursor-grabbing transition-shadow ${
         isSelected
           ? "ring-2 ring-inset ring-[#3758F9]"
           : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/60"
       }`}
     >
-      {/* Floating Section Controls (Shuffle, Lock, Duplicate, Hide, Remove, Drag) */}
+      {/* Floating Section Controls (Shuffle, Lock, Duplicate, Hide, Remove) */}
       <div
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         className={`pointer-events-auto absolute left-3 top-3 z-30 flex items-center gap-1 rounded-lg bg-[#161E2E]/95 px-2 py-1 text-white shadow-lg backdrop-blur-sm transition-opacity duration-150 ${
           isSelected || instance.locked
             ? "opacity-100"
             : "opacity-0 group-hover/section:opacity-100"
         }`}
       >
-        {/* Drag Handle */}
-        <button
-          type="button"
-          aria-label="Drag section to reorder"
-          title="Drag to reorder"
-          {...attributes}
-          {...listeners}
-          className="flex h-6 w-6 cursor-grab active:cursor-grabbing items-center justify-center rounded text-white/75 hover:bg-white/15 hover:text-white"
-        >
+        {/* Drag Indicator */}
+        <span className="flex h-6 w-5 items-center justify-center text-white/75">
           <i className="icon-sidebar-drag-handler text-[11px]" />
-        </button>
+        </span>
 
         {/* Section Name Pill */}
         <span className="max-w-[160px] truncate px-1 text-[11px] font-semibold tracking-wide text-white/90">
@@ -167,15 +163,17 @@ export function SortableCanvasSection({
         </button>
       </div>
 
-      {/* Token-Driven Section inside Unified MotionWrapper */}
-      <MotionWrapper preset={animationPreset} replayKey={replayKey}>
-        <SectionComp
-          content={content}
-          compact={compact}
-          isMobile={isMobile}
-          paddingScale={instance.paddingScale}
-        />
-      </MotionWrapper>
+      {/* Non-interactive Canvas Preview (no clicks/links/actions inside the editor canvas) */}
+      <div className="pointer-events-none select-none">
+        <MotionWrapper preset={animationPreset} replayKey={replayKey}>
+          <SectionComp
+            content={content}
+            compact={compact}
+            isMobile={isMobile}
+            paddingScale={instance.paddingScale}
+          />
+        </MotionWrapper>
+      </div>
     </div>
   );
 }

@@ -21,9 +21,7 @@ import {
 import {
   DevicePreset,
   EditorThemeMode,
-  NichePack,
   PageSectionInstance,
-  SavedTemplate,
   SectionCategory,
   SectionRegistryEntry,
   SiteConfig,
@@ -40,7 +38,6 @@ import { BrowserFrame } from "./canvas/BrowserFrame";
 import { EditorModals } from "./modals/EditorModals";
 
 const CONFIG_STORAGE_KEY = "shufflekit_config_v1";
-const TEMPLATES_STORAGE_KEY = "shufflekit_templates_v1";
 
 function createUid(): string {
   return `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -49,7 +46,6 @@ function createUid(): string {
 export function ShuffleEditorApp() {
   const [editorTheme, setEditorTheme] = useState<EditorThemeMode>("light");
   const [device, setDevice] = useState<DevicePreset>("desktop");
-  const [nicheFilter, setNicheFilter] = useState<NichePack | "all">("all");
   const [activeCategory, setActiveCategory] = useState<SectionCategory | null>(null);
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
   const [replayKey, setReplayKey] = useState(0);
@@ -62,9 +58,6 @@ export function ShuffleEditorApp() {
   const [historyIdx, setHistoryIdx] = useState(0);
   const config = history[historyIdx];
 
-  // Saved named templates in localStorage
-  const [templates, setTemplates] = useState<SavedTemplate[]>([]);
-
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -72,19 +65,6 @@ export function ShuffleEditorApp() {
     setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
     }, 2400);
-  }, []);
-
-  // Hydrate saved templates from localStorage on mount
-  useEffect(() => {
-    try {
-      const rawTemplates = localStorage.getItem(TEMPLATES_STORAGE_KEY);
-      if (rawTemplates) {
-        const parsed = JSON.parse(rawTemplates) as SavedTemplate[];
-        if (Array.isArray(parsed)) setTemplates(parsed);
-      }
-    } catch {
-      // ignore storage errors
-    }
   }, []);
 
   // Persist active config to localStorage for /preview
@@ -95,15 +75,6 @@ export function ShuffleEditorApp() {
       // ignore storage errors
     }
   }, [config]);
-
-  const persistTemplates = useCallback((next: SavedTemplate[]) => {
-    setTemplates(next);
-    try {
-      localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
 
   const commitConfig = useCallback(
     (updater: (prev: SiteConfig) => SiteConfig) => {
@@ -178,14 +149,14 @@ export function ShuffleEditorApp() {
       ...prev,
       sections: prev.sections.map((sec) => {
         if (sec.locked) return sec;
-        const picked = pickDifferentVariant(sec.sectionId, nicheFilter);
+        const picked = pickDifferentVariant(sec.sectionId, "all");
         if (!picked) return sec;
         return { ...sec, sectionId: picked.id };
       }),
     }));
     setReplayKey((k) => k + 1);
     showToast("Shuffled unlocked sections");
-  }, [commitConfig, nicheFilter, showToast]);
+  }, [commitConfig, showToast]);
 
   // Shuffle a single section only (keeps same content)
   const handleShuffleSection = useCallback(
@@ -194,14 +165,14 @@ export function ShuffleEditorApp() {
         ...prev,
         sections: prev.sections.map((sec) => {
           if (sec.uid !== uid) return sec;
-          const picked = pickDifferentVariant(sec.sectionId, nicheFilter);
+          const picked = pickDifferentVariant(sec.sectionId, "all");
           if (!picked) return sec;
           return { ...sec, sectionId: picked.id };
         }),
       }));
       setReplayKey((k) => k + 1);
     },
-    [commitConfig, nicheFilter]
+    [commitConfig]
   );
 
   const handleSwapSectionVariant = useCallback(
@@ -409,46 +380,6 @@ export function ShuffleEditorApp() {
     }
   };
 
-  // Templates CRUD
-  const handleSaveTemplate = (name: string) => {
-    const newTpl: SavedTemplate = {
-      id: `tpl_${Date.now().toString(36)}`,
-      name,
-      savedAt: Date.now(),
-      config: JSON.parse(JSON.stringify(config)) as SiteConfig,
-    };
-    persistTemplates([newTpl, ...templates]);
-    showToast(`Saved template "${name}"`);
-  };
-
-  const handleLoadTemplate = (id: string) => {
-    const tpl = templates.find((t) => t.id === id);
-    if (!tpl) return;
-    commitConfig(() => JSON.parse(JSON.stringify(tpl.config)) as SiteConfig);
-    setSelectedSectionUid(null);
-    setReplayKey((k) => k + 1);
-    showToast(`Loaded "${tpl.name}"`);
-  };
-
-  const handleDuplicateTemplate = (id: string) => {
-    const tpl = templates.find((t) => t.id === id);
-    if (!tpl) return;
-    const copy: SavedTemplate = {
-      ...tpl,
-      id: `tpl_${Date.now().toString(36)}`,
-      name: `${tpl.name} (Copy)`,
-      savedAt: Date.now(),
-      config: JSON.parse(JSON.stringify(tpl.config)) as SiteConfig,
-    };
-    persistTemplates([copy, ...templates]);
-    showToast(`Duplicated "${tpl.name}"`);
-  };
-
-  const handleDeleteTemplate = (id: string) => {
-    persistTemplates(templates.filter((t) => t.id !== id));
-    showToast("Template deleted");
-  };
-
   // Import JSON & Clear Canvas
   const handleImportConfig = (nextConfig: SiteConfig) => {
     commitConfig(() => nextConfig);
@@ -488,12 +419,10 @@ export function ShuffleEditorApp() {
       >
         <MobileResolutionGuard />
 
-        {/* Left 260px Sidebar: Library (Registry), Structure, Templates */}
+        {/* Left 260px Sidebar: Radix Accordion Sections Only */}
         <LeftSidebar
           theme={editorTheme}
           activeCategory={activeCategory}
-          nicheFilter={nicheFilter}
-          onChangeNicheFilter={setNicheFilter}
           onHoverCategory={(cat) => {
             cancelHoverClose();
             setActiveCategory(cat);
@@ -503,23 +432,13 @@ export function ShuffleEditorApp() {
             setActiveCategory((curr) => (curr === cat ? null : cat));
           }}
           onLeaveSidebar={scheduleHoverClose}
-          sections={config.sections}
-          selectedSectionUid={selectedSectionUid}
-          onSelectSection={setSelectedSectionUid}
-          onToggleLockSection={handleToggleLockSection}
-          onToggleHideSection={handleToggleHideSection}
-          templates={templates}
-          onSaveTemplate={handleSaveTemplate}
-          onLoadTemplate={handleLoadTemplate}
-          onDuplicateTemplate={handleDuplicateTemplate}
-          onDeleteTemplate={handleDeleteTemplate}
         />
 
         {/* Slide-Out Radix Sheet reading ONLY from SECTION_REGISTRY */}
         <ComponentDrawer
           theme={editorTheme}
           activeCategory={activeCategory}
-          nicheFilter={nicheFilter}
+          nicheFilter="all"
           settings={config.settings}
           content={config.content}
           onMouseEnterDrawer={cancelHoverClose}

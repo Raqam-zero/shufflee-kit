@@ -185,79 +185,92 @@ export function BrowserFrame({
             </div>
           </div>
 
-          {/* Scrollable Scaled Preview Viewport */}
-          <div
-            ref={viewportRef}
-            onClick={() => onSelectSection(null)}
-            className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden transition-colors ${
-              isFramedNarrow
-                ? isDark
-                  ? "bg-[#161616] py-5"
-                  : "bg-[#EEF1F4] py-5"
-                : ""
-            }`}
-            style={!isFramedNarrow ? { backgroundColor: "var(--color-bg, #FFFFFF)", ...tokenStyle } : undefined}
-          >
+          {/* Preview Viewport */}
+          {visibleSections.length === 0 ? (
             <div
-              ref={setDropRef}
-              style={{
-                width: `${scaledWidth}px`,
-                height: `${scaledHeight}px`,
-                ...tokenStyle,
+              ref={(node) => {
+                viewportRef.current = node;
+                setDropRef(node);
               }}
-              className={`sk-canvas relative shrink-0 overflow-hidden transition-all duration-200 ${
-                isFramedNarrow ? "rounded-lg shadow-lg" : ""
+              onClick={() => onSelectSection(null)}
+              className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden p-8 text-center select-none transition-colors ${
+                isDark ? "bg-[#1A1A1A] text-white" : "bg-white text-[#161E2E]"
               } ${
                 isOver || isDraggingFromLibrary
                   ? "ring-2 ring-inset ring-[#3758F9]/80"
                   : ""
               }`}
             >
+              <video
+                poster="/assets/info/drag-drop.jpg"
+                muted
+                playsInline
+                autoPlay
+                loop
+                src="/assets/info/drag-drop.mp4"
+                className="mb-4 h-[116px] w-auto rounded-lg"
+              />
+              {isDraggingFromLibrary || isOver ? (
+                <p className="text-[22px] font-bold text-[#3758F9] animate-pulse">
+                  Drop it here! :)
+                </p>
+              ) : (
+                <>
+                  <h3 className="mb-2 text-[22px] font-bold">
+                    Assemble your next client site.
+                  </h3>
+                  <p className={`mb-5 max-w-[440px] text-[14.5px] leading-relaxed ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
+                    Drag section variants from the Sections panel or click Shuffle All to generate a fresh layout.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenLibrary();
+                    }}
+                    className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[14px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
+                  >
+                    Browse Sections
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <div
+              ref={viewportRef}
+              onClick={() => onSelectSection(null)}
+              className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden transition-colors ${
+                isFramedNarrow
+                  ? isDark
+                    ? "bg-[#161616] py-5"
+                    : "bg-[#EEF1F4] py-5"
+                  : ""
+              }`}
+              style={!isFramedNarrow ? { backgroundColor: "var(--color-bg, #FFFFFF)", ...tokenStyle } : undefined}
+            >
               <div
-                ref={contentRef}
+                ref={setDropRef}
                 style={{
-                  width: `${targetVirtualWidth}px`,
-                  transform: `scale(${scale})`,
-                  transformOrigin: "top left",
+                  width: `${scaledWidth}px`,
+                  height: `${scaledHeight}px`,
+                  ...tokenStyle,
                 }}
+                className={`sk-canvas relative shrink-0 overflow-hidden transition-all duration-200 ${
+                  isFramedNarrow ? "rounded-lg shadow-lg" : ""
+                } ${
+                  isOver || isDraggingFromLibrary
+                    ? "ring-2 ring-inset ring-[#3758F9]/80"
+                    : ""
+                }`}
               >
-                {visibleSections.length === 0 ? (
-                  <div className="flex min-h-[720px] flex-col items-center justify-center bg-white p-16 text-center text-[#161E2E] select-none">
-                    <video
-                      poster="/assets/info/drag-drop.jpg"
-                      muted
-                      playsInline
-                      autoPlay
-                      loop
-                      src="/assets/info/drag-drop.mp4"
-                      className="mb-5 h-[132px] w-auto rounded-lg"
-                    />
-                    {isDraggingFromLibrary || isOver ? (
-                      <p className="text-[28px] font-bold text-[#3758F9] animate-pulse">
-                        Drop it here! :)
-                      </p>
-                    ) : (
-                      <>
-                        <h3 className="mb-2.5 text-[28px] font-bold">
-                          Assemble your next client site.
-                        </h3>
-                        <p className="mb-6 max-w-[520px] text-[17px] leading-relaxed text-[#536387]">
-                          Drag section variants from the Library or click Shuffle All to generate a fresh layout.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenLibrary();
-                          }}
-                          className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[15px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
-                        >
-                          Browse Section Library
-                        </button>
-                      </>
-                    )}
-                  </div>
-                ) : (
+                <div
+                  ref={contentRef}
+                  style={{
+                    width: `${targetVirtualWidth}px`,
+                    transform: `scale(${scale})`,
+                    transformOrigin: "top left",
+                  }}
+                >
                   <SortableContext
                     items={visibleSections.map((s) => s.uid)}
                     strategy={verticalListSortingStrategy}
@@ -280,22 +293,22 @@ export function BrowserFrame({
                       />
                     ))}
                   </SortableContext>
-                )}
 
-                {isDraggingFromLibrary && (
-                  <div
-                    className={`mx-8 my-6 flex items-center justify-center rounded-xl border-2 border-dashed py-10 text-[20px] font-semibold transition-colors ${
-                      isOver
-                        ? "border-[#3758F9] bg-[#EEF2FF] text-[#3758F9]"
-                        : "border-[#CBD5E1] bg-white/90 text-[#536387]"
-                    }`}
-                  >
-                    Drop section variant here to append to page
-                  </div>
-                )}
+                  {isDraggingFromLibrary && (
+                    <div
+                      className={`mx-8 my-6 flex items-center justify-center rounded-xl border-2 border-dashed py-10 text-[20px] font-semibold transition-colors ${
+                        isOver
+                          ? "border-[#3758F9] bg-[#EEF2FF] text-[#3758F9]"
+                          : "border-[#CBD5E1] bg-white/90 text-[#536387]"
+                      }`}
+                    >
+                      Drop section variant here to append to page
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </Tooltip.Provider>
