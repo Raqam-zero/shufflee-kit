@@ -152,18 +152,30 @@ export function ComponentDrawer({
         </SheetHeader>
 
         <div className="shuffle-scroll flex-1 overflow-y-auto px-6 pb-6">
-          <div className="space-y-3.5">
-            {entries.map((entry) => (
-              <DraggableVariantCard
-                key={entry.id}
-                entry={entry}
-                isDark={isDark}
-                settings={settings}
-                content={content}
-                onInsert={onInsertSection}
-              />
-            ))}
-          </div>
+          {entries.length === 0 ? (
+            <div
+              className={`rounded-xl border border-dashed px-4 py-8 text-center text-[13px] ${
+                isDark
+                  ? "border-[#333333] bg-[#222222] text-[#8C8C8C]"
+                  : "border-[#D6DEE6] bg-white/70 text-[#64748B]"
+              }`}
+            >
+              No sections in this category yet.
+            </div>
+          ) : (
+            <div className="space-y-3.5">
+              {entries.map((entry) => (
+                <DraggableVariantCard
+                  key={entry.id}
+                  entry={entry}
+                  isDark={isDark}
+                  settings={settings}
+                  content={content}
+                  onInsert={onInsertSection}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>

@@ -24,14 +24,12 @@ export type StyleTag = "dark" | "light" | "bold" | "minimal" | "luxury";
 export type AnimationPreset = "calm" | "bold" | "luxury";
 
 export type ThemePresetId =
-  | "power-gym"
   | "obsidian-volt"
   | "chalk-crimson"
   | "sandstone-gold"
   | "cobalt-ice";
 
 export type FontPairingId =
-  | "power-gym-display"
   | "athletic-impact"
   | "modern-studio"
   | "editorial-luxury"

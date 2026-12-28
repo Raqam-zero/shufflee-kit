@@ -3,8 +3,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { arrayMove } from "@dnd-kit/sortable";
-import { DEFAULT_SITE_CONFIG } from "@/lib/tokens";
-import { pickDifferentVariant } from "@/registry/sectionRegistry";
+import { DEFAULT_SITE_CONFIG, getFontPairing, getThemePreset } from "@/lib/tokens";
+import { getSectionById, pickDifferentVariant } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
   EditorThemeMode,
@@ -261,7 +261,20 @@ export const useEditorStore = create<EditorStoreState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
-          state.history = [state.config];
+          const validSections = state.config.sections.filter((s) =>
+            Boolean(getSectionById(s.sectionId))
+          );
+          const sanitizedConfig: SiteConfig = {
+            ...state.config,
+            sections: validSections,
+            settings: {
+              ...state.config.settings,
+              themeId: getThemePreset(state.config.settings.themeId).id,
+              fontPairingId: getFontPairing(state.config.settings.fontPairingId).id,
+            },
+          };
+          state.config = sanitizedConfig;
+          state.history = [sanitizedConfig];
           state.historyIdx = 0;
           state.setHasHydrated(true);
         }

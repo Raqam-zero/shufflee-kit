@@ -14,7 +14,6 @@ import {
   Syne,
   Unbounded,
 } from "next/font/google";
-import { LanguageProvider } from "@/context/LanguageContext";
 import "./globals.css";
 
 const basierCircle = localFont({
@@ -104,9 +103,9 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "ShuffleKit — Power Gym Modular Template Builder",
+  title: "ShuffleKit — Modular Template Builder",
   description:
-    "Assemble and shuffle client websites using real Power Gym homepage sections with global design tokens and unified motion.",
+    "Assemble and customize client websites with global design tokens and unified motion.",
 };
 
 export default function RootLayout({
@@ -132,9 +131,7 @@ export default function RootLayout({
 
   return (
     <html lang="en" className={fontClasses}>
-      <body className="antialiased overflow-x-hidden">
-        <LanguageProvider initialLang="en">{children}</LanguageProvider>
-      </body>
+      <body className="antialiased overflow-x-hidden">{children}</body>
     </html>
   );
 }
