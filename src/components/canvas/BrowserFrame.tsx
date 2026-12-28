@@ -33,9 +33,7 @@ interface BrowserFrameProps {
   onSelectSection: (uid: string | null) => void;
   onShuffleSection: (uid: string) => void;
   onMoveSection: (uid: string, dir: -1 | 1) => void;
-  onToggleLockSection: (uid: string) => void;
   onDuplicateSection: (uid: string) => void;
-  onToggleHideSection: (uid: string) => void;
   onRemoveSection: (uid: string) => void;
   onOpenLibrary: () => void;
 }
@@ -60,9 +58,7 @@ export function BrowserFrame({
   onSelectSection,
   onShuffleSection,
   onMoveSection,
-  onToggleLockSection,
   onDuplicateSection,
-  onToggleHideSection,
   onRemoveSection,
   onOpenLibrary,
 }: BrowserFrameProps) {
@@ -292,9 +288,7 @@ export function BrowserFrame({
                         onSelect={() => onSelectSection(sec.uid)}
                         onShuffleSection={() => onShuffleSection(sec.uid)}
                         onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
-                        onToggleLock={() => onToggleLockSection(sec.uid)}
                         onDuplicate={() => onDuplicateSection(sec.uid)}
-                        onToggleHide={() => onToggleHideSection(sec.uid)}
                         onRemove={() => onRemoveSection(sec.uid)}
                       />
                     ))}

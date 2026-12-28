@@ -46,8 +46,6 @@ export function ShuffleEditorApp() {
   const storeMoveSection = useEditorStore((s) => s.moveSection);
   const storeShuffleSection = useEditorStore((s) => s.shuffleSection);
   const storeShuffleAll = useEditorStore((s) => s.shuffleAll);
-  const storeToggleLockSection = useEditorStore((s) => s.toggleLockSection);
-  const storeToggleHideSection = useEditorStore((s) => s.toggleHideSection);
   const storeDuplicateSection = useEditorStore((s) => s.duplicateSection);
   const storeRemoveSection = useEditorStore((s) => s.removeSection);
   const storeUpdateSectionPadding = useEditorStore((s) => s.updateSectionPadding);
@@ -150,20 +148,6 @@ export function ShuffleEditorApp() {
       storeMoveSection(uid, dir);
     },
     [storeMoveSection]
-  );
-
-  const handleToggleLockSection = useCallback(
-    (uid: string) => {
-      storeToggleLockSection(uid);
-    },
-    [storeToggleLockSection]
-  );
-
-  const handleToggleHideSection = useCallback(
-    (uid: string) => {
-      storeToggleHideSection(uid);
-    },
-    [storeToggleHideSection]
   );
 
   const handleDuplicateSection = useCallback(
@@ -366,9 +350,7 @@ export function ShuffleEditorApp() {
             onSelectSection={setSelectedSectionUid}
             onShuffleSection={handleShuffleSection}
             onMoveSection={handleMoveSection}
-            onToggleLockSection={handleToggleLockSection}
             onDuplicateSection={handleDuplicateSection}
-            onToggleHideSection={handleToggleHideSection}
             onRemoveSection={handleRemoveSection}
             onOpenLibrary={() => setActiveCategory("header")}
           />
@@ -395,8 +377,6 @@ export function ShuffleEditorApp() {
           onUpdateContent={handleUpdateContent}
           onUpdatePricingPlan={handleUpdatePricingPlan}
           onShuffleSection={handleShuffleSection}
-          onToggleLockSection={handleToggleLockSection}
-          onToggleHideSection={handleToggleHideSection}
           onDuplicateSection={handleDuplicateSection}
           onRemoveSection={handleRemoveSection}
           onUpdateSectionPadding={handleUpdateSectionPadding}

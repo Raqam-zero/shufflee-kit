@@ -37,8 +37,6 @@ interface RightInspectorProps {
     partial: Partial<SiteContent["pricingPlans"][number]>
   ) => void;
   onShuffleSection: (uid: string) => void;
-  onToggleLockSection: (uid: string) => void;
-  onToggleHideSection: (uid: string) => void;
   onDuplicateSection: (uid: string) => void;
   onRemoveSection: (uid: string) => void;
   onUpdateSectionPadding: (uid: string, paddingScale: "compact" | "normal" | "spacious") => void;
@@ -54,8 +52,6 @@ export function RightInspector({
   onUpdateContent,
   onUpdatePricingPlan,
   onShuffleSection,
-  onToggleLockSection,
-  onToggleHideSection,
   onDuplicateSection,
   onRemoveSection,
   onUpdateSectionPadding,
@@ -352,32 +348,6 @@ export function RightInspector({
               <div className="grid grid-cols-2 gap-1.5 text-[11.5px] font-medium">
                 <button
                   type="button"
-                  onClick={() => onToggleLockSection(selectedSection.uid)}
-                  className={`rounded-md border py-1.5 ${
-                    selectedSection.locked
-                      ? "border-[#F59E0B] bg-[#F59E0B]/10 text-[#F59E0B]"
-                      : isDark
-                        ? "border-[#333] bg-[#1D1D1D]"
-                        : "border-[#E4EAEE] bg-white"
-                  }`}
-                >
-                  {selectedSection.locked ? "Locked" : "Lock"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleHideSection(selectedSection.uid)}
-                  className={`rounded-md border py-1.5 ${
-                    selectedSection.hidden
-                      ? "border-[#DF3C4B] bg-[#DF3C4B]/10 text-[#DF3C4B]"
-                      : isDark
-                        ? "border-[#333] bg-[#1D1D1D]"
-                        : "border-[#E4EAEE] bg-white"
-                  }`}
-                >
-                  {selectedSection.hidden ? "Hidden" : "Hide"}
-                </button>
-                <button
-                  type="button"
                   onClick={() => onDuplicateSection(selectedSection.uid)}
                   className={`inline-flex items-center justify-center gap-1 rounded-md border py-1.5 ${
                     isDark ? "border-[#333] bg-[#1D1D1D]" : "border-[#E4EAEE] bg-white"
@@ -398,7 +368,7 @@ export function RightInspector({
             </div>
           ) : (
             <p className={`rounded-lg border p-3 text-[12px] ${isDark ? "border-[#2E2E2E] text-[#8C8C8C]" : "border-[#EEF1F4] text-[#64748B]"}`}>
-              Click any section on the canvas to swap its variant, lock it, or adjust spacing.
+              Click any section on the canvas to adjust spacing, duplicate, or remove it.
             </p>
           )}
 

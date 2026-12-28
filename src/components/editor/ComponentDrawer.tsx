@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import {
   Sheet,
@@ -31,6 +31,9 @@ interface DraggableVariantCardProps {
   onInsert: (entry: SectionRegistryEntry) => void;
 }
 
+const VIRTUAL_PREVIEW_WIDTH = 1200;
+const MAX_PREVIEW_HEIGHT = 260;
+
 function DraggableVariantCard({
   entry,
   isDark,
@@ -43,8 +46,38 @@ function DraggableVariantCard({
     data: { type: "registry-item", entry },
   });
 
+  const boxRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState(394);
+  const [naturalHeight, setNaturalHeight] = useState(entry.category === "header" ? 90 : 720);
+
+  useEffect(() => {
+    const boxEl = boxRef.current;
+    const innerEl = contentRef.current;
+    if (!boxEl || !innerEl) return;
+
+    const ro = new ResizeObserver(() => {
+      const w = boxEl.clientWidth;
+      const h = innerEl.scrollHeight || innerEl.getBoundingClientRect().height;
+      if (w > 0) setBoxWidth(w);
+      if (h > 0) setNaturalHeight(h);
+    });
+    ro.observe(boxEl);
+    ro.observe(innerEl);
+    return () => ro.disconnect();
+  }, []);
+
   const SectionComp = entry.component;
   const tokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
+
+  const widthScale = boxWidth / VIRTUAL_PREVIEW_WIDTH;
+  const heightScale = MAX_PREVIEW_HEIGHT / Math.max(1, naturalHeight);
+  const containScale = Math.min(widthScale, heightScale);
+  const scaledWidth = Math.round(VIRTUAL_PREVIEW_WIDTH * containScale);
+  const scaledHeight = Math.max(
+    entry.category === "header" ? 48 : 110,
+    Math.ceil(naturalHeight * containScale)
+  );
 
   return (
     <div
@@ -60,23 +93,35 @@ function DraggableVariantCard({
           : "border-[#E4EAEE] bg-white hover:border-[#3758F9] shadow-[0_2px_8px_rgba(15,23,42,0.05)]"
       }`}
     >
-      {/* Live Token-Skinned Miniature Preview Container */}
+      {/* Live Token-Skinned Miniature Preview Container (object-contain fit) */}
       <div
-        className="w-full overflow-hidden rounded-[6px]"
+        ref={boxRef}
+        className="flex w-full items-center justify-center overflow-hidden rounded-[6px]"
         style={{
-          height: entry.category === "header" ? "64px" : "150px",
+          ...tokenStyle,
+          backgroundColor: "var(--color-bg, #000000)",
+          height: `${scaledHeight}px`,
         }}
       >
         <div
-          className="sk-canvas pointer-events-none select-none"
+          className="relative overflow-hidden"
           style={{
-            ...tokenStyle,
-            width: "1200px",
-            transform: "scale(0.328)",
-            transformOrigin: "top left",
+            width: `${scaledWidth}px`,
+            height: `${Math.ceil(naturalHeight * containScale)}px`,
           }}
         >
-          <SectionComp content={content} compact={false} isMobile={false} paddingScale="compact" />
+          <div
+            ref={contentRef}
+            className="sk-canvas pointer-events-none select-none"
+            style={{
+              ...tokenStyle,
+              width: `${VIRTUAL_PREVIEW_WIDTH}px`,
+              transform: `scale(${containScale})`,
+              transformOrigin: "top left",
+            }}
+          >
+            <SectionComp content={content} compact={false} isMobile={false} paddingScale="compact" />
+          </div>
         </div>
       </div>
 
