@@ -46,7 +46,8 @@ const SxHeaderAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
 const SxHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeroSection);
 const SxServicesAdapter: React.FC<SectionComponentProps> = () => React.createElement(OurServices);
 const SxFeaturesAdapter: React.FC<SectionComponentProps> = () => React.createElement(FeatureOneSection);
-const SxTransformAdapter: React.FC<SectionComponentProps> = () => React.createElement(BodyTransformSection);
+const SxTransformAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
+  React.createElement(BodyTransformSection, { compact });
 const SxTrainersAdapter: React.FC<SectionComponentProps> = () => React.createElement(ExpertTrainersSection);
 const SxBranchesAdapter: React.FC<SectionComponentProps> = () => React.createElement(AllBranchesSection);
 const SxTestimonialsAdapter: React.FC<SectionComponentProps> = () => React.createElement(TestimonialsSection);

@@ -1,16 +1,17 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   motion,
+  useMotionValue,
   useReducedMotion,
-  useScroll,
   useSpring,
   useTransform,
 } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
 import styles from "./BodyTransformSection.module.css";
 
 interface TransformationItem {
@@ -260,15 +261,62 @@ function BeforeAfterCard({
   );
 }
 
-export function BodyTransformSection() {
+export function BodyTransformSection({ compact = false }: { compact?: boolean }) {
   const { isAr, t } = useLanguage();
+  const { scrollContainerRef } = useCanvasScroll();
   const prefersReduced = useReducedMotion();
   const runwayRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageHeightPx, setStageHeightPx] = useState(900);
+  const [stageWidthPx, setStageWidthPx] = useState(1366);
 
-  const { scrollYProgress } = useScroll({
-    target: runwayRef,
-    offset: ["start start", "end end"],
-  });
+  const scrollYProgress = useMotionValue(0);
+
+  useEffect(() => {
+    if (compact) return;
+    const containerEl = scrollContainerRef?.current ?? null;
+
+    const updateProgress = () => {
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const runwayRect = runway.getBoundingClientRect();
+      const containerRect = containerEl ? containerEl.getBoundingClientRect() : null;
+      const viewportTop = containerRect ? containerRect.top : 0;
+      const viewportHeight = containerRect ? containerRect.height : window.innerHeight;
+      const travel = runwayRect.height - viewportHeight;
+      if (travel <= 1) {
+        scrollYProgress.set(0);
+      } else {
+        const scrolled = viewportTop - runwayRect.top;
+        scrollYProgress.set(Math.max(0, Math.min(1, scrolled / travel)));
+      }
+
+      if (stageRef.current) {
+        if (stageRef.current.offsetHeight > 0) {
+          setStageHeightPx(stageRef.current.offsetHeight);
+        }
+        if (stageRef.current.offsetWidth > 0) {
+          setStageWidthPx(stageRef.current.offsetWidth);
+        }
+      }
+    };
+
+    updateProgress();
+
+    const scrollTarget: EventTarget = containerEl ?? window;
+    scrollTarget.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress, { passive: true });
+
+    const ro = new ResizeObserver(updateProgress);
+    if (runwayRef.current) ro.observe(runwayRef.current);
+    if (containerEl) ro.observe(containerEl);
+
+    return () => {
+      scrollTarget.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+      ro.disconnect();
+    };
+  }, [compact, scrollContainerRef, scrollYProgress]);
 
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 120,
@@ -278,19 +326,24 @@ export function BodyTransformSection() {
 
   const progress = prefersReduced ? scrollYProgress : smoothProgress;
 
-  const leftWordX = useTransform(progress, [0, 0.18], ["0vw", "-31vw"]);
-  const rightWordX = useTransform(progress, [0, 0.18], ["0vw", "31vw"]);
-  const cardsY = useTransform(progress, [0.14, 1], ["112vh", "-92vh"]);
+  const wordShiftPx = Math.min(310, Math.max(190, Math.round(stageWidthPx * 0.175)));
+  const leftWordX = useTransform(progress, [0, 0.18], [0, -wordShiftPx]);
+  const rightWordX = useTransform(progress, [0, 0.18], [0, wordShiftPx]);
+  const cardsY = useTransform(
+    progress,
+    [0.14, 1],
+    [stageHeightPx * 1.12, -stageHeightPx * 0.92]
+  );
   const cardsOpacity = useTransform(progress, [0.11, 0.22], [0, 1]);
 
   return (
     <section
       ref={runwayRef}
       id="results"
-      className={styles.section}
+      className={`${styles.section} ${compact ? styles.compactSection : ""}`}
       aria-label={t("نتائج حقيقية — قبل وبعد", "Genuine Results — Before and After")}
     >
-      <div className={styles.desktopStage}>
+      <div ref={stageRef} className={styles.desktopStage}>
         <div className={styles.spotlightBeam} aria-hidden="true" />
 
         <div className={styles.splitHeadlineWrap} dir="ltr" aria-hidden="true">

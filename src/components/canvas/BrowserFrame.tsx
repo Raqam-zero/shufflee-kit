@@ -19,6 +19,7 @@ import {
   TabletScreenIcon,
 } from "@/components/icons/ShuffleIcons";
 import { SortableCanvasSection } from "./SortableCanvasSection";
+import { CanvasScrollProvider } from "./CanvasScrollContext";
 
 interface BrowserFrameProps {
   theme: EditorThemeMode;
@@ -66,7 +67,7 @@ export function BrowserFrame({
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(849);
-  const [contentHeight, setContentHeight] = useState(777);
+  const [viewportHeight, setViewportHeight] = useState(740);
 
   const { setNodeRef: setDropRef, isOver } = useDroppable({
     id: "canvas-drop-zone",
@@ -79,23 +80,13 @@ export function BrowserFrame({
     const el = viewportRef.current;
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (w && w > 0) setContainerWidth(w);
+      const rect = entries[0]?.contentRect;
+      if (rect && rect.width > 0) setContainerWidth(rect.width);
+      if (rect && rect.height > 0) setViewportHeight(rect.height);
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      const h = entries[0]?.contentRect.height;
-      if (h && h > 0) setContentHeight(h);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [sections.length, device]);
 
   const isFramedNarrow = device === "tablet" || device === "mobile";
   const scale = isFramedNarrow
@@ -106,10 +97,7 @@ export function BrowserFrame({
   const visibleSections = sections.filter((s) => !s.hidden);
 
   const scaledWidth = Math.round(targetVirtualWidth * scale);
-  const scaledHeight =
-    visibleSections.length === 0
-      ? Math.max(540, Math.ceil(contentHeight * scale))
-      : Math.ceil(contentHeight * scale);
+  const unzoomedStageHeight = Math.max(520, Math.round(viewportHeight / Math.max(0.2, scale)));
 
   return (
     <Tooltip.Provider delayDuration={200}>
@@ -237,7 +225,7 @@ export function BrowserFrame({
             <div
               ref={viewportRef}
               onClick={() => onSelectSection(null)}
-              className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden transition-colors duration-300 ${
+              className={`shuffle-scroll relative flex flex-1 items-start justify-center overflow-y-auto overflow-x-hidden transition-colors duration-300 ${
                 isFramedNarrow
                   ? isDark
                     ? "bg-[#161616] py-5"
@@ -250,10 +238,10 @@ export function BrowserFrame({
                 ref={setDropRef}
                 style={{
                   width: `${scaledWidth}px`,
-                  height: `${scaledHeight}px`,
+                  "--sk-stage-h": `${unzoomedStageHeight}px`,
                   ...tokenStyle,
-                }}
-                className={`sk-canvas relative shrink-0 overflow-hidden transition-[width,height,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                } as React.CSSProperties}
+                className={`sk-canvas relative shrink-0 overflow-clip transition-[width,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isFramedNarrow ? "rounded-lg shadow-lg" : ""
                 } ${
                   isOver || isDraggingFromLibrary
@@ -263,36 +251,37 @@ export function BrowserFrame({
               >
                 <div
                   ref={contentRef}
-                  className="transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  className="transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   style={{
                     width: `${targetVirtualWidth}px`,
-                    transform: `scale(${scale})`,
-                    transformOrigin: "top left",
+                    zoom: scale,
                   }}
                 >
-                  <SortableContext
-                    items={visibleSections.map((s) => s.uid)}
-                    strategy={verticalListSortingStrategy}
-                  >
-                    {visibleSections.map((sec, idx) => (
-                      <SortableCanvasSection
-                        key={sec.uid}
-                        instance={sec}
-                        index={idx}
-                        total={visibleSections.length}
-                        device={device}
-                        isSelected={selectedSectionUid === sec.uid}
-                        content={content}
-                        animationPreset={settings.animationPreset}
-                        replayKey={replayKey}
-                        onSelect={() => onSelectSection(sec.uid)}
-                        onShuffleSection={() => onShuffleSection(sec.uid)}
-                        onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
-                        onDuplicate={() => onDuplicateSection(sec.uid)}
-                        onRemove={() => onRemoveSection(sec.uid)}
-                      />
-                    ))}
-                  </SortableContext>
+                  <CanvasScrollProvider scrollContainerRef={viewportRef} zoomScale={scale}>
+                    <SortableContext
+                      items={visibleSections.map((s) => s.uid)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {visibleSections.map((sec, idx) => (
+                        <SortableCanvasSection
+                          key={sec.uid}
+                          instance={sec}
+                          index={idx}
+                          total={visibleSections.length}
+                          device={device}
+                          isSelected={selectedSectionUid === sec.uid}
+                          content={content}
+                          animationPreset={settings.animationPreset}
+                          replayKey={replayKey}
+                          onSelect={() => onSelectSection(sec.uid)}
+                          onShuffleSection={() => onShuffleSection(sec.uid)}
+                          onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
+                          onDuplicate={() => onDuplicateSection(sec.uid)}
+                          onRemove={() => onRemoveSection(sec.uid)}
+                        />
+                      ))}
+                    </SortableContext>
+                  </CanvasScrollProvider>
 
                   {isDraggingFromLibrary && (
                     <div
