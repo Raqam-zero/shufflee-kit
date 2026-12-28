@@ -192,7 +192,7 @@ export function RightInspector({
                       >
                         <Select.ItemText>{fp.name}</Select.ItemText>
                         <span className="text-[10px] opacity-70">
-                          {fp.headingLabel} + {fp.bodyLabel}
+                          Heading: {fp.headingLabel} · Body: {fp.bodyLabel}
                         </span>
                       </Select.Item>
                     ))}

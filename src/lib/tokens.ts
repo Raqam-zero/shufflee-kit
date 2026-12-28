@@ -13,7 +13,7 @@ import {
 export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
   {
     id: "strongx",
-    name: "StrongX Yellow",
+    name: "Carbon Yellow",
     mode: "dark",
     tokens: {
       bg: "#000000",
@@ -86,7 +86,7 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
 export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
   {
     id: "strongx-display",
-    name: "StrongX (Unbounded)",
+    name: "Unbounded + Roboto",
     headingLabel: "Unbounded",
     bodyLabel: "Roboto",
     headingVar: "var(--font-unbounded), sans-serif",
@@ -94,7 +94,7 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
   },
   {
     id: "athletic-impact",
-    name: "Athletic Impact",
+    name: "Oswald + Inter",
     headingLabel: "Oswald",
     bodyLabel: "Inter",
     headingVar: "var(--font-oswald), sans-serif",
@@ -102,7 +102,7 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
   },
   {
     id: "modern-studio",
-    name: "Modern Studio",
+    name: "Space Grotesk + DM Sans",
     headingLabel: "Space Grotesk",
     bodyLabel: "DM Sans",
     headingVar: "var(--font-space-grotesk), sans-serif",
@@ -110,7 +110,7 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
   },
   {
     id: "editorial-luxury",
-    name: "Editorial Luxury",
+    name: "Playfair Display + Plus Jakarta Sans",
     headingLabel: "Playfair Display",
     bodyLabel: "Plus Jakarta Sans",
     headingVar: "var(--font-playfair), serif",
@@ -118,7 +118,7 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
   },
   {
     id: "tech-sharp",
-    name: "Tech Sharp",
+    name: "Syne + Poppins",
     headingLabel: "Syne",
     bodyLabel: "Poppins",
     headingVar: "var(--font-syne), sans-serif",
