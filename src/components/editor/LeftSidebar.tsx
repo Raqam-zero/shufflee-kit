@@ -29,7 +29,7 @@ export function LeftSidebar({
   return (
     <aside
       onMouseLeave={onLeaveSidebar}
-      className={`components-menu relative flex h-full w-[260px] shrink-0 flex-col select-none transition-colors duration-150 ${
+      className={`components-menu relative flex h-full w-[260px] shrink-0 flex-col select-none ${
         isDark
           ? "bg-[#1D1D1D] text-[#DFDFDF] border-r border-[#262626]"
           : "bg-[#FBFBFB] text-[#212529] shadow-[0_1px_2px_rgba(166,175,195,0.25)] border-r border-[#EEF1F4]"

@@ -70,7 +70,7 @@ export function TopToolbar({
                 onClick={() => onChangeTheme("light")}
                 aria-label="Light mode"
                 aria-pressed={theme === "light"}
-                className={`flex h-[34px] w-[34px] items-center justify-center rounded-[8px] transition-colors duration-150 ${
+                className={`flex h-[34px] w-[34px] items-center justify-center rounded-[8px] ${
                   theme === "light" ? pillBtnActiveCls : pillBtnIdleCls
                 }`}
               >
@@ -97,7 +97,7 @@ export function TopToolbar({
                 onClick={() => onChangeTheme("dark")}
                 aria-label="Dark mode"
                 aria-pressed={theme === "dark"}
-                className={`flex h-[34px] w-[34px] items-center justify-center rounded-[8px] transition-colors duration-150 ${
+                className={`flex h-[34px] w-[34px] items-center justify-center rounded-[8px] ${
                   theme === "dark" ? pillBtnActiveCls : pillBtnIdleCls
                 }`}
               >

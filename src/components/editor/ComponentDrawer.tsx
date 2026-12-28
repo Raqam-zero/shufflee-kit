@@ -149,7 +149,7 @@ export function ComponentDrawer({
           style={{
             animation: "drawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
           }}
-          className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(490px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer transition-colors duration-150 focus:outline-none ${
+          className={`fixed inset-y-0 left-[260px] z-40 flex w-[min(490px,calc(100vw-260px))] flex-col border-r shadow-shuffle-drawer focus:outline-none ${
             isDark
               ? "border-[#2E2E2E] bg-[#191919] text-[#DFDFDF]"
               : "border-[#E4EAEE] bg-[#F4F5F7] text-[#161E2E]"

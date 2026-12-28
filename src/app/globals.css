@@ -53,6 +53,13 @@
   --scrollbar-thumb: #565656;
 }
 
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition-property: none !important;
+  transition-duration: 0s !important;
+}
+
 html,
 body {
   margin: 0;

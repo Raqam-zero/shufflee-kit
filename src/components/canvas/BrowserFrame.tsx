@@ -117,7 +117,7 @@ export function BrowserFrame({
     <Tooltip.Provider delayDuration={200}>
       <div className="browser flex min-h-0 flex-1 flex-col px-5 pb-4">
         <div
-          className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] transition-all duration-300 ${
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] ${
             isDark
               ? "bg-[#1F1F1F] border border-[#2C2C2C] shadow-[0_8px_30px_rgba(0,0,0,0.45)]"
               : "bg-white shadow-shuffle-card"
@@ -159,7 +159,7 @@ export function BrowserFrame({
                         onClick={() => onChangeDevice(item.id)}
                         aria-label={`${item.label} preview`}
                         aria-pressed={isActive}
-                        className={`flex items-center justify-center rounded p-1 transition-colors ${
+                        className={`flex items-center justify-center rounded p-1 ${
                           isActive
                             ? "text-[#3758F9]"
                             : isDark
@@ -193,7 +193,7 @@ export function BrowserFrame({
                 setDropRef(node);
               }}
               onClick={() => onSelectSection(null)}
-              className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden p-8 text-center select-none transition-colors ${
+              className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden p-8 text-center select-none ${
                 isDark ? "bg-[#1A1A1A] text-white" : "bg-white text-[#161E2E]"
               } ${
                 isOver || isDraggingFromLibrary
@@ -239,7 +239,7 @@ export function BrowserFrame({
             <div
               ref={viewportRef}
               onClick={() => onSelectSection(null)}
-              className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden transition-colors ${
+              className={`shuffle-scroll relative flex flex-1 justify-center overflow-y-auto overflow-x-hidden ${
                 isFramedNarrow
                   ? isDark
                     ? "bg-[#161616] py-5"
@@ -255,7 +255,7 @@ export function BrowserFrame({
                   height: `${scaledHeight}px`,
                   ...tokenStyle,
                 }}
-                className={`sk-canvas relative shrink-0 overflow-hidden transition-all duration-200 ${
+                className={`sk-canvas relative shrink-0 overflow-hidden ${
                   isFramedNarrow ? "rounded-lg shadow-lg" : ""
                 } ${
                   isOver || isDraggingFromLibrary

@@ -83,7 +83,7 @@ export function RightInspector({
   return (
     <aside
       id="content-sidebar-menu"
-      className={`hidden lg:flex h-full w-[260px] shrink-0 flex-col border-l transition-colors duration-150 ${
+      className={`hidden lg:flex h-full w-[260px] shrink-0 flex-col border-l ${
         isDark
           ? "border-[#262626] bg-[#1D1D1D] text-[#DFDFDF]"
           : "border-[#E4EAEE] bg-white text-[#161E2E]"

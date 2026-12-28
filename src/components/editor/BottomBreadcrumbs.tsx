@@ -32,7 +32,7 @@ export function BottomBreadcrumbs({
   return (
     <footer
       id="content-breadcrumbs"
-      className={`flex h-[32px] shrink-0 items-center justify-between border-t px-3 text-[11px] font-medium select-none transition-colors duration-150 ${
+      className={`flex h-[32px] shrink-0 items-center justify-between border-t px-3 text-[11px] font-medium select-none ${
         isDark
           ? "border-[#262626] bg-[#1D1D1D] text-[#A3A3A3]"
           : "border-[#E4EAEE] bg-white text-[#586E99]"

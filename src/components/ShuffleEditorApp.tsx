@@ -273,17 +273,42 @@ export function ShuffleEditorApp() {
     [commitConfig, showToast]
   );
 
+  const runInstantThemeSwitch = useCallback((fn: () => void) => {
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    fn();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.classList.remove("theme-switching");
+      });
+    });
+  }, []);
+
+  const handleChangeEditorTheme = useCallback(
+    (nextTheme: EditorThemeMode) => {
+      runInstantThemeSwitch(() => setEditorTheme(nextTheme));
+    },
+    [runInstantThemeSwitch]
+  );
+
   const handleUpdateSettings = useCallback(
     (partial: Partial<SiteSettings>) => {
-      commitConfig((prev) => ({
-        ...prev,
-        settings: { ...prev.settings, ...partial },
-      }));
+      const apply = () => {
+        commitConfig((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, ...partial },
+        }));
+      };
+      if (partial.themeId) {
+        runInstantThemeSwitch(apply);
+      } else {
+        apply();
+      }
       if (partial.animationPreset) {
         setReplayKey((k) => k + 1);
       }
     },
-    [commitConfig]
+    [commitConfig, runInstantThemeSwitch]
   );
 
   const handleUpdateContent = useCallback(
@@ -451,7 +476,7 @@ export function ShuffleEditorApp() {
         <main id="main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TopToolbar
             theme={editorTheme}
-            onChangeTheme={setEditorTheme}
+            onChangeTheme={handleChangeEditorTheme}
             onShuffleAll={handleShuffleAll}
             onReplayAnimations={() => setReplayKey((k) => k + 1)}
             onOpenExportModal={() => setExportModalOpen(true)}
