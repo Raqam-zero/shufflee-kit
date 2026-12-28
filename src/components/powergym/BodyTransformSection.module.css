@@ -1,0 +1,335 @@
+.section {
+  position: relative;
+  width: 100%;
+  height: 380vh;
+  background-color: #09090b;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  scroll-margin-top: 64px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Desktop Sticky Scroll-Driven Stage */
+.desktopStage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spotlightBeam {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 44% 68% at 44% 52%,
+      rgba(239, 217, 21, 0.28) 0%,
+      rgba(239, 217, 21, 0.1) 46%,
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 36% 54% at 64% 48%,
+      rgba(239, 217, 21, 0.14) 0%,
+      transparent 70%
+    );
+}
+
+.splitHeadlineWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.splitWord {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.2vw, 76px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.desktopCardsColumn {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  will-change: transform, opacity;
+}
+
+/* Interactive Before/After Card (Fitlee exact card structure in Power Gym yellow/obsidian) */
+.card {
+  width: 410px;
+  max-width: 100%;
+  border-radius: 16px;
+  background-color: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.compareFrame {
+  position: relative;
+  width: 100%;
+  height: 440px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  background-color: #0d0d10;
+}
+
+.compareImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  pointer-events: none;
+  display: block;
+}
+
+.beforeClipLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.pillBefore,
+.pillAfter {
+  position: absolute;
+  top: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.pillBefore {
+  left: 16px;
+  background-color: rgba(9, 9, 11, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+}
+
+.pillAfter {
+  right: 16px;
+  background-color: var(--color-yellow);
+  color: #070708;
+}
+
+.dividerHitArea {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56px;
+  transform: translateX(-50%);
+  z-index: 4;
+  cursor: ew-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.dividerLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background-color: var(--color-yellow);
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-shadow: 0 0 14px rgba(239, 217, 21, 0.45);
+}
+
+.dividerHandle {
+  position: relative;
+  z-index: 1;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: var(--color-yellow);
+  color: #070708;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.cardFooter {
+  padding: 18px 22px 20px;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  background-color: #111114;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.memberInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.memberName {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0;
+}
+
+.memberSub {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.56);
+  margin: 0;
+}
+
+.metricBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.metricDelta {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--color-yellow);
+}
+
+.metricLabel {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+/* Mobile / Tablet Stage (hidden on desktop) */
+.mobileStage {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .section {
+    height: auto;
+  }
+
+  .desktopStage {
+    display: none;
+  }
+
+  .mobileStage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+    padding: 72px 24px;
+    overflow: hidden;
+  }
+
+  .mobileHeading {
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 7.5vw, 40px);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+    text-align: center;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .mobileCardsStack {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .card {
+    width: 100%;
+  }
+
+  .compareFrame {
+    height: 390px;
+  }
+
+  .memberName {
+    font-size: 17px;
+  }
+
+  .metricDelta {
+    font-size: 22px;
+  }
+}

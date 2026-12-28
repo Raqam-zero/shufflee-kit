@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import {
+  Cairo,
   DM_Sans,
+  IBM_Plex_Sans_Arabic,
   Inter,
   Oswald,
   Playfair_Display,
   Plus_Jakarta_Sans,
   Poppins,
+  Roboto,
   Space_Grotesk,
   Syne,
+  Unbounded,
 } from "next/font/google";
+import { LanguageProvider } from "@/context/LanguageContext";
 import "./globals.css";
 
 const basierCircle = localFont({
@@ -20,6 +25,32 @@ const basierCircle = localFont({
     { path: "../../public/fonts/basiercircle-bold-webfont.woff2", weight: "700", style: "normal" },
   ],
   variable: "--font-basier",
+  display: "swap",
+});
+
+const unbounded = Unbounded({
+  subsets: ["latin"],
+  variable: "--font-unbounded",
+  display: "swap",
+});
+
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-roboto",
+  display: "swap",
+});
+
+const cairo = Cairo({
+  subsets: ["arabic", "latin"],
+  variable: "--font-cairo",
+  display: "swap",
+});
+
+const ibmArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-arabic",
   display: "swap",
 });
 
@@ -73,9 +104,9 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "ShuffleKit — Modular Template Builder",
+  title: "ShuffleKit — Power Gym Modular Template Builder",
   description:
-    "Assemble and shuffle client websites by mixing token-driven section variants with unified typography, themes, and motion.",
+    "Assemble and shuffle client websites using real Power Gym homepage sections with global design tokens and unified motion.",
 };
 
 export default function RootLayout({
@@ -85,6 +116,10 @@ export default function RootLayout({
 }>) {
   const fontClasses = [
     basierCircle.variable,
+    unbounded.variable,
+    roboto.variable,
+    cairo.variable,
+    ibmArabic.variable,
     oswald.variable,
     inter.variable,
     spaceGrotesk.variable,
@@ -97,7 +132,9 @@ export default function RootLayout({
 
   return (
     <html lang="en" className={fontClasses}>
-      <body className="antialiased overflow-x-hidden">{children}</body>
+      <body className="antialiased overflow-x-hidden">
+        <LanguageProvider initialLang="en">{children}</LanguageProvider>
+      </body>
     </html>
   );
 }

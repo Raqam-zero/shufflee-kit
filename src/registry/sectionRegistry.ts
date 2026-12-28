@@ -1,164 +1,185 @@
+"use client";
+
+import React from "react";
 import {
   NichePack,
   SectionCategory,
+  SectionComponentProps,
   SectionRegistryEntry,
 } from "@/types/shufflekit";
-import {
-  GymHeaderCentered,
-  GymHeaderMinimal,
-  GymHeaderSplit,
-} from "@/components/sections/headers";
-import {
-  GymHeroCentered,
-  GymHeroEditorial,
-  GymHeroSplit,
-} from "@/components/sections/heroes";
-import {
-  GymPricingCards,
-  GymPricingContrast,
-  GymPricingRows,
-} from "@/components/sections/pricing";
-import {
-  GymFooterBanner,
-  GymFooterColumns,
-  GymFooterMinimal,
-} from "@/components/sections/footers";
+import { PowerGymHeader } from "@/components/powergym/PowerGymHeader";
+import { HeroSection } from "@/components/powergym/HeroSection";
+import { DoubleTicker } from "@/components/powergym/DoubleTicker";
+import { OurServices } from "@/components/powergym/OurServices";
+import { FeatureOneSection } from "@/components/powergym/FeatureOneSection";
+import { BodyTransformSection } from "@/components/powergym/BodyTransformSection";
+import { ExpertTrainersSection } from "@/components/powergym/ExpertTrainersSection";
+import { AllBranchesSection } from "@/components/powergym/AllBranchesSection";
+import { TestimonialsSection } from "@/components/powergym/TestimonialsSection";
+import { PricingSection } from "@/components/powergym/PricingSection";
+import { FaqSection } from "@/components/powergym/FaqSection";
+import { TrialSignupSection } from "@/components/powergym/TrialSignupSection";
+import { Footer } from "@/components/powergym/Footer";
 
 export const CATEGORY_LABELS: Record<SectionCategory, string> = {
   header: "Headers",
   hero: "Heroes",
+  ticker: "Ticker",
+  services: "Services",
   features: "Features",
-  pricing: "Pricing",
+  transformations: "Transformations",
+  trainers: "Trainers",
+  branches: "Branches",
   testimonials: "Testimonials",
+  pricing: "Pricing",
+  faq: "FAQ",
   cta: "Call to Action",
   footer: "Footers",
 };
 
 export const NICHE_LABELS: Record<NichePack, string> = {
-  gym: "Gym & Fitness",
+  gym: "Power Gym",
   restaurant: "Restaurant",
   clinic: "Clinic & Wellness",
 };
 
+// Adapters wrapping each real Power-Gym homepage component into SectionComponentProps
+const PgHeaderAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
+  React.createElement(PowerGymHeader, { compact });
+const PgHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeroSection);
+const PgTickerAdapter: React.FC<SectionComponentProps> = () => React.createElement(DoubleTicker);
+const PgServicesAdapter: React.FC<SectionComponentProps> = () => React.createElement(OurServices);
+const PgFeaturesAdapter: React.FC<SectionComponentProps> = () => React.createElement(FeatureOneSection);
+const PgTransformAdapter: React.FC<SectionComponentProps> = () => React.createElement(BodyTransformSection);
+const PgTrainersAdapter: React.FC<SectionComponentProps> = () => React.createElement(ExpertTrainersSection);
+const PgBranchesAdapter: React.FC<SectionComponentProps> = () => React.createElement(AllBranchesSection);
+const PgTestimonialsAdapter: React.FC<SectionComponentProps> = () => React.createElement(TestimonialsSection);
+const PgPricingAdapter: React.FC<SectionComponentProps> = () => React.createElement(PricingSection);
+const PgFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(FaqSection);
+const PgTrialCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(TrialSignupSection);
+const PgFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(Footer);
+
 /**
  * Single Source of Truth — Section Registry.
- * Adding a new section variant later = 1 component + 1 entry here. Zero editor changes.
+ * Populated with all 13 homepage sections extracted from Raqam-zero/Power-Gym.
  */
 export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
-  // HEADERS (3)
   {
-    id: "gym-header-1",
+    id: "pg-header-1",
     category: "header",
-    name: "Split Classic Nav",
+    name: "Power Gym Navbar",
     niche: "gym",
     styleTags: ["dark", "bold"],
-    thumbnailLabel: "Header 1 — Split Classic",
-    component: GymHeaderSplit,
+    thumbnailLabel: "Header — Power Gym Navbar",
+    component: PgHeaderAdapter,
   },
   {
-    id: "gym-header-2",
-    category: "header",
-    name: "Editorial Centered Nav",
-    niche: "gym",
-    styleTags: ["luxury", "minimal"],
-    thumbnailLabel: "Header 2 — Centered Bar",
-    component: GymHeaderCentered,
-  },
-  {
-    id: "gym-header-3",
-    category: "header",
-    name: "Floating Capsule Nav",
-    niche: "gym",
-    styleTags: ["light", "minimal"],
-    thumbnailLabel: "Header 3 — Floating Capsule",
-    component: GymHeaderMinimal,
-  },
-
-  // HEROES (3)
-  {
-    id: "gym-hero-1",
+    id: "pg-hero-1",
     category: "hero",
-    name: "Split Performance Hero",
+    name: "Power Gym Video Hero",
     niche: "gym",
     styleTags: ["dark", "bold"],
-    thumbnailLabel: "Hero 1 — Split Media + Stats",
-    component: GymHeroSplit,
+    thumbnailLabel: "Hero — Power Gym Video Hero",
+    component: PgHeroAdapter,
   },
   {
-    id: "gym-hero-2",
-    category: "hero",
-    name: "Centered Impact Hero",
+    id: "pg-ticker-1",
+    category: "ticker",
+    name: "Crossing Marquee Ticker",
     niche: "gym",
-    styleTags: ["bold", "minimal"],
-    thumbnailLabel: "Hero 2 — Centered Display",
-    component: GymHeroCentered,
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Ticker — Double Ribbon Marquee",
+    component: PgTickerAdapter,
   },
   {
-    id: "gym-hero-3",
-    category: "hero",
-    name: "Asymmetric Editorial Hero",
+    id: "pg-services-1",
+    category: "services",
+    name: "Our Services (5 Columns)",
     niche: "gym",
-    styleTags: ["luxury", "dark"],
-    thumbnailLabel: "Hero 3 — Editorial Grid",
-    component: GymHeroEditorial,
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Services — 5 Image Columns",
+    component: PgServicesAdapter,
   },
-
-  // PRICING (3)
   {
-    id: "gym-pricing-1",
-    category: "pricing",
-    name: "3-Column Cards Pricing",
+    id: "pg-features-1",
+    category: "features",
+    name: "Stats & Facility Carousel",
     niche: "gym",
     styleTags: ["dark", "minimal"],
-    thumbnailLabel: "Pricing 1 — 3-Column Cards",
-    component: GymPricingCards,
+    thumbnailLabel: "Features — Stats + Carousel",
+    component: PgFeaturesAdapter,
   },
   {
-    id: "gym-pricing-2",
-    category: "pricing",
-    name: "Accent Spotlight Pricing",
+    id: "pg-transformations-1",
+    category: "transformations",
+    name: "Body Transformation Slider",
     niche: "gym",
-    styleTags: ["bold", "luxury"],
-    thumbnailLabel: "Pricing 2 — Contrast Spotlight",
-    component: GymPricingContrast,
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Transformations — Before/After",
+    component: PgTransformAdapter,
   },
   {
-    id: "gym-pricing-3",
-    category: "pricing",
-    name: "Stacked Tier Rows",
+    id: "pg-trainers-1",
+    category: "trainers",
+    name: "Expert Trainers Showcase",
     niche: "gym",
-    styleTags: ["light", "minimal"],
-    thumbnailLabel: "Pricing 3 — Stacked Rows",
-    component: GymPricingRows,
+    styleTags: ["dark", "luxury"],
+    thumbnailLabel: "Trainers — Coaches Grid",
+    component: PgTrainersAdapter,
   },
-
-  // FOOTERS (3)
   {
-    id: "gym-footer-1",
-    category: "footer",
-    name: "3-Column Studio Footer",
+    id: "pg-branches-1",
+    category: "branches",
+    name: "All 10 Branches & Map",
     niche: "gym",
     styleTags: ["dark", "minimal"],
-    thumbnailLabel: "Footer 1 — 3-Column",
-    component: GymFooterColumns,
+    thumbnailLabel: "Branches — 10 Locations + Map",
+    component: PgBranchesAdapter,
   },
   {
-    id: "gym-footer-2",
-    category: "footer",
-    name: "Minimal Centered Footer",
+    id: "pg-testimonials-1",
+    category: "testimonials",
+    name: "Testimonials Marquee",
     niche: "gym",
-    styleTags: ["light", "minimal"],
-    thumbnailLabel: "Footer 2 — Minimal Band",
-    component: GymFooterMinimal,
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Testimonials — Member Reviews",
+    component: PgTestimonialsAdapter,
   },
   {
-    id: "gym-footer-3",
-    category: "footer",
-    name: "CTA Banner Footer",
+    id: "pg-pricing-1",
+    category: "pricing",
+    name: "Power Gym Membership Plans",
     niche: "gym",
-    styleTags: ["bold", "luxury"],
-    thumbnailLabel: "Footer 3 — Accent Banner",
-    component: GymFooterBanner,
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Pricing — Membership Cards",
+    component: PgPricingAdapter,
+  },
+  {
+    id: "pg-faq-1",
+    category: "faq",
+    name: "Frequently Asked Questions",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "FAQ — Expandable Questions",
+    component: PgFaqAdapter,
+  },
+  {
+    id: "pg-cta-1",
+    category: "cta",
+    name: "Free 7-Day Trial Signup",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "CTA — 7-Day Trial Form",
+    component: PgTrialCtaAdapter,
+  },
+  {
+    id: "pg-footer-1",
+    category: "footer",
+    name: "Power Gym Footer",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Footer — Power Gym Links & Info",
+    component: PgFooterAdapter,
   },
 ] as const;
 
