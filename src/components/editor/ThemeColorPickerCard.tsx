@@ -1,8 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { ColorPicker, ColorPickerPanel } from "@/components/reui/color-picker";
+import {
+  ColorPicker,
+  ColorPickerContent,
+  ColorPickerPanel,
+} from "@/components/reui/color-picker";
 import { Card, CardContent } from "@/components/ui/card";
+import { PopoverTrigger } from "@/components/ui/popover";
 import { resolveActiveTheme } from "@/lib/tokens";
 import {
   CustomThemeColors,
@@ -42,7 +47,7 @@ export function ThemeColorPickerCard({
   onUpdateSettings,
 }: ThemeColorPickerCardProps) {
   const isDarkEditor = editorTheme === "dark";
-  const [activeRole, setActiveRole] = useState<ThemeColorRole>("accent");
+  const [openRole, setOpenRole] = useState<ThemeColorRole | null>(null);
 
   const resolved = resolveActiveTheme(settings);
   const currentTheme: CustomThemeColors = {
@@ -55,18 +60,13 @@ export function ThemeColorPickerCard({
     button: resolved.tokens.button,
   };
 
-  const activeValue =
-    activeRole === "button"
-      ? (currentTheme.button ?? currentTheme.accent)
-      : currentTheme[activeRole];
-
-  const handleColorChange = (nextColor: string | null) => {
+  const handleColorChange = (roleId: ThemeColorRole, nextColor: string | null) => {
     if (!nextColor) return;
     const next: CustomThemeColors = {
       ...currentTheme,
-      [activeRole]: nextColor,
+      [roleId]: nextColor,
     };
-    if (activeRole === "accent" && !settings.customTheme?.button) {
+    if (roleId === "accent" && !settings.customTheme?.button) {
       next.button = nextColor;
     }
     onUpdateSettings({ customTheme: next });
@@ -100,36 +100,94 @@ export function ThemeColorPickerCard({
   return (
     <Card size="sm" className="w-full shadow-none">
       <CardContent className="space-y-2.5 px-2.5">
-        {/* Theme Color Roles: Primary, Buttons, Background, Surface, Text */}
-        <div className="grid grid-cols-2 gap-1">
-          {ROLE_LABELS.map((role, idx) => {
-            const selected = activeRole === role.id;
+        {/* Theme Color Role Cards: click any card to open its ColorPicker Popover */}
+        <div className="space-y-1.5">
+          {ROLE_LABELS.map((role) => {
+            const isOpen = openRole === role.id;
             const roleColor =
               role.id === "button"
                 ? (currentTheme.button ?? currentTheme.accent)
                 : currentTheme[role.id];
+
             return (
-              <button
+              <ColorPicker
                 key={role.id}
-                type="button"
-                onClick={() => setActiveRole(role.id)}
-                title={`Customize ${role.label} color`}
-                className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10.5px] font-semibold transition-colors ${
-                  idx === ROLE_LABELS.length - 1 ? "col-span-2" : ""
-                } ${
-                  selected
-                    ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
-                    : isDarkEditor
-                      ? "border-[#333333] bg-[#1F1F1F] text-[#B5B5B5] hover:border-[#4A4A4A]"
-                      : "border-[#E4EAEE] bg-white text-[#475569] hover:border-[#CBD5E1]"
-                }`}
+                value={roleColor}
+                onValueChange={(nextColor) => handleColorChange(role.id, nextColor)}
+                open={isOpen}
+                onOpenChange={(next) =>
+                  setOpenRole((prev) =>
+                    next ? role.id : prev === role.id ? null : prev
+                  )
+                }
+                alpha
+                swatches={SWATCHES}
+                aria-label={`${role.label} color`}
               >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
-                  style={{ backgroundColor: roleColor }}
-                />
-                <span className="truncate">{role.label}</span>
-              </button>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    data-color-role={role.id}
+                    title={`Customize ${role.label} color`}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                      isOpen
+                        ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
+                        : isDarkEditor
+                          ? "border-[#333333] bg-[#1F1F1F] text-[#E5E5E5] hover:border-[#4A4A4A]"
+                          : "border-[#E4EAEE] bg-white text-[#1E293B] hover:border-[#CBD5E1]"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-4 w-4 shrink-0 rounded border border-black/15 shadow-sm"
+                        style={{ backgroundColor: roleColor }}
+                      />
+                      <span className="truncate text-[11.5px] font-semibold">
+                        {role.label}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] uppercase opacity-70">
+                      {roleColor}
+                    </span>
+                  </button>
+                </PopoverTrigger>
+
+                <ColorPickerContent
+                  side="left"
+                  align="start"
+                  sideOffset={12}
+                  collisionPadding={12}
+                  onInteractOutside={(event) => {
+                    const target = event.target as HTMLElement | null;
+                    if (target?.closest?.("[data-color-role]")) {
+                      event.preventDefault();
+                    }
+                  }}
+                  className={`w-[272px] p-3 ${
+                    isDarkEditor
+                      ? "dark-mode bg-[#262626] text-white ring-[#3A3A3A]"
+                      : "bg-white text-[#161E2E] ring-[#E4EAEE]"
+                  }`}
+                >
+                  <div
+                    className={`mb-1 flex items-center justify-between border-b pb-2 ${
+                      isDarkEditor ? "border-[#363636]" : "border-[#EEF1F4]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-[11.5px] font-semibold">
+                      <span
+                        className="h-3 w-3 rounded-full border border-black/15"
+                        style={{ backgroundColor: roleColor }}
+                      />
+                      {role.label}
+                    </span>
+                    <span className="font-mono text-[10.5px] uppercase opacity-70">
+                      {roleColor}
+                    </span>
+                  </div>
+                  <ColorPickerPanel className="w-full max-w-full [&_[data-slot=color-picker-swatches]]:[--color-picker-swatch-size:1.35rem]" />
+                </ColorPickerContent>
+              </ColorPicker>
             );
           })}
         </div>
@@ -169,17 +227,6 @@ export function ThemeColorPickerCard({
             Light Base
           </button>
         </div>
-
-        {/* ReUI @reui/c-color-picker-1 Inline Panel */}
-        <ColorPicker
-          value={activeValue}
-          onValueChange={handleColorChange}
-          alpha
-          swatches={SWATCHES}
-          aria-label={`Color theme ${activeRole}`}
-        >
-          <ColorPickerPanel className="w-full max-w-full [&_[data-slot=color-picker-swatches]]:[--color-picker-swatch-size:1.25rem]" />
-        </ColorPicker>
       </CardContent>
     </Card>
   );
