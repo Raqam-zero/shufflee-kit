@@ -55,6 +55,28 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
+const clashGrotesk = localFont({
+  src: [
+    { path: "../../public/fonts/clash-grotesk-600.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/clash-grotesk-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-clash-grotesk",
+  display: "swap",
+});
+
+const interDisplay = localFont({
+  src: [
+    { path: "../../public/fonts/inter-display-400.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/inter-display-500.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/inter-display-600.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/inter-display-700.woff2", weight: "700", style: "normal" },
+    { path: "../../public/fonts/inter-display-800.woff2", weight: "800", style: "normal" },
+    { path: "../../public/fonts/inter-display-900.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-inter-display",
+  display: "swap",
+});
+
 const roboto = Roboto({
   subsets: ["latin"],
   weight: ["400", "500", "700"],
@@ -140,6 +162,8 @@ export default function RootLayout({
     unbounded.variable,
     geist.variable,
     jetbrainsMono.variable,
+    clashGrotesk.variable,
+    interDisplay.variable,
     roboto.variable,
     cairo.variable,
     ibmArabic.variable,

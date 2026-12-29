@@ -1,0 +1,138 @@
+"use client";
+
+import React from "react";
+import Image from "next/image";
+import { ASSETS, GYM_CLUBS, type GymClub } from "./repRepublicData";
+import {
+  ClubCardioIcon,
+  ClubFlagIcon,
+  ClubPowerliftingIcon,
+  ClubWellnessIcon,
+  LocationTabIcon,
+} from "./RepRepublicIcons";
+import { RrCeoCard, RrOrangeTicker, RrVisualBreakImage } from "./RepRepublicPrimitives";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import styles from "./RepRepublic.module.css";
+
+function ClubBadgeIcon({ icon }: { icon: GymClub["badgeIcon"] }) {
+  switch (icon) {
+    case "flagship":
+      return <ClubFlagIcon className="h-4 w-4" />;
+    case "powerlifting":
+      return <ClubPowerliftingIcon className="h-4 w-4" />;
+    case "wellness":
+      return <ClubWellnessIcon className="h-4 w-4" />;
+    case "cardio":
+      return <ClubCardioIcon className="h-4 w-4" />;
+  }
+}
+
+export function RrGymClubsSection() {
+  return (
+    <div className={styles.rrRoot}>
+      <section
+        id="rr-locations"
+        style={{
+          backgroundColor: "var(--color-accent, #ff4400)",
+          color: "var(--color-accent-contrast, #090909)",
+          paddingBlock: "clamp(48px, 6cqw, 88px)",
+        }}
+      >
+        <div className={styles.rrContainer}>
+          <div className={styles.rrSplitGrid}>
+            {/* Left Sticky Column */}
+            <div className={styles.rrSplitLeft}>
+              <div className={styles.rrSplitSticky}>
+                <div className={`${styles.rrBadge} inline-flex items-center gap-2 text-[15px] font-medium`}>
+                  <LocationTabIcon className="h-5 w-5" />
+                  <span>Gym Locations</span>
+                </div>
+
+                <h2
+                  className={`${styles.rrDisplay} mt-3 text-[clamp(42px,5.8cqw,80px)] font-semibold leading-[0.95] tracking-[-0.04em]`}
+                >
+                  <AnimatedWords text="Our Gym Clubs" startDelay={40} stepMs={48} />
+                </h2>
+
+                <p className="mt-5 max-w-[360px] text-[16px] font-medium leading-[1.5] opacity-85">
+                  <AnimatedWords
+                    text="We run sessions across our top-tier facilities"
+                    startDelay={140}
+                    stepMs={18}
+                  />
+                </p>
+
+                <div className="mt-7">
+                  <RrCeoCard label="Talk to CEO" variant="dark" />
+                </div>
+              </div>
+            </div>
+
+            {/* Right Framed Club Cards */}
+            <div className={styles.rrSplitRight}>
+              {GYM_CLUBS.map((club, idx) => (
+                <article
+                  key={club.slug}
+                  style={{
+                    backgroundColor: "var(--color-bg, #090909)",
+                    color: "var(--color-text, #f5f5f0)",
+                    borderColor: "var(--color-border, rgba(255,255,255,0.16))",
+                    borderRadius: "min(var(--radius, 10px), 12px)",
+                    "--sk-elem-delay": `${idx * 75}ms`,
+                  } as React.CSSProperties}
+                  className={`${styles.rrCard} group overflow-hidden border p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.22)]`}
+                >
+                  <div className="relative aspect-[550/360] w-full overflow-hidden rounded-[8px] bg-[#090909]">
+                    <Image
+                      src={club.image.src}
+                      alt={club.image.alt}
+                      width={club.image.width}
+                      height={club.image.height}
+                      loading="eager"
+                      sizes="(max-width: 1024px) 100vw, 620px"
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+
+                    <span
+                      style={{
+                        backgroundColor: "var(--color-accent, #fff569)",
+                        color: "var(--color-accent-contrast, #090909)",
+                      }}
+                      className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold shadow-sm"
+                    >
+                      <ClubBadgeIcon icon={club.badgeIcon} />
+                      <span>{club.badge}</span>
+                    </span>
+                  </div>
+
+                  <div className="px-1.5 pt-4 pb-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className={`${styles.rrDisplay} text-[26px] font-semibold leading-tight tracking-[-0.02em]`}>
+                        {club.name}
+                      </h3>
+                      <span
+                        className="text-[12px] font-semibold uppercase tracking-wider"
+                        style={{ color: "var(--color-accent, #ff4400)" }}
+                      >
+                        {club.spotsLeft}
+                      </span>
+                    </div>
+                    <p
+                      className="mt-2 text-[15px] font-medium leading-[1.5]"
+                      style={{ color: "var(--color-muted, #9a9a94)" }}
+                    >
+                      {club.description}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <RrVisualBreakImage image={ASSETS.breakSled} />
+      <RrOrangeTicker inverted />
+    </div>
+  );
+}

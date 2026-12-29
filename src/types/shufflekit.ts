@@ -39,6 +39,7 @@ export type ThemePresetId =
 export type FontPairingId =
   | "strongx-display"
   | "heavyset-volt"
+  | "rep-republic"
   | "athletic-impact"
   | "modern-studio"
   | "editorial-luxury"

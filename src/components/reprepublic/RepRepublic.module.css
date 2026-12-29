@@ -1,0 +1,511 @@
+/* Rep Republic Sections — Container-Query (@container sk-viewport) Responsive Styles
+   Wired to ShuffleKit Global CSS Variables (--color-bg, --color-surface, --color-text,
+   --color-muted, --color-accent, --color-accent-contrast, --color-btn-bg, --color-btn-text,
+   --color-border, --font-heading, --font-body, --container-max, --radius) */
+
+.rrRoot {
+  width: 100%;
+  background-color: var(--color-bg, #090909);
+  color: var(--color-text, #f5f5f0);
+  font-family: var(--font-body, var(--font-inter-display), sans-serif);
+}
+
+.rrDisplay {
+  font-family: var(--font-heading, var(--font-clash-grotesk), sans-serif);
+}
+
+.rrContainer {
+  width: 100%;
+  max-width: var(--container-max, 1280px);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.rrContainerWide {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+/* Header */
+.rrHeader {
+  position: relative;
+  z-index: 40;
+  width: 100%;
+  height: 64px;
+  background-color: var(--color-bg, #090909);
+  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+}
+
+.rrHeaderInner {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rrDesktopNav {
+  display: none;
+  align-items: center;
+  gap: 28px;
+}
+
+.rrMobileMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background-color: var(--color-surface, #161616);
+  color: var(--color-text, #f5f5f0);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+}
+
+/* Hero Section */
+.rrHero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 620px;
+  width: 100%;
+  overflow: hidden;
+  background-color: #090909;
+  color: var(--color-accent, #fff569);
+}
+
+.rrHeroDesktopTitle {
+  display: none;
+}
+
+.rrHeroMobileTitle {
+  display: flex;
+  flex-direction: column;
+}
+
+.rrHeroCeoDesktop {
+  display: none;
+}
+
+.rrHeroBottomInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+.rrHeroCtaRow {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* Experience Section */
+.rrExperienceGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 40px;
+}
+
+/* Programs Sticky Two-Column */
+.rrSplitGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+}
+
+.rrSplitLeft {
+  min-width: 0;
+}
+
+.rrSplitSticky {
+  position: static;
+}
+
+.rrSplitRight {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* Process 3x2 Grid */
+.rrProcessGrid {
+  margin-top: 44px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+/* Testimonials Grid */
+.rrTestiRows {
+  position: relative;
+  z-index: 10;
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.rrTestiTwoCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: 28px;
+}
+
+.rrTestiStickyHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.rrTestiStaggerRight,
+.rrTestiStaggerLeft {
+  margin-top: 0;
+}
+
+/* FAQ Two-Column */
+.rrFaqGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: 40px;
+}
+
+.rrFaqVideoSticky {
+  position: static;
+}
+
+/* Blog 4-Column Staggered Grid */
+.rrBlogGrid {
+  margin-top: 44px;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: 24px;
+}
+
+.rrBlogCardMedia {
+  height: 240px;
+}
+
+/* Footer Layout */
+.rrFooterUpper {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.rrFooterNav {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+/* Container-Query Breakpoints */
+@container sk-viewport (min-width: 640px) {
+  .rrContainer,
+  .rrContainerWide {
+    padding-inline: 28px;
+  }
+
+  .rrHeroCtaRow {
+    flex-direction: row;
+    width: auto;
+  }
+
+  .rrBlogGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container sk-viewport (min-width: 768px) {
+  .rrProcessGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rrTestiTwoCol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container sk-viewport (min-width: 1024px) {
+  .rrContainer,
+  .rrContainerWide {
+    padding-inline: 36px;
+  }
+
+  .rrDesktopNav {
+    display: flex;
+  }
+
+  .rrMobileMenuBtn {
+    display: none;
+  }
+
+  .rrHeroDesktopTitle {
+    display: flex;
+  }
+
+  .rrHeroMobileTitle {
+    display: none;
+  }
+
+  .rrHeroCeoDesktop {
+    display: flex;
+  }
+
+  .rrHeroBottomInner {
+    max-width: 480px;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .rrExperienceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px;
+  }
+
+  .rrSplitGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .rrSplitLeft {
+    grid-column: span 5 / span 5;
+  }
+
+  .rrSplitRight {
+    grid-column: span 7 / span 7;
+  }
+
+  .rrSplitSticky {
+    position: sticky;
+    top: 32px;
+  }
+
+  .rrProcessGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rrTestiRows {
+    margin-top: 96px;
+    gap: 56px;
+  }
+
+  .rrTestiTwoCol {
+    gap: 48px;
+  }
+
+  .rrTestiStaggerRight {
+    margin-top: 112px;
+    margin-left: auto;
+  }
+
+  .rrTestiStaggerLeft {
+    margin-top: 72px;
+    margin-right: auto;
+  }
+
+  .rrFaqGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 48px;
+  }
+
+  .rrFaqLeft {
+    grid-column: span 6 / span 6;
+  }
+
+  .rrFaqRight {
+    grid-column: span 6 / span 6;
+  }
+
+  .rrFaqVideoSticky {
+    position: sticky;
+    top: 32px;
+  }
+
+  .rrBlogGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .rrBlogTier0 {
+    height: 238px;
+  }
+
+  .rrBlogTier1 {
+    height: 298px;
+  }
+
+  .rrBlogTier2 {
+    height: 368px;
+  }
+
+  .rrBlogTier3 {
+    height: 432px;
+  }
+
+  .rrFooterUpper {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .rrFooterNav {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+}
+
+/* Native Rep Republic Scoped Animations */
+.rrRoll {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.rrRollInner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(0%);
+}
+
+.rrRollClone {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(105%);
+}
+
+.rrRollGroup:hover .rrRollInner,
+.rrRollGroup:focus-visible .rrRollInner {
+  transform: translateY(-105%);
+}
+
+.rrRollGroup:hover .rrRollClone,
+.rrRollGroup:focus-visible .rrRollClone {
+  transform: translateY(0%);
+}
+
+@keyframes rrMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.rrMarqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: rrMarquee 32s linear infinite;
+  will-change: transform;
+}
+
+.rrMarqueeTrackSlow {
+  display: flex;
+  width: max-content;
+  animation: rrMarquee 42s linear infinite;
+  will-change: transform;
+}
+
+.rrMarqueeTrackReverse {
+  display: flex;
+  width: max-content;
+  animation: rrMarquee 26s linear infinite reverse;
+  will-change: transform;
+}
+
+.rrMarqueeWrap:hover .rrMarqueeTrackSlow {
+  animation-play-state: paused;
+}
+
+@keyframes rrArrowBounce {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.rrArrowBounce {
+  animation: rrArrowBounce 2s ease-in-out infinite;
+}
+
+@keyframes rrAccordionDown {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes rrAccordionUp {
+  from {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+.rrAccordionContent[data-state="open"] {
+  animation: rrAccordionDown 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rrAccordionContent[data-state="closed"] {
+  animation: rrAccordionUp 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rrFaqIcon {
+  transition: transform 0.25s cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+[data-state="open"] .rrFaqIcon {
+  transform: rotate(45deg);
+}
+
+/* Global Layer 3 Motion Hook Classes */
+.rrBadge,
+.rrCard,
+.rrPanel,
+.rrStatCell,
+.rrPill {
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rrMarqueeTrack,
+  .rrMarqueeTrackSlow,
+  .rrMarqueeTrackReverse,
+  .rrArrowBounce {
+    animation: none !important;
+  }
+}

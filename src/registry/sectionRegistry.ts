@@ -30,6 +30,17 @@ import { HeavysetMembershipSection } from "@/components/heavyset/HeavysetMembers
 import { HeavysetFaqSection } from "@/components/heavyset/HeavysetFaqSection";
 import { HeavysetCtaSection } from "@/components/heavyset/HeavysetCtaSection";
 import { HeavysetFooterSection } from "@/components/heavyset/HeavysetFooterSection";
+import { RrHeaderSection } from "@/components/reprepublic/RrHeaderSection";
+import { RrHeroSection } from "@/components/reprepublic/RrHeroSection";
+import { RrProgramsSection } from "@/components/reprepublic/RrProgramsSection";
+import { RrExperienceSection } from "@/components/reprepublic/RrExperienceSection";
+import { RrStatsMarqueeSection } from "@/components/reprepublic/RrStatsMarqueeSection";
+import { RrProcessSection } from "@/components/reprepublic/RrProcessSection";
+import { RrGymClubsSection } from "@/components/reprepublic/RrGymClubsSection";
+import { RrTestimonialsSection } from "@/components/reprepublic/RrTestimonialsSection";
+import { RrFaqSection } from "@/components/reprepublic/RrFaqSection";
+import { RrBlogCtaSection } from "@/components/reprepublic/RrBlogCtaSection";
+import { RrFooterSection } from "@/components/reprepublic/RrFooterSection";
 
 export const CATEGORY_LABELS: Record<SectionCategory, string> = {
   header: "Header",
@@ -80,9 +91,21 @@ const HsFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(
 const HsCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetCtaSection);
 const HsFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeavysetFooterSection);
 
+const RrHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrHeaderSection);
+const RrHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrHeroSection);
+const RrProgramsAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrProgramsSection);
+const RrExperienceAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrExperienceSection);
+const RrStatsAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrStatsMarqueeSection);
+const RrProcessAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrProcessSection);
+const RrClubsAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrGymClubsSection);
+const RrTestimonialsAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrTestimonialsSection);
+const RrFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrFaqSection);
+const RrBlogCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrBlogCtaSection);
+const RrFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrFooterSection);
+
 /**
  * Single Source of Truth — Section Registry.
- * Includes StrongX and Heavyset Gym section variants mapped to the 12 sidebar categories.
+ * Includes StrongX, Heavyset, and Rep Republic section variants mapped to the 12 sidebar categories.
  */
 export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
   {
@@ -104,6 +127,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: HsHeaderAdapter,
   },
   {
+    id: "rr-header-1",
+    category: "header",
+    name: "Rep Republic Navbar",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Header — Rep Republic Navbar",
+    component: RrHeaderAdapter,
+  },
+  {
     id: "sx-hero-1",
     category: "hero",
     name: "StrongX Video Hero",
@@ -122,6 +154,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: HsHeroAdapter,
   },
   {
+    id: "rr-hero-1",
+    category: "hero",
+    name: "Rep Republic Wordmark Hero",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Hero Section — Rep Republic Hero + Ticker",
+    component: RrHeroAdapter,
+  },
+  {
     id: "sx-services-1",
     category: "services",
     name: "Our Services (5 Columns)",
@@ -138,6 +179,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Services — Sticky Programs Deck",
     component: HsServicesAdapter,
+  },
+  {
+    id: "rr-services-1",
+    category: "services",
+    name: "Rep Republic Programs Deck",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Services — Rep Republic 5 Programs",
+    component: RrProgramsAdapter,
   },
   {
     id: "sx-features-1",
@@ -167,6 +217,24 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: HsBmiAdapter,
   },
   {
+    id: "rr-features-1",
+    category: "features",
+    name: "Rep Republic Experience",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Overview — Rep Republic Story & Video",
+    component: RrExperienceAdapter,
+  },
+  {
+    id: "rr-features-2",
+    category: "features",
+    name: "Rep Republic Stats Marquee",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Overview — Rep Republic Numbers Strip",
+    component: RrStatsAdapter,
+  },
+  {
     id: "sx-transformations-1",
     category: "transformations",
     name: "Body Transformation Slider",
@@ -174,6 +242,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Before & After — Transformation Slider",
     component: SxTransformAdapter,
+  },
+  {
+    id: "rr-transformations-1",
+    category: "transformations",
+    name: "Rep Republic Floor to Form",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Before & After — 6-Step Process",
+    component: RrProcessAdapter,
   },
   {
     id: "sx-trainers-1",
@@ -203,6 +280,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: SxBranchesAdapter,
   },
   {
+    id: "rr-branches-1",
+    category: "branches",
+    name: "Rep Republic Gym Clubs",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Branches — 4 Flagship Clubs",
+    component: RrClubsAdapter,
+  },
+  {
     id: "sx-testimonials-1",
     category: "testimonials",
     name: "Testimonials Marquee",
@@ -219,6 +305,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "minimal"],
     thumbnailLabel: "What People Say — Heavyset Reviews",
     component: HsReviewsAdapter,
+  },
+  {
+    id: "rr-testimonials-1",
+    category: "testimonials",
+    name: "Rep Republic Member Stories",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "What People Say — Rep Republic Cards",
+    component: RrTestimonialsAdapter,
   },
   {
     id: "sx-pricing-1",
@@ -257,6 +352,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: HsFaqAdapter,
   },
   {
+    id: "rr-faq-1",
+    category: "faq",
+    name: "Rep Republic FAQ & Video",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "FAQ — Rep Republic Questions",
+    component: RrFaqAdapter,
+  },
+  {
     id: "sx-cta-1",
     category: "cta",
     name: "Free 7-Day Trial Signup",
@@ -275,6 +379,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: HsCtaAdapter,
   },
   {
+    id: "rr-cta-1",
+    category: "cta",
+    name: "Rep Republic Journal & Trial CTA",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "7-Day Free Trial — Blogs & Video CTA",
+    component: RrBlogCtaAdapter,
+  },
+  {
     id: "sx-footer-1",
     category: "footer",
     name: "StrongX Footer",
@@ -291,6 +404,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Footer — Heavyset Wordmark & Links",
     component: HsFooterAdapter,
+  },
+  {
+    id: "rr-footer-1",
+    category: "footer",
+    name: "Rep Republic Ticker Footer",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Footer — Rep Republic Wordmark & Tickers",
+    component: RrFooterAdapter,
   },
 ] as const;
 

@@ -562,7 +562,12 @@ body {
     [class*="hsPanel"],
     [class*="hsStatCell"],
     [class*="hsBadge"],
-    [class*="hsRevealElem"]
+    [class*="hsRevealElem"],
+    [class*="rrPill"],
+    [class*="rrCard"],
+    [class*="rrPanel"],
+    [class*="rrStatCell"],
+    [class*="rrBadge"]
   ) {
   opacity: 0;
 }
@@ -594,7 +599,12 @@ body {
     [class*="hsPanel"],
     [class*="hsStatCell"],
     [class*="hsBadge"],
-    [class*="hsRevealElem"]
+    [class*="hsRevealElem"],
+    [class*="rrPill"],
+    [class*="rrCard"],
+    [class*="rrPanel"],
+    [class*="rrStatCell"],
+    [class*="rrBadge"]
   ) {
   animation: sxSpringLift 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--sk-elem-delay, 0ms) backwards;
 }
@@ -626,7 +636,12 @@ body {
     [class*="hsPanel"],
     [class*="hsStatCell"],
     [class*="hsBadge"],
-    [class*="hsRevealElem"]
+    [class*="hsRevealElem"],
+    [class*="rrPill"],
+    [class*="rrCard"],
+    [class*="rrPanel"],
+    [class*="rrStatCell"],
+    [class*="rrBadge"]
   ) {
   animation: sxSmoothEase 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--sk-elem-delay, 0ms) backwards;
 }
@@ -658,7 +673,12 @@ body {
     [class*="hsPanel"],
     [class*="hsStatCell"],
     [class*="hsBadge"],
-    [class*="hsRevealElem"]
+    [class*="hsRevealElem"],
+    [class*="rrPill"],
+    [class*="rrCard"],
+    [class*="rrPanel"],
+    [class*="rrStatCell"],
+    [class*="rrBadge"]
   ) {
   animation: sxElemSnappySlide 460ms cubic-bezier(0.2, 0.9, 0.25, 1) var(--sk-elem-delay, 0ms) backwards;
 }
@@ -690,21 +710,26 @@ body {
     [class*="hsPanel"],
     [class*="hsStatCell"],
     [class*="hsBadge"],
-    [class*="hsRevealElem"]
+    [class*="hsRevealElem"],
+    [class*="rrPill"],
+    [class*="rrCard"],
+    [class*="rrPanel"],
+    [class*="rrStatCell"],
+    [class*="rrBadge"]
   ) {
   animation: hsBlurReveal 820ms cubic-bezier(0.22, 1, 0.36, 1) var(--sk-elem-delay, 0ms) backwards;
 }
 
-.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"]):nth-child(2):not([style*="--sk-elem-delay"]) {
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"], [class*="rrCard"], [class*="rrStatCell"]):nth-child(2):not([style*="--sk-elem-delay"]) {
   animation-delay: 80ms;
 }
-.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"]):nth-child(3):not([style*="--sk-elem-delay"]) {
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"], [class*="rrCard"], [class*="rrStatCell"]):nth-child(3):not([style*="--sk-elem-delay"]) {
   animation-delay: 160ms;
 }
-.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"]):nth-child(4):not([style*="--sk-elem-delay"]) {
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"], [class*="rrCard"], [class*="rrStatCell"]):nth-child(4):not([style*="--sk-elem-delay"]) {
   animation-delay: 240ms;
 }
-.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"]):nth-child(5):not([style*="--sk-elem-delay"]) {
+.sk-motion[data-visible="true"]:not([data-elements-anim="none"]) :where([class*="columnOuter"], [class*="statItem"], [class*="faqItem"], [class*="socialBox"], [class*="card"], [class*="hsCard"], [class*="hsStatCell"], [class*="rrCard"], [class*="rrStatCell"]):nth-child(5):not([style*="--sk-elem-delay"]) {
   animation-delay: 320ms;
 }
 

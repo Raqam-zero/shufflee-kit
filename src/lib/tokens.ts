@@ -101,6 +101,14 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
     bodyVar: "var(--font-geist), sans-serif",
   },
   {
+    id: "rep-republic",
+    name: "Clash Grotesk + Inter Display",
+    headingLabel: "Clash Grotesk",
+    bodyLabel: "Inter Display",
+    headingVar: "var(--font-clash-grotesk), sans-serif",
+    bodyVar: "var(--font-inter-display), sans-serif",
+  },
+  {
     id: "athletic-impact",
     name: "Oswald + Inter",
     headingLabel: "Oswald",
