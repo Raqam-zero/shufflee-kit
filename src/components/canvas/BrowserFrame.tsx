@@ -41,7 +41,7 @@ interface BrowserFrameProps {
 }
 
 const DEVICE_META: { id: DevicePreset; label: string; hint: string; virtualWidth: number }[] = [
-  { id: "large", label: "Large", hint: "1536px viewport", virtualWidth: 1536 },
+  { id: "large", label: "Large Extended", hint: "Extended widescreen (100%)", virtualWidth: 1680 },
   { id: "desktop", label: "Desktop", hint: "1366px viewport", virtualWidth: 1366 },
   { id: "tablet", label: "Tablet", hint: "790px viewport", virtualWidth: 790 },
   { id: "mobile", label: "Mobile", hint: "390px viewport", virtualWidth: 390 },
@@ -98,7 +98,17 @@ export function BrowserFrame({
     ? Math.min(1, (containerWidth - 40) / targetVirtualWidth)
     : Math.min(1, containerWidth / targetVirtualWidth);
 
-  const tokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
+  const baseTokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
+  const tokenStyle = useMemo(() => {
+    if (device === "large") {
+      return {
+        ...baseTokenStyle,
+        "--container-max": "100%",
+        "--container-width": "100%",
+      } as React.CSSProperties;
+    }
+    return baseTokenStyle;
+  }, [baseTokenStyle, device]);
 
   const scaledWidth = Math.round(targetVirtualWidth * scale);
   const unzoomedStageHeight = Math.max(520, Math.round(viewportHeight / Math.max(0.2, scale)));

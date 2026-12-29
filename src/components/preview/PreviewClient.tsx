@@ -19,8 +19,8 @@ import {
 } from "@/components/icons/ShuffleIcons";
 
 const DEVICE_PRESETS: { id: DevicePreset; label: string; width: number | null }[] = [
-  { id: "large", label: "Large (1536px)", width: 1536 },
-  { id: "desktop", label: "Desktop", width: null },
+  { id: "large", label: "Large Extended (100%)", width: null },
+  { id: "desktop", label: "Desktop (1366px)", width: 1366 },
   { id: "tablet", label: "Tablet (790px)", width: 790 },
   { id: "mobile", label: "Mobile (390px)", width: 390 },
 ];
@@ -33,12 +33,14 @@ export function PreviewClient({
   const editorTheme = useEditorStore((s) => s.editorTheme);
   const config = useEditorStore((s) => s.config);
   const hasHydrated = useEditorStore((s) => s.hasHydrated);
+  const setEditorTheme = useEditorStore((s) => s.setEditorTheme);
+  const shuffleAll = useEditorStore((s) => s.shuffleAll);
 
   const activeEditorTheme = hasHydrated ? editorTheme : (initialSnapshot?.editorTheme ?? editorTheme);
   const activeConfig = hasHydrated ? config : (initialSnapshot?.config ?? config);
 
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [device, setDevice] = useState<DevicePreset>("desktop");
+  const [device, setDevice] = useState<DevicePreset>("large");
   const [viewportWidth, setViewportWidth] = useState(1440);
   const [viewportHeight, setViewportHeight] = useState(846);
   const [replayKey, setReplayKey] = useState(0);
@@ -70,19 +72,39 @@ export function PreviewClient({
   }, []);
 
   const isDark = activeEditorTheme === "dark";
-  const tokenStyle = useMemo(() => buildTokenStyle(activeConfig.settings), [activeConfig.settings]);
+  const baseTokenStyle = useMemo(() => buildTokenStyle(activeConfig.settings), [activeConfig.settings]);
+  const tokenStyle = useMemo(() => {
+    if (device === "large") {
+      return {
+        ...baseTokenStyle,
+        "--container-max": "100%",
+        "--container-width": "100%",
+      } as React.CSSProperties;
+    }
+    return baseTokenStyle;
+  }, [baseTokenStyle, device]);
+
   const visibleSections = useMemo(
     () => activeConfig.sections.filter((s) => !s.hidden),
     [activeConfig.sections]
   );
 
-  const isFramed = device === "tablet" || device === "mobile" || device === "large";
   const presetWidth = DEVICE_PRESETS.find((d) => d.id === device)?.width ?? null;
+  const isFramed =
+    device === "tablet" ||
+    device === "mobile" ||
+    (device === "desktop" && viewportWidth > 1406);
   const targetVirtualWidth = presetWidth ?? Math.max(320, Math.round(viewportWidth));
 
   const scale =
     presetWidth !== null
-      ? Math.min(1, Math.max(0.25, (viewportWidth - (viewportWidth >= 640 ? 40 : 16)) / presetWidth))
+      ? Math.min(
+          1,
+          Math.max(
+            0.25,
+            (viewportWidth - (isFramed ? (viewportWidth >= 640 ? 40 : 16) : 0)) / presetWidth
+          )
+        )
       : 1;
 
   const scaledWidth = presetWidth !== null ? Math.round(targetVirtualWidth * scale) : undefined;
@@ -99,49 +121,121 @@ export function PreviewClient({
     setReplayKey((k) => k + 1);
   };
 
+  const handleShuffle = () => {
+    shuffleAll();
+    setReplayKey((k) => k + 1);
+  };
+
+  const pillContainerCls = isDark
+    ? "bg-[#262626] border border-[#303030]"
+    : "bg-[#F4F5F7] border border-[#E4EAEE]";
+
+  const pillBtnActiveCls = isDark
+    ? "bg-[#383838] text-white"
+    : "bg-white text-[#3758F9] shadow-sm";
+
+  const pillBtnIdleCls = isDark
+    ? "text-[#8C8C8C] hover:text-white"
+    : "text-[#536387] hover:text-[#161E2E]";
+
   return (
     <div
       className={`flex h-screen w-full flex-col overflow-hidden ${
         isDark ? "bg-[#131313] text-[#DFDFDF]" : "bg-[#F4F5F7] text-[#161E2E]"
       }`}
     >
-      {/* Top Preview Bar */}
+      {/* Top Preview Header matching Main Editor Header */}
       <header
-        className={`z-40 flex h-[54px] shrink-0 items-center justify-between gap-2 border-b px-4 ${
+        className={`z-40 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b px-4 ${
           isDark ? "border-[#262626] bg-[#1D1D1D]" : "border-[#E4EAEE] bg-white"
         }`}
       >
-        <Link href="/" className="inline-flex shrink-0 items-center gap-2 focus:outline-none">
-          <Image
-            src={isDark ? "/assets/brand/shuffle-logo-dark-bg.svg" : "/assets/brand/shuffle-logo-bg.svg"}
-            alt="ShuffleKit"
-            width={88}
-            height={30}
-            unoptimized
-            className="h-[24px] w-auto"
-          />
-          <span className="hidden sm:inline rounded bg-[#3758F9]/12 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#3758F9]">
-            Preview
-          </span>
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href="/" className="inline-flex shrink-0 items-center gap-2 focus:outline-none">
+            <Image
+              src={
+                isDark
+                  ? "/assets/brand/shuffle-logo-bg-and-white.svg"
+                  : "/assets/brand/shuffle-logo-bg.svg"
+              }
+              alt="ShuffleKit"
+              width={96}
+              height={32}
+              unoptimized
+              className="h-[28px] w-auto"
+            />
+            <span className="hidden sm:inline rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3758F9]">
+              Preview
+            </span>
+          </Link>
+        </div>
 
+        {/* Main Editor Action Controls */}
         <div className="flex items-center gap-2.5">
-          <span className="hidden md:inline text-[13px] font-semibold">
-            {activeConfig.content.siteName}
-          </span>
+          {/* Light / Dark Shell Toggle */}
+          <div
+            className={`hidden sm:inline-flex items-center rounded-[10px] p-0.5 ${pillContainerCls}`}
+            role="group"
+            aria-label="Preview shell theme"
+          >
+            <button
+              type="button"
+              onClick={() => setEditorTheme("light")}
+              aria-label="Light mode"
+              aria-pressed={activeEditorTheme === "light"}
+              className={`flex h-[30px] w-[30px] items-center justify-center rounded-[7px] transition-colors ${
+                activeEditorTheme === "light" ? pillBtnActiveCls : pillBtnIdleCls
+              }`}
+            >
+              <Image
+                src={isDark ? "/assets/icons/light-on-gray.svg" : "/assets/icons/light-on-light.svg"}
+                alt=""
+                width={15}
+                height={15}
+                unoptimized
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditorTheme("dark")}
+              aria-label="Dark mode"
+              aria-pressed={activeEditorTheme === "dark"}
+              className={`flex h-[30px] w-[30px] items-center justify-center rounded-[7px] transition-colors ${
+                activeEditorTheme === "dark" ? pillBtnActiveCls : pillBtnIdleCls
+              }`}
+            >
+              <Image
+                src={isDark ? "/assets/icons/dark-on-gray.svg" : "/assets/icons/dark-on-light.svg"}
+                alt=""
+                width={15}
+                height={15}
+                unoptimized
+              />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleShuffle}
+            className="hidden md:inline-flex h-[34px] items-center gap-1.5 rounded-[10px] bg-[#3758F9] px-3.5 text-[12.5px] font-semibold text-white shadow-[0_2px_8px_rgba(55,88,249,0.28)] transition-colors hover:bg-[#2847E0]"
+          >
+            <Image src="/assets/editor/shuffle.svg" alt="" width={13} height={13} unoptimized />
+            <span>Shuffle All</span>
+          </button>
+
           <button
             type="button"
             onClick={handleReplay}
-            className={`rounded-lg border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-              isDark
-                ? "border-[#333333] text-[#B5B5B5] hover:border-[#3758F9] hover:text-white"
-                : "border-[#E4EAEE] text-[#536387] hover:border-[#3758F9] hover:text-[#3758F9]"
+            className={`inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-medium transition-colors ${pillContainerCls} ${
+              isDark ? "text-[#DFDFDF] hover:text-white" : "text-[#161E2E] hover:text-[#3758F9]"
             }`}
           >
-            Replay animations
+            <i className="icon-history text-[13px]" />
+            <span>Replay animations</span>
           </button>
         </div>
 
+        {/* Viewport Presets + Back to Editor */}
         <div className="flex shrink-0 items-center gap-1.5">
           <div className="hidden sm:flex items-center gap-1">
             {DEVICE_PRESETS.map((item) => {
@@ -152,10 +246,11 @@ export function PreviewClient({
                   type="button"
                   onClick={() => setDevice(item.id)}
                   aria-label={`${item.id} preview`}
+                  aria-pressed={active}
                   title={item.label}
                   className={`rounded p-1.5 transition-colors ${
                     active
-                      ? "bg-[#3758F9]/12 text-[#3758F9]"
+                      ? "bg-[#3758F9]/15 text-[#3758F9]"
                       : isDark
                         ? "text-[#7A7A7A] hover:text-white"
                         : "text-[#94A3B8] hover:text-[#161E2E]"
