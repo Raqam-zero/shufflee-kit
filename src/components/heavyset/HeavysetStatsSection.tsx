@@ -1,14 +1,108 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AsteriskIcon } from "./HeavysetIcons";
 import { HS_DISCIPLINES, HS_STATS } from "./heavysetData";
 import { HsLetsGoCursorZone } from "./HeavysetPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
 import styles from "./Heavyset.module.css";
+
+function AnimatedStatValue({
+  rawValue,
+  delayMs,
+  active,
+}: {
+  rawValue: string;
+  delayMs: number;
+  active: boolean;
+}) {
+  const [display, setDisplay] = useState(rawValue);
+
+  useEffect(() => {
+    if (!active) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setDisplay(rawValue);
+      return;
+    }
+
+    const match = rawValue.match(/^(\d+(?:\.\d+)?)(.*)$/);
+    if (!match) {
+      setDisplay(rawValue);
+      return;
+    }
+
+    const target = Number(match[1]);
+    const suffix = match[2] ?? "";
+    const decimals = match[1].includes(".") ? match[1].split(".")[1].length : 0;
+
+    let rafId = 0;
+    const duration = 950;
+    const timer = window.setTimeout(() => {
+      const start = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = target * eased;
+        setDisplay(`${decimals > 0 ? current.toFixed(decimals) : Math.round(current)}${suffix}`);
+        if (progress < 1) {
+          rafId = requestAnimationFrame(step);
+        } else {
+          setDisplay(rawValue);
+        }
+      };
+      rafId = requestAnimationFrame(step);
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(rafId);
+    };
+  }, [active, delayMs, rawValue]);
+
+  return <span>{display}</span>;
+}
 
 export function HeavysetStatsSection() {
   const track = [...HS_DISCIPLINES, ...HS_DISCIPLINES];
+  const statsGridRef = useRef<HTMLDivElement>(null);
+  const { scrollContainerRef } = useCanvasScroll();
+  const [statsActive, setStatsActive] = useState(false);
+
+  useEffect(() => {
+    const el = statsGridRef.current;
+    if (!el) return;
+    const rootEl = scrollContainerRef?.current ?? null;
+
+    const checkVisible = () => {
+      const rect = el.getBoundingClientRect();
+      if (rootEl) {
+        const rr = rootEl.getBoundingClientRect();
+        return rect.top < rr.bottom + 40 && rect.bottom > rr.top - 40;
+      }
+      return rect.top < window.innerHeight + 40 && rect.bottom > -40;
+    };
+
+    if (checkVisible()) {
+      setStatsActive(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setStatsActive(true);
+          observer.disconnect();
+        }
+      },
+      { root: rootEl, rootMargin: "40px 0px", threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scrollContainerRef]);
 
   return (
     <HsLetsGoCursorZone>
@@ -30,7 +124,7 @@ export function HeavysetStatsSection() {
         {/* 4 Key Gym Stats */}
         <div className="pt-[68px] pb-[48px]">
           <div className={styles.hsContainer}>
-            <div className={styles.hsStatsGrid}>
+            <div ref={statsGridRef} className={styles.hsStatsGrid}>
               {HS_STATS.map((stat, idx) => (
                 <div
                   key={stat.label}
@@ -38,10 +132,10 @@ export function HeavysetStatsSection() {
                   style={{ "--sk-elem-delay": `${idx * 70}ms` } as React.CSSProperties}
                 >
                   <span className={styles.hsStatValue}>
-                    <AnimatedWords
-                      text={stat.value}
-                      startDelay={idx * 70}
-                      stepMs={45}
+                    <AnimatedStatValue
+                      rawValue={stat.value}
+                      delayMs={idx * 70}
+                      active={statsActive}
                     />
                   </span>
                   <span

@@ -577,6 +577,82 @@
   }
 }
 
+/* Marquee & Heavyset native continuous animations (must live in CSS Module so scoped keyframe names resolve) */
+@keyframes hsMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes hsHeroBgSettle {
+  0% {
+    transform: scale(1.07);
+    filter: brightness(0.88);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes hsPulsePing {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  70%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes hsFeaturedGlow {
+  0%,
+  100% {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.16), 0 0 0 0 rgba(198, 255, 0, 0.35);
+  }
+  50% {
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.22), 0 0 36px 2px rgba(198, 255, 0, 0.22);
+  }
+}
+
+.hsHeroBgImg {
+  animation: hsHeroBgSettle 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hsLivePing {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hsLivePing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: hsPulsePing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.hsFeaturedGlowCard {
+  position: relative;
+}
+
+.hsFeaturedGlowCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: hsFeaturedGlow 4s ease-in-out infinite;
+}
+
 /* FAQ Accordion smooth open/close matching Heavyset */
 @keyframes hsAccordionDown {
   from {
@@ -615,12 +691,15 @@
 .hsPanel,
 .hsStatCell,
 .hsPill {
-  will-change: transform, opacity;
+  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hsMarqueeTrack,
-  .hsMarqueeReviewsTrack {
+  .hsMarqueeReviewsTrack,
+  .hsHeroBgImg,
+  .hsLivePing::after,
+  .hsFeaturedGlowCard::after {
     animation: none;
   }
 }

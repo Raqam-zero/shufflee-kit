@@ -2,6 +2,7 @@
 
 import React from "react";
 import { HS_REVIEWS } from "./heavysetData";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./Heavyset.module.css";
 
 export function HeavysetReviewsSection() {
@@ -14,7 +15,7 @@ export function HeavysetReviewsSection() {
           className={styles.hsMonoLabel}
           style={{ color: "var(--color-accent, #c6ff00)" }}
         >
-          [ 05 ] MEMBERS SAY
+          <AnimatedWords text="[ 05 ] MEMBERS SAY" startDelay={40} stepMs={45} />
         </span>
       </div>
 

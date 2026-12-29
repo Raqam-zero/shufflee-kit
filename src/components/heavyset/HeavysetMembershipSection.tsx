@@ -71,7 +71,7 @@ export function HeavysetMembershipSection() {
             return (
               <article
                 key={plan.id}
-                className={`${styles.hsPlanCard} ${styles.hsCard}`}
+                className={`${styles.hsPlanCard} ${styles.hsCard} ${isFeatured ? styles.hsFeaturedGlowCard : ""}`}
                 style={cardStyle}
               >
                 <div>

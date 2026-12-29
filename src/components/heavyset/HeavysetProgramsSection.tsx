@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { HS_PROGRAMS, type HsProgramItem } from "./heavysetData";
 import { HsPillButton, type HsPillVariant } from "./HeavysetPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
 import styles from "./Heavyset.module.css";
 
 function getCardAppearance(theme: HsProgramItem["theme"]): {
@@ -63,6 +64,39 @@ function getCardAppearance(theme: HsProgramItem["theme"]): {
 }
 
 export function HeavysetProgramsSection() {
+  const deckRef = useRef<HTMLDivElement>(null);
+  const { scrollContainerRef } = useCanvasScroll();
+  const [deckProgress, setDeckProgress] = useState(0);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const containerEl = scrollContainerRef?.current ?? null;
+    const update = () => {
+      const deck = deckRef.current;
+      if (!deck) return;
+      const rect = deck.getBoundingClientRect();
+      const cRect = containerEl ? containerEl.getBoundingClientRect() : null;
+      const vpTop = cRect ? cRect.top : 0;
+      const vpHeight = cRect ? cRect.height : window.innerHeight;
+      const travel = Math.max(1, rect.height - vpHeight * 0.55);
+      const passed = vpTop + 120 - rect.top;
+      setDeckProgress(Math.max(0, Math.min(1, passed / travel)));
+    };
+
+    update();
+    const target: EventTarget = containerEl ?? window;
+    target.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    return () => {
+      target.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [scrollContainerRef]);
+
   return (
     <section className={`${styles.hsRoot} ${styles.hsSection}`}>
       <div className={styles.hsContainer}>
@@ -112,15 +146,22 @@ export function HeavysetProgramsSection() {
         </div>
 
         {/* Sticky Stacking Card Deck */}
-        <div className="relative flex flex-col gap-6">
+        <div ref={deckRef} className="relative flex flex-col gap-6">
           {HS_PROGRAMS.map((program, idx) => {
             const theme = getCardAppearance(program.theme);
+            const start = idx / HS_PROGRAMS.length;
+            const localP = Math.max(0, Math.min(1, (deckProgress - start) * 2.2));
+            const stackScale = idx < HS_PROGRAMS.length - 1 ? 1 - localP * 0.045 : 1;
+
             return (
               <article
                 key={program.number}
                 style={
                   {
                     top: `${program.stickyTop}px`,
+                    zIndex: idx + 1,
+                    transform: stackScale < 0.999 ? `scale(${stackScale.toFixed(4)})` : undefined,
+                    transition: "transform 120ms ease-out",
                     "--sk-elem-delay": `${idx * 90}ms`,
                     ...theme.cardStyle,
                   } as React.CSSProperties

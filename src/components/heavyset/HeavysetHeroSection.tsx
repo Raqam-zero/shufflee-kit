@@ -19,7 +19,7 @@ export function HeavysetHeroSection() {
             height={1068}
             priority
             sizes="100vw"
-            className="h-full w-full object-cover object-center"
+            className={`${styles.hsHeroBgImg} h-full w-full object-cover object-center`}
           />
           <div
             className="absolute inset-0"
@@ -45,8 +45,11 @@ export function HeavysetHeroSection() {
               }
             >
               <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: "var(--color-accent-contrast, #0a0a0a)" }}
+                className={`${styles.hsLivePing} h-2 w-2 rounded-full`}
+                style={{
+                  backgroundColor: "var(--color-accent-contrast, #0a0a0a)",
+                  color: "var(--color-accent-contrast, #0a0a0a)",
+                }}
               />
               OPEN 24/7
             </span>

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { DumbbellIcon, MenuIcon, PlusIcon } from "./HeavysetIcons";
 import { HsPillButton } from "./HeavysetPrimitives";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./Heavyset.module.css";
 
 const NAV_LINKS = [
@@ -38,7 +39,7 @@ export function HeavysetHeader() {
             className={`${styles.hsDisplay} text-[20px] leading-none font-extrabold tracking-[-0.03em]`}
             style={{ color: "var(--color-text, #f5f5f0)" }}
           >
-            HEAVYSET
+            <AnimatedWords text="HEAVYSET" startDelay={20} stepMs={40} />
           </span>
           <span
             className="-ml-1.5 text-[13px] leading-none font-medium"
@@ -53,14 +54,18 @@ export function HeavysetHeader() {
 
         {/* Desktop Nav */}
         <nav className={styles.hsNav} aria-label="Primary Navigation">
-          {NAV_LINKS.map((item) => (
+          {NAV_LINKS.map((item, idx) => (
             <a
               key={item.href}
               href={item.href}
               className="text-[15px] leading-[18px] font-medium transition-opacity duration-150 opacity-75 hover:opacity-100"
               style={{ color: "var(--color-text, #f5f5f0)" }}
             >
-              {item.label}
+              <AnimatedWords
+                text={item.label}
+                startDelay={60 + idx * 45}
+                stepMs={35}
+              />
             </a>
           ))}
         </nav>
@@ -71,9 +76,18 @@ export function HeavysetHeader() {
             className={`${styles.hsHeaderHours} ${styles.hsMonoLabel}`}
             style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
           >
-            OPEN 24/7 · 3 LOCATIONS
+            <AnimatedWords
+              text="OPEN 24/7 · 3 LOCATIONS"
+              startDelay={140}
+              stepMs={35}
+            />
           </span>
-          <HsPillButton variant="volt">Start free trial</HsPillButton>
+          <HsPillButton
+            variant="volt"
+            style={{ "--sk-elem-delay": "180ms" } as React.CSSProperties}
+          >
+            Start free trial
+          </HsPillButton>
         </div>
 
         {/* Mobile Menu Trigger (Radix Dialog) */}
