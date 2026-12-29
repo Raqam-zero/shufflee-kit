@@ -238,7 +238,7 @@ export function ComponentDrawer({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="shuffle-scroll flex-1 overflow-y-auto px-0.5 py-1">
+        <div className="no-scrollbar flex-1 overflow-y-auto px-0.5 py-1">
           {entries.length === 0 ? (
             <div
               className={`rounded-xl border border-dashed px-4 py-10 text-center text-[13px] ${
