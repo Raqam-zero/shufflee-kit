@@ -454,3 +454,55 @@ export function pickDifferentVariant(
   if (pool.length === 0) return current;
   return pool[Math.floor(Math.random() * pool.length)];
 }
+
+export type CurtainRole = "header" | "hero-curtain" | "break-curtain" | "normal";
+
+export function getSectionCurtainMeta(
+  sectionId: string,
+  index: number,
+  stickyHeaderHeight = 0
+): {
+  role: CurtainRole;
+  style: React.CSSProperties;
+} {
+  if (sectionId === "rr-header-1" || sectionId === "hs-header-1") {
+    return {
+      role: "header",
+      style: {
+        position: "sticky",
+        top: 0,
+        zIndex: 50,
+      },
+    };
+  }
+
+  if (sectionId === "rr-hero-1") {
+    return {
+      role: "hero-curtain",
+      style: {
+        position: "sticky",
+        top: stickyHeaderHeight,
+        zIndex: 1,
+      },
+    };
+  }
+
+  if (sectionId === "rr-features-2") {
+    return {
+      role: "break-curtain",
+      style: {
+        position: "sticky",
+        top: stickyHeaderHeight,
+        zIndex: 2,
+      },
+    };
+  }
+
+  return {
+    role: "normal",
+    style: {
+      position: "relative",
+      zIndex: 10 + index,
+    },
+  };
+}

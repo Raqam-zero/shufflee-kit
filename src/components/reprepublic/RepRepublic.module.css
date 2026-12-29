@@ -238,6 +238,15 @@
   .rrTestiTwoCol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .rrCardStack {
+    position: sticky;
+    will-change: transform;
+  }
+
+  .rrSplitRight {
+    gap: 32px;
+  }
 }
 
 @container sk-viewport (min-width: 1024px) {
@@ -288,15 +297,24 @@
 
   .rrSplitRight {
     grid-column: span 7 / span 7;
+    padding-bottom: 40px;
   }
 
   .rrSplitSticky {
     position: sticky;
-    top: 32px;
+    top: 88px;
   }
 
   .rrProcessGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .rrTestiStickyHead {
+    position: sticky;
+    top: 28vh;
+    z-index: 0;
+    margin-bottom: -140px;
+    pointer-events: none;
   }
 
   .rrTestiRows {
@@ -333,7 +351,7 @@
 
   .rrFaqVideoSticky {
     position: sticky;
-    top: 32px;
+    top: 88px;
   }
 
   .rrBlogGrid {

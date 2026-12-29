@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   DndContext,
@@ -23,6 +23,7 @@ import { ASSETS, PROGRAMS, type ProgramItem } from "./repRepublicData";
 import { PlusCloseIcon, ProgramsTabIcon, StarFillIcon } from "./RepRepublicIcons";
 import { RrCeoCard, RrRollingButton, RrVisualBreakImage } from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
 import styles from "./RepRepublic.module.css";
 
 function SortableProgramRow({
@@ -81,6 +82,48 @@ function SortableProgramRow({
 export function RrProgramsSection() {
   const [orderedPrograms, setOrderedPrograms] = useState<ProgramItem[]>(PROGRAMS);
   const [plannerOpen, setPlannerOpen] = useState(false);
+  const deckRef = useRef<HTMLDivElement>(null);
+  const { scrollContainerRef } = useCanvasScroll();
+  const [deckProgress, setDeckProgress] = useState(0);
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const containerEl = scrollContainerRef?.current ?? null;
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const deck = deckRef.current;
+      if (!deck) return;
+      const rect = deck.getBoundingClientRect();
+      const cRect = containerEl ? containerEl.getBoundingClientRect() : null;
+      const vpTop = cRect ? cRect.top : 0;
+      const vpHeight = cRect ? cRect.height : window.innerHeight || 900;
+      const travel = Math.max(1, rect.height - vpHeight * 0.5);
+      const passed = vpTop + 120 - rect.top;
+      setDeckProgress(Math.max(0, Math.min(1, passed / travel)));
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+
+    update();
+    const target: EventTarget = containerEl ?? window;
+    target.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [scrollContainerRef]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -212,14 +255,23 @@ export function RrProgramsSection() {
               </div>
             </div>
 
-            {/* Right Program Cards */}
-            <div className={styles.rrSplitRight}>
+            {/* Right Sticky-Stacking Program Cards */}
+            <div ref={deckRef} className={styles.rrSplitRight}>
               {orderedPrograms.map((program, idx) => {
                 const isElevated = program.variant === "elevated";
+                const start = idx / orderedPrograms.length;
+                const localP = Math.max(0, Math.min(1, (deckProgress - start) * 2.2));
+                const stackScale = idx < orderedPrograms.length - 1 ? 1 - localP * 0.04 : 1;
+
                 return (
                   <article
                     key={program.id}
                     style={{
+                      top: `${88 + idx * 20}px`,
+                      zIndex: idx + 1,
+                      transform: stackScale < 0.999 ? `scale(${stackScale.toFixed(4)})` : undefined,
+                      transformOrigin: "50% 0%",
+                      transition: "transform 110ms ease-out",
                       backgroundColor: isElevated
                         ? "var(--color-surface, #161616)"
                         : "var(--color-bg, #090909)",
@@ -227,54 +279,59 @@ export function RrProgramsSection() {
                       borderRadius: "min(var(--radius, 10px), 12px)",
                       "--sk-elem-delay": `${idx * 70}ms`,
                     } as React.CSSProperties}
-                    className={`${styles.rrCard} border p-6 shadow-[0_8px_28px_rgba(0,0,0,0.08)]`}
+                    className={`${styles.rrCardStack} border p-6 shadow-[0_14px_36px_rgba(0,0,0,0.28)]`}
                   >
                     <div
-                      className="text-[15px] font-medium"
-                      style={{ color: "var(--color-accent, #ff4400)" }}
+                      className={styles.rrPanel}
+                      style={{ "--sk-elem-delay": `${idx * 70}ms` } as React.CSSProperties}
                     >
-                      {program.number}
-                    </div>
-
-                    <h3
-                      className={`${styles.rrDisplay} mt-3 text-[clamp(28px,3.2cqw,44px)] font-semibold leading-[1.04] tracking-[-0.03em]`}
-                    >
-                      {program.title}
-                    </h3>
-
-                    <p
-                      className="mt-4 max-w-[520px] text-[15px] font-medium leading-[1.5]"
-                      style={{ color: "var(--color-muted, #9a9a94)" }}
-                    >
-                      {program.description}
-                    </p>
-
-                    <div className="mt-4 text-[15px] font-medium">{program.meta}</div>
-
-                    <div
-                      className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t pt-5"
-                      style={{ borderColor: "var(--color-border, rgba(255,255,255,0.14))" }}
-                    >
-                      <div>
-                        <div
-                          className="flex items-center gap-1"
-                          style={{ color: "var(--color-accent, #ff4400)" }}
-                        >
-                          {[0, 1, 2, 3, 4].map((s) => (
-                            <StarFillIcon key={s} className="h-[15px] w-[15px]" />
-                          ))}
-                        </div>
-                        <div
-                          className="mt-1.5 text-[14px] font-medium"
-                          style={{ color: "var(--color-muted, #9a9a94)" }}
-                        >
-                          {program.trusted}
-                        </div>
+                      <div
+                        className="text-[15px] font-medium"
+                        style={{ color: "var(--color-accent, #ff4400)" }}
+                      >
+                        {program.number}
                       </div>
 
-                      <RrRollingButton variant="primary" className="h-11 px-6">
-                        Enroll Now
-                      </RrRollingButton>
+                      <h3
+                        className={`${styles.rrDisplay} mt-3 text-[clamp(28px,3.2cqw,44px)] font-semibold leading-[1.04] tracking-[-0.03em]`}
+                      >
+                        {program.title}
+                      </h3>
+
+                      <p
+                        className="mt-4 max-w-[520px] text-[15px] font-medium leading-[1.5]"
+                        style={{ color: "var(--color-muted, #9a9a94)" }}
+                      >
+                        {program.description}
+                      </p>
+
+                      <div className="mt-4 text-[15px] font-medium">{program.meta}</div>
+
+                      <div
+                        className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t pt-5"
+                        style={{ borderColor: "var(--color-border, rgba(255,255,255,0.14))" }}
+                      >
+                        <div>
+                          <div
+                            className="flex items-center gap-1"
+                            style={{ color: "var(--color-accent, #ff4400)" }}
+                          >
+                            {[0, 1, 2, 3, 4].map((s) => (
+                              <StarFillIcon key={s} className="h-[15px] w-[15px]" />
+                            ))}
+                          </div>
+                          <div
+                            className="mt-1.5 text-[14px] font-medium"
+                            style={{ color: "var(--color-muted, #9a9a94)" }}
+                          >
+                            {program.trusted}
+                          </div>
+                        </div>
+
+                        <RrRollingButton variant="primary" className="h-11 px-6">
+                          Enroll Now
+                        </RrRollingButton>
+                      </div>
                     </div>
                   </article>
                 );

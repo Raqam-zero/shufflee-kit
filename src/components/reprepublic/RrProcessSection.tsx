@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Image from "next/image";
 import { PROCESS_STEPS, type ProcessStep } from "./repRepublicData";
 import {
@@ -12,6 +12,7 @@ import {
   ProcessResultsIcon,
   ProcessTabIcon,
 } from "./RepRepublicIcons";
+import { useScrollElementProgress } from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./RepRepublic.module.css";
 
@@ -39,6 +40,9 @@ function StepIcon({
 }
 
 export function RrProcessSection() {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const { offset } = useScrollElementProgress(gridRef, 38);
+
   return (
     <section
       id="rr-process"
@@ -78,15 +82,20 @@ export function RrProcessSection() {
           </p>
         </div>
 
-        {/* 3x2 Alternating Grid */}
-        <div className={styles.rrProcessGrid}>
-          {PROCESS_STEPS.map((step, idx) =>
-            step.variant === "dark" ? (
+        {/* 3x2 Alternating Grid with subtle scroll column drift */}
+        <div ref={gridRef} className={styles.rrProcessGrid}>
+          {PROCESS_STEPS.map((step, idx) => {
+            const colMod = idx % 3;
+            const colDrift = colMod === 1 ? -offset * 0.55 : offset * 0.25;
+
+            return step.variant === "dark" ? (
               <article
                 key={step.number}
                 style={{
                   borderRadius: "min(var(--radius, 10px), 12px)",
                   border: "1px solid var(--color-border, rgba(255,255,255,0.14))",
+                  transform: `translate3d(0, ${colDrift.toFixed(1)}px, 0)`,
+                  transition: "transform 80ms linear",
                   "--sk-elem-delay": `${idx * 65}ms`,
                 } as React.CSSProperties}
                 className={`${styles.rrCard} group relative flex h-[360px] flex-col justify-between overflow-hidden bg-[#090909] p-5 text-white`}
@@ -131,6 +140,8 @@ export function RrProcessSection() {
                   color: "var(--color-text, #f5f5f0)",
                   borderColor: "var(--color-border, rgba(255,255,255,0.18))",
                   borderRadius: "min(var(--radius, 10px), 12px)",
+                  transform: `translate3d(0, ${colDrift.toFixed(1)}px, 0)`,
+                  transition: "transform 80ms linear",
                   "--sk-elem-delay": `${idx * 65}ms`,
                 } as React.CSSProperties}
                 className={`${styles.rrCard} group flex h-[360px] flex-col justify-between border p-5`}
@@ -171,8 +182,8 @@ export function RrProcessSection() {
                   />
                 </div>
               </article>
-            )
-          )}
+            );
+          })}
         </div>
       </div>
     </section>

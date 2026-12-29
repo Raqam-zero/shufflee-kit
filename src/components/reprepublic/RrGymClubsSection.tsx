@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ASSETS, GYM_CLUBS, type GymClub } from "./repRepublicData";
 import {
@@ -12,6 +12,7 @@ import {
 } from "./RepRepublicIcons";
 import { RrCeoCard, RrOrangeTicker, RrVisualBreakImage } from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
 import styles from "./RepRepublic.module.css";
 
 function ClubBadgeIcon({ icon }: { icon: GymClub["badgeIcon"] }) {
@@ -28,6 +29,49 @@ function ClubBadgeIcon({ icon }: { icon: GymClub["badgeIcon"] }) {
 }
 
 export function RrGymClubsSection() {
+  const deckRef = useRef<HTMLDivElement>(null);
+  const { scrollContainerRef } = useCanvasScroll();
+  const [deckProgress, setDeckProgress] = useState(0);
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const containerEl = scrollContainerRef?.current ?? null;
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const deck = deckRef.current;
+      if (!deck) return;
+      const rect = deck.getBoundingClientRect();
+      const cRect = containerEl ? containerEl.getBoundingClientRect() : null;
+      const vpTop = cRect ? cRect.top : 0;
+      const vpHeight = cRect ? cRect.height : window.innerHeight || 900;
+      const travel = Math.max(1, rect.height - vpHeight * 0.5);
+      const passed = vpTop + 120 - rect.top;
+      setDeckProgress(Math.max(0, Math.min(1, passed / travel)));
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+
+    update();
+    const target: EventTarget = containerEl ?? window;
+    target.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [scrollContainerRef]);
+
   return (
     <div className={styles.rrRoot}>
       <section
@@ -68,64 +112,75 @@ export function RrGymClubsSection() {
               </div>
             </div>
 
-            {/* Right Framed Club Cards */}
-            <div className={styles.rrSplitRight}>
-              {GYM_CLUBS.map((club, idx) => (
-                <article
-                  key={club.slug}
-                  style={{
-                    backgroundColor: "var(--color-bg, #090909)",
-                    color: "var(--color-text, #f5f5f0)",
-                    borderColor: "var(--color-border, rgba(255,255,255,0.16))",
-                    borderRadius: "min(var(--radius, 10px), 12px)",
-                    "--sk-elem-delay": `${idx * 75}ms`,
-                  } as React.CSSProperties}
-                  className={`${styles.rrCard} group overflow-hidden border p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.22)]`}
-                >
-                  <div className="relative aspect-[550/360] w-full overflow-hidden rounded-[8px] bg-[#090909]">
-                    <Image
-                      src={club.image.src}
-                      alt={club.image.alt}
-                      width={club.image.width}
-                      height={club.image.height}
-                      loading="eager"
-                      sizes="(max-width: 1024px) 100vw, 620px"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
+            {/* Right Sticky-Stacking Framed Club Cards */}
+            <div ref={deckRef} className={styles.rrSplitRight}>
+              {GYM_CLUBS.map((club, idx) => {
+                const start = idx / GYM_CLUBS.length;
+                const localP = Math.max(0, Math.min(1, (deckProgress - start) * 2.2));
+                const stackScale = idx < GYM_CLUBS.length - 1 ? 1 - localP * 0.04 : 1;
 
-                    <span
-                      style={{
-                        backgroundColor: "var(--color-accent, #fff569)",
-                        color: "var(--color-accent-contrast, #090909)",
-                      }}
-                      className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold shadow-sm"
-                    >
-                      <ClubBadgeIcon icon={club.badgeIcon} />
-                      <span>{club.badge}</span>
-                    </span>
-                  </div>
+                return (
+                  <article
+                    key={club.slug}
+                    style={{
+                      top: `${88 + idx * 22}px`,
+                      zIndex: idx + 1,
+                      transform: stackScale < 0.999 ? `scale(${stackScale.toFixed(4)})` : undefined,
+                      transformOrigin: "50% 0%",
+                      transition: "transform 110ms ease-out",
+                      backgroundColor: "var(--color-bg, #090909)",
+                      color: "var(--color-text, #f5f5f0)",
+                      borderColor: "var(--color-border, rgba(255,255,255,0.16))",
+                      borderRadius: "min(var(--radius, 10px), 12px)",
+                      "--sk-elem-delay": `${idx * 75}ms`,
+                    } as React.CSSProperties}
+                    className={`${styles.rrCardStack} group overflow-hidden border p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.28)]`}
+                  >
+                    <div className="relative aspect-[550/360] w-full overflow-hidden rounded-[8px] bg-[#090909]">
+                      <Image
+                        src={club.image.src}
+                        alt={club.image.alt}
+                        width={club.image.width}
+                        height={club.image.height}
+                        loading="eager"
+                        sizes="(max-width: 1024px) 100vw, 620px"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
 
-                  <div className="px-1.5 pt-4 pb-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className={`${styles.rrDisplay} text-[26px] font-semibold leading-tight tracking-[-0.02em]`}>
-                        {club.name}
-                      </h3>
                       <span
-                        className="text-[12px] font-semibold uppercase tracking-wider"
-                        style={{ color: "var(--color-accent, #ff4400)" }}
+                        style={{
+                          backgroundColor: "var(--color-accent, #fff569)",
+                          color: "var(--color-accent-contrast, #090909)",
+                        }}
+                        className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold shadow-sm"
                       >
-                        {club.spotsLeft}
+                        <ClubBadgeIcon icon={club.badgeIcon} />
+                        <span>{club.badge}</span>
                       </span>
                     </div>
-                    <p
-                      className="mt-2 text-[15px] font-medium leading-[1.5]"
-                      style={{ color: "var(--color-muted, #9a9a94)" }}
-                    >
-                      {club.description}
-                    </p>
-                  </div>
-                </article>
-              ))}
+
+                    <div className="px-1.5 pt-4 pb-2">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className={`${styles.rrDisplay} text-[26px] font-semibold leading-tight tracking-[-0.02em]`}>
+                          {club.name}
+                        </h3>
+                        <span
+                          className="text-[12px] font-semibold uppercase tracking-wider"
+                          style={{ color: "var(--color-accent, #ff4400)" }}
+                        >
+                          {club.spotsLeft}
+                        </span>
+                      </div>
+                      <p
+                        className="mt-2 text-[15px] font-medium leading-[1.5]"
+                        style={{ color: "var(--color-muted, #9a9a94)" }}
+                      >
+                        {club.description}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </div>

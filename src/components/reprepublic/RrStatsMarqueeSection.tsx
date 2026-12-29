@@ -12,7 +12,7 @@ export function RrStatsMarqueeSection() {
   return (
     <section
       aria-label="Rep Republic club statistics"
-      className={`${styles.rrRoot} ${styles.rrMarqueeWrap} relative overflow-hidden`}
+      className={`${styles.rrRoot} ${styles.rrMarqueeWrap} relative overflow-x-clip`}
       style={{ backgroundColor: "var(--color-bg, #090909)" }}
     >
       <div

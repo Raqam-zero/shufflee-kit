@@ -288,26 +288,37 @@ export function BrowserFrame({
                       items={visibleSections.map((s) => s.uid)}
                       strategy={verticalListSortingStrategy}
                     >
-                      {visibleSections.map((sec, idx) => (
-                        <SortableCanvasSection
-                          key={sec.uid}
-                          instance={sec}
-                          index={idx}
-                          total={visibleSections.length}
-                          device={device}
-                          isSelected={selectedSectionUid === sec.uid}
-                          content={content}
-                          textAnimation={settings.textAnimation}
-                          elementsAnimation={settings.elementsAnimation}
-                          sectionAnimation={settings.sectionAnimation}
-                          replayKey={replayKey}
-                          onSelect={() => onSelectSection(sec.uid)}
-                          onShuffleSection={() => onShuffleSection(sec.uid)}
-                          onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
-                          onDuplicate={() => onDuplicateSection(sec.uid)}
-                          onRemove={() => onRemoveSection(sec.uid)}
-                        />
-                      ))}
+                      {visibleSections.map((sec, idx) => {
+                        const precedingRr = visibleSections
+                          .slice(0, idx)
+                          .some((s) => s.sectionId === "rr-header-1");
+                        const precedingHs = visibleSections
+                          .slice(0, idx)
+                          .some((s) => s.sectionId === "hs-header-1");
+                        const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
+
+                        return (
+                          <SortableCanvasSection
+                            key={sec.uid}
+                            instance={sec}
+                            index={idx}
+                            total={visibleSections.length}
+                            stickyHeaderHeight={stickyHeaderHeight}
+                            device={device}
+                            isSelected={selectedSectionUid === sec.uid}
+                            content={content}
+                            textAnimation={settings.textAnimation}
+                            elementsAnimation={settings.elementsAnimation}
+                            sectionAnimation={settings.sectionAnimation}
+                            replayKey={replayKey}
+                            onSelect={() => onSelectSection(sec.uid)}
+                            onShuffleSection={() => onShuffleSection(sec.uid)}
+                            onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
+                            onDuplicate={() => onDuplicateSection(sec.uid)}
+                            onRemove={() => onRemoveSection(sec.uid)}
+                          />
+                        );
+                      })}
                     </SortableContext>
                   </CanvasScrollProvider>
 

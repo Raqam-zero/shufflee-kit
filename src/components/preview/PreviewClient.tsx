@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import Image from "next/image";
 import Link from "next/link";
 import { buildTokenStyle } from "@/lib/tokens";
-import { getSectionById } from "@/registry/sectionRegistry";
+import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { DevicePreset } from "@/types/shufflekit";
 import { EDITOR_STORE_KEY, hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
@@ -347,6 +347,15 @@ export function PreviewClient({
                   const entry = getSectionById(sec.sectionId);
                   if (!entry) return null;
                   const SectionComp = entry.component;
+                  const precedingRr = visibleSections
+                    .slice(0, idx)
+                    .some((s) => s.sectionId === "rr-header-1");
+                  const precedingHs = visibleSections
+                    .slice(0, idx)
+                    .some((s) => s.sectionId === "hs-header-1");
+                  const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
+                  const curtain = getSectionCurtainMeta(sec.sectionId, idx, stickyHeaderHeight);
+
                   return (
                     <MotionWrapper
                       key={`${sec.uid}-${sec.sectionId}`}
@@ -354,7 +363,9 @@ export function PreviewClient({
                       elementsAnimation={activeConfig.settings.elementsAnimation}
                       sectionAnimation={activeConfig.settings.sectionAnimation}
                       replayKey={replayKey}
-                      immediate={idx === 0}
+                      immediate={idx <= 1}
+                      opaqueShell={curtain.role === "normal"}
+                      style={curtain.style}
                     >
                       <SectionComp
                         content={activeConfig.content}

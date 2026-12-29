@@ -16,6 +16,8 @@ interface MotionWrapperProps {
   sectionAnimation: StrongXAnimationId;
   replayKey: number;
   immediate?: boolean;
+  opaqueShell?: boolean;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
@@ -25,6 +27,8 @@ export function MotionWrapper({
   sectionAnimation,
   replayKey,
   immediate = false,
+  opaqueShell = false,
+  style,
   children,
 }: MotionWrapperProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -102,10 +106,12 @@ export function MotionWrapper({
       <div
         ref={ref}
         key={`${replayKey}-${textAnimation}-${elementsAnimation}-${sectionAnimation}`}
+        style={style}
         className="sk-motion"
         data-text-anim={textAnimation}
         data-elements-anim={elementsAnimation}
         data-section-anim={sectionAnimation}
+        data-opaque-shell={opaqueShell ? "true" : undefined}
         data-visible={visible ? "true" : "false"}
       >
         <React.Fragment key={replayKey}>{children}</React.Fragment>

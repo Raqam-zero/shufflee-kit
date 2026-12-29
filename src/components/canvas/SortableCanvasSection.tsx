@@ -4,7 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CATEGORY_LABELS, getSectionById } from "@/registry/sectionRegistry";
+import { CATEGORY_LABELS, getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
   PageSectionInstance,
@@ -18,6 +18,7 @@ interface SortableCanvasSectionProps {
   instance: PageSectionInstance;
   index: number;
   total: number;
+  stickyHeaderHeight?: number;
   device: DevicePreset;
   isSelected: boolean;
   content: SiteContent;
@@ -36,6 +37,7 @@ export function SortableCanvasSection({
   instance,
   index,
   total,
+  stickyHeaderHeight = 0,
   device,
   isSelected,
   content,
@@ -60,11 +62,13 @@ export function SortableCanvasSection({
   const isMobile = device === "mobile";
   const isTablet = device === "tablet";
   const compact = isMobile || isTablet;
+  const curtain = getSectionCurtainMeta(instance.sectionId, index, stickyHeaderHeight);
 
   const style: React.CSSProperties = {
+    ...(isDragging ? {} : curtain.style),
     transform: CSS.Transform.toString(transform),
     transition,
-    zIndex: isDragging ? 40 : undefined,
+    zIndex: isDragging ? 40 : curtain.style.zIndex,
     opacity: isDragging ? 0.65 : 1,
   };
 
@@ -83,7 +87,7 @@ export function SortableCanvasSection({
       }}
       data-section-uid={instance.uid}
       data-section-id={instance.sectionId}
-      className={`group/section relative cursor-default transition-shadow ${
+      className={`group/section cursor-default transition-shadow ${
         isSelected
           ? "ring-2 ring-inset ring-[#3758F9]"
           : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/60"
@@ -210,6 +214,7 @@ export function SortableCanvasSection({
           sectionAnimation={sectionAnimation}
           replayKey={replayKey}
           immediate={index <= 1}
+          opaqueShell={curtain.role === "normal"}
         >
           <SectionComp
             content={content}

@@ -319,6 +319,56 @@ export function RrCountUpStat({ value }: { value: string }) {
   return <span ref={elRef}>{display}</span>;
 }
 
+export function useScrollElementProgress(
+  ref: React.RefObject<HTMLElement | null>,
+  offsetRange = 48
+) {
+  const { scrollContainerRef } = useCanvasScroll();
+  const [state, setState] = useState({ progress: 0.5, offset: 0 });
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const containerEl = scrollContainerRef?.current ?? null;
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const el = ref.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cRect = containerEl ? containerEl.getBoundingClientRect() : null;
+      const vpTop = cRect ? cRect.top : 0;
+      const vpHeight = cRect ? cRect.height : window.innerHeight || 900;
+      const raw = (vpTop + vpHeight - rect.top) / Math.max(1, vpHeight + rect.height);
+      const progress = Math.max(0, Math.min(1, raw));
+      const offset = (progress - 0.5) * offsetRange;
+      setState({ progress, offset });
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+
+    update();
+    const target: EventTarget = containerEl ?? window;
+    target.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [ref, offsetRange, scrollContainerRef]);
+
+  return state;
+}
+
 export function RrVisualBreakImage({
   image,
   className = "",
@@ -326,24 +376,33 @@ export function RrVisualBreakImage({
   image: MediaAsset;
   className?: string;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { offset } = useScrollElementProgress(containerRef, 56);
+
   return (
     <div
-      className={`relative h-[260px] w-full overflow-hidden bg-[#090909] ${className}`}
+      ref={containerRef}
+      className={`relative h-[380px] w-full overflow-hidden bg-[#090909] ${className}`}
     >
-      <Image
-        src={image.src}
-        alt={image.alt}
-        width={image.width}
-        height={image.height}
-        loading="eager"
-        sizes="100vw"
-        className="h-full w-full object-cover object-center"
-      />
+      <div
+        className="h-full w-full will-change-transform"
+        style={{ transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(1.14)` }}
+      >
+        <Image
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+          loading="eager"
+          sizes="100vw"
+          className="h-full w-full object-cover object-center"
+        />
+      </div>
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, rgba(9,9,9,0.22) 0%, rgba(9,9,9,0.08) 50%, rgba(9,9,9,0.3) 100%)",
+            "linear-gradient(180deg, rgba(9,9,9,0.22) 0%, rgba(9,9,9,0.08) 50%, rgba(9,9,9,0.34) 100%)",
         }}
       />
     </div>
@@ -357,19 +416,28 @@ export function RrVisualBreakVideo({
   src: string;
   label: string;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { offset } = useScrollElementProgress(containerRef, 48);
+
   return (
     <div
+      ref={containerRef}
       aria-label={label}
-      className="relative h-[320px] w-full overflow-hidden bg-[#090909]"
+      className="relative h-[360px] w-full overflow-hidden bg-[#090909]"
     >
-      <video
-        src={src}
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="h-full w-full object-cover object-center"
-      />
+      <div
+        className="h-full w-full will-change-transform"
+        style={{ transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(1.14)` }}
+      >
+        <video
+          src={src}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="h-full w-full object-cover object-center"
+        />
+      </div>
     </div>
   );
 }

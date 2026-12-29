@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Image from "next/image";
 import { ASSETS, TESTIMONIALS } from "./repRepublicData";
 import { HeartTabIcon, QuoteFillIcon, VerifiedBadgeIcon } from "./RepRepublicIcons";
-import { RrVisualBreakImage } from "./RepRepublicPrimitives";
+import { RrVisualBreakImage, useScrollElementProgress } from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./RepRepublic.module.css";
 
@@ -12,20 +12,29 @@ function TestimonialCard({
   item,
   className = "",
   delayMs = 0,
+  scrollY = 0,
 }: {
   item: (typeof TESTIMONIALS)[number];
   className?: string;
   delayMs?: number;
+  scrollY?: number;
 }) {
   return (
-    <article
+    <div
       style={{
-        borderRadius: "min(var(--radius, 10px), 12px)",
-        border: "1px solid var(--color-border, rgba(255,255,255,0.16))",
-        "--sk-elem-delay": `${delayMs}ms`,
-      } as React.CSSProperties}
-      className={`${styles.rrCard} group relative flex h-[396px] w-full max-w-[370px] flex-col justify-between overflow-hidden bg-[#090909] p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.22)] ${className}`}
+        transform: Math.abs(scrollY) > 0.1 ? `translate3d(0, ${scrollY.toFixed(1)}px, 0)` : undefined,
+        willChange: "transform",
+      }}
+      className={`w-full max-w-[370px] ${className}`}
     >
+      <article
+        style={{
+          borderRadius: "min(var(--radius, 10px), 12px)",
+          border: "1px solid var(--color-border, rgba(255,255,255,0.16))",
+          "--sk-elem-delay": `${delayMs}ms`,
+        } as React.CSSProperties}
+        className={`${styles.rrCard} group relative flex h-[396px] w-full flex-col justify-between overflow-hidden bg-[#090909] p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,0.22)]`}
+      >
       <Image
         src={item.image.src}
         alt={item.image.alt}
@@ -59,13 +68,18 @@ function TestimonialCard({
         <span>{item.tag}</span>
       </div>
     </article>
+    </div>
   );
 }
 
 export function RrTestimonialsSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { offset } = useScrollElementProgress(sectionRef, 68);
+
   return (
     <div className={styles.rrRoot}>
       <section
+        ref={sectionRef}
         id="rr-testimonials"
         style={{
           backgroundColor: "var(--color-bg, #090909)",
@@ -103,16 +117,17 @@ export function RrTestimonialsSection() {
 
           <div className={styles.rrTestiRows}>
             <div className={styles.rrTestiTwoCol}>
-              <TestimonialCard item={TESTIMONIALS[0]} delayMs={0} />
+              <TestimonialCard item={TESTIMONIALS[0]} delayMs={0} scrollY={-offset * 0.45} />
               <TestimonialCard
                 item={TESTIMONIALS[1]}
                 className={styles.rrTestiStaggerRight}
                 delayMs={90}
+                scrollY={offset * 0.65}
               />
             </div>
 
             <div className="flex justify-center">
-              <TestimonialCard item={TESTIMONIALS[2]} delayMs={140} />
+              <TestimonialCard item={TESTIMONIALS[2]} delayMs={140} scrollY={-offset * 0.25} />
             </div>
 
             <div className={styles.rrTestiTwoCol}>
@@ -120,11 +135,13 @@ export function RrTestimonialsSection() {
                 item={TESTIMONIALS[3]}
                 className={styles.rrTestiStaggerLeft}
                 delayMs={180}
+                scrollY={offset * 0.55}
               />
               <TestimonialCard
                 item={TESTIMONIALS[4]}
                 className="ml-auto"
                 delayMs={240}
+                scrollY={-offset * 0.55}
               />
             </div>
           </div>

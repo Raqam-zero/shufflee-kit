@@ -1,10 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Image from "next/image";
 import { ASSETS, HOME_BLOGS } from "./repRepublicData";
 import { BlogTabIcon } from "./RepRepublicIcons";
-import { RrOrangeTicker, RrRollingButton } from "./RepRepublicPrimitives";
+import {
+  RrOrangeTicker,
+  RrRollingButton,
+  useScrollElementProgress,
+} from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./RepRepublic.module.css";
 
@@ -16,6 +20,11 @@ const TIER_CLASSES = [
 ];
 
 export function RrBlogCtaSection() {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const videoCtaRef = useRef<HTMLElement>(null);
+  const { offset: gridOffset } = useScrollElementProgress(gridRef, 46);
+  const { offset: videoOffset } = useScrollElementProgress(videoCtaRef, 56);
+
   return (
     <div className={styles.rrRoot}>
       <RrOrangeTicker inverted />
@@ -46,77 +55,90 @@ export function RrBlogCtaSection() {
             </h2>
           </div>
 
-          <div className={styles.rrBlogGrid}>
-            {HOME_BLOGS.map((post, idx) => (
-              <article
-                key={post.slug}
-                style={{ "--sk-elem-delay": `${idx * 70}ms` } as React.CSSProperties}
-                className={`${styles.rrCard} group block`}
-              >
-                <div
+          <div ref={gridRef} className={styles.rrBlogGrid}>
+            {HOME_BLOGS.map((post, idx) => {
+              const drift = (idx % 2 === 0 ? -0.45 : 0.45) * gridOffset;
+              return (
+                <article
+                  key={post.slug}
                   style={{
-                    borderRadius: "min(var(--radius, 8px), 10px)",
-                    border: "1px solid var(--color-border, rgba(255,255,255,0.12))",
-                  }}
-                  className={`${styles.rrBlogCardMedia} ${TIER_CLASSES[idx] ?? ""} relative w-full overflow-hidden bg-[#090909]`}
+                    transform: `translate3d(0, ${drift.toFixed(1)}px, 0)`,
+                    transition: "transform 80ms linear",
+                    "--sk-elem-delay": `${idx * 70}ms`,
+                  } as React.CSSProperties}
+                  className={`${styles.rrCard} group block`}
                 >
-                  <Image
-                    src={post.image.src}
-                    alt={post.image.alt}
-                    width={post.image.width}
-                    height={post.image.height}
-                    loading="eager"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 285px"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                </div>
+                  <div
+                    style={{
+                      borderRadius: "min(var(--radius, 8px), 10px)",
+                      border: "1px solid var(--color-border, rgba(255,255,255,0.12))",
+                    }}
+                    className={`${styles.rrBlogCardMedia} ${TIER_CLASSES[idx] ?? ""} relative w-full overflow-hidden bg-[#090909]`}
+                  >
+                    <Image
+                      src={post.image.src}
+                      alt={post.image.alt}
+                      width={post.image.width}
+                      height={post.image.height}
+                      loading="eager"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 285px"
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  </div>
 
-                <div className="mt-3.5 flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5">
-                    <span
-                      className="pt-0.5 text-[13px] font-normal tabular-nums"
-                      style={{ color: "var(--color-muted, #9a9a94)" }}
-                    >
-                      {post.number}
-                    </span>
-                    <div>
-                      <h3 className="text-[18px] font-medium leading-[1.25] tracking-[-0.01em] transition-opacity group-hover:opacity-80">
-                        {post.title}
-                      </h3>
-                      <div
-                        className="mt-1 text-[14px] font-medium"
+                  <div className="mt-3.5 flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className="pt-0.5 text-[13px] font-normal tabular-nums"
                         style={{ color: "var(--color-muted, #9a9a94)" }}
                       >
-                        {post.category}
+                        {post.number}
+                      </span>
+                      <div>
+                        <h3 className="text-[18px] font-medium leading-[1.25] tracking-[-0.01em] transition-opacity group-hover:opacity-80">
+                          {post.title}
+                        </h3>
+                        <div
+                          className="mt-1 text-[14px] font-medium"
+                          style={{ color: "var(--color-muted, #9a9a94)" }}
+                        >
+                          {post.category}
+                        </div>
                       </div>
                     </div>
+                    <span
+                      className="shrink-0 pt-0.5 text-[13px] font-normal"
+                      style={{ color: "var(--color-muted, #9a9a94)" }}
+                    >
+                      {post.year}
+                    </span>
                   </div>
-                  <span
-                    className="shrink-0 pt-0.5 text-[13px] font-normal"
-                    style={{ color: "var(--color-muted, #9a9a94)" }}
-                  >
-                    {post.year}
-                  </span>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Pre-Footer Video CTA Break */}
       <section
+        ref={videoCtaRef}
         aria-label="Free 3-day trial video showcase"
-        className="relative flex min-h-[380px] w-full items-center justify-center overflow-hidden bg-[#090909] py-16 text-center"
+        className="relative flex min-h-[420px] w-full items-center justify-center overflow-hidden bg-[#090909] py-16 text-center"
       >
-        <video
-          src={ASSETS.videos.preFooter}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
-        />
+        <div
+          className="pointer-events-none absolute inset-0 will-change-transform"
+          style={{ transform: `translate3d(0, ${videoOffset.toFixed(1)}px, 0) scale(1.14)` }}
+        >
+          <video
+            src={ASSETS.videos.preFooter}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="h-full w-full object-cover object-center opacity-55"
+          />
+        </div>
         <div
           className="pointer-events-none absolute inset-0"
           style={{

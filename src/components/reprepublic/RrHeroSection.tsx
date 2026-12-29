@@ -1,33 +1,56 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Image from "next/image";
 import { ASSETS } from "./repRepublicData";
 import { ArrowDownIcon, StarFillIcon } from "./RepRepublicIcons";
-import { RrCeoCard, RrOrangeTicker, RrRollingButton } from "./RepRepublicPrimitives";
+import {
+  RrCeoCard,
+  RrOrangeTicker,
+  RrRollingButton,
+  useScrollElementProgress,
+} from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./RepRepublic.module.css";
 
 export function RrHeroSection() {
+  const heroRef = useRef<HTMLElement>(null);
+  const { progress, offset } = useScrollElementProgress(heroRef, 72);
+  const bgScale = 1.04 + Math.max(0, progress - 0.45) * 0.14;
+
   return (
     <div className={styles.rrRoot}>
-      <section id="rr-hero" className={styles.rrHero}>
-        {/* Full-bleed Hero Background Image */}
-        <div className="pointer-events-none absolute inset-0">
-          <Image
-            src={ASSETS.heroBg.src}
-            alt={ASSETS.heroBg.alt}
-            width={ASSETS.heroBg.width}
-            height={ASSETS.heroBg.height}
-            priority
-            sizes="100vw"
-            className="h-full w-full object-cover object-center"
-          />
+      <section
+        ref={heroRef}
+        id="rr-hero"
+        className={styles.rrHero}
+        style={{
+          minHeight: "min(760px, calc(var(--sk-stage-h, 88vh) - 64px))",
+        }}
+      >
+        {/* Full-bleed Hero Background Image with subtle scroll parallax */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="h-full w-full will-change-transform"
+            style={{
+              transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(${bgScale.toFixed(3)})`,
+            }}
+          >
+            <Image
+              src={ASSETS.heroBg.src}
+              alt={ASSETS.heroBg.alt}
+              width={ASSETS.heroBg.width}
+              height={ASSETS.heroBg.height}
+              priority
+              sizes="100vw"
+              className="h-full w-full object-cover object-center"
+            />
+          </div>
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(9,9,9,0.48) 0%, rgba(9,9,9,0.18) 44%, rgba(9,9,9,0.78) 100%)",
+                "linear-gradient(180deg, rgba(9,9,9,0.48) 0%, rgba(9,9,9,0.18) 44%, rgba(9,9,9,0.8) 100%)",
             }}
           />
         </div>
