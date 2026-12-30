@@ -89,10 +89,18 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const storeShuffleAll = useEditorStore((s) => s.shuffleAll);
   const storeDuplicateSection = useEditorStore((s) => s.duplicateSection);
   const storeRemoveSection = useEditorStore((s) => s.removeSection);
+  const storeToggleLockSection = useEditorStore((s) => s.toggleLockSection);
+  const storeToggleHideSection = useEditorStore((s) => s.toggleHideSection);
+  const storeUpdateSectionPadding = useEditorStore((s) => s.updateSectionPadding);
   const storeUpdateSettings = useEditorStore((s) => s.updateSettings);
 
   const [activeCategory, setActiveCategory] = useState<SectionCategory | null>(null);
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
+  const [justAddedUid, setJustAddedUid] = useState<string | null>(null);
+  const [insertTarget, setInsertTarget] = useState<{
+    uid: string;
+    position: "above" | "below";
+  } | null>(null);
   const [replayKey, setReplayKey] = useState(0);
   const [activeDragEntry, setActiveDragEntry] = useState<SectionRegistryEntry | null>(null);
   const [activeDragUid, setActiveDragUid] = useState<string | null>(null);
@@ -124,6 +132,13 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     }, 2400);
   }, []);
 
+  const triggerFlashUid = useCallback((uid: string) => {
+    setJustAddedUid(uid);
+    setTimeout(() => {
+      setJustAddedUid((curr) => (curr === uid ? null : curr));
+    }, 1250);
+  }, []);
+
   const canUndo = historyIdx > 0;
   const canRedo = historyIdx < history.length - 1;
 
@@ -134,24 +149,6 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const handleRedo = useCallback(() => {
     storeRedo();
   }, [storeRedo]);
-
-  // Keyboard shortcuts: Ctrl+Z / Ctrl+Shift+Z, Escape
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setActiveCategory(null);
-        setSelectedSectionUid(null);
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
-        const tag = (e.target as HTMLElement)?.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA") return;
-        e.preventDefault();
-        if (e.shiftKey) handleRedo();
-        else handleUndo();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleUndo, handleRedo]);
 
   const cancelHoverClose = useCallback(() => {
     if (hoverCloseTimer.current) {
@@ -173,9 +170,22 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const visibleSections = useMemo(
+    () => activeConfig.sections.filter((s) => !s.hidden),
+    [activeConfig.sections]
+  );
+
   const selectedSection = useMemo(
     () => activeConfig.sections.find((s) => s.uid === selectedSectionUid) ?? null,
     [activeConfig.sections, selectedSectionUid]
+  );
+
+  const selectedVisibleIndex = useMemo(
+    () =>
+      selectedSectionUid
+        ? visibleSections.findIndex((s) => s.uid === selectedSectionUid)
+        : -1,
+    [visibleSections, selectedSectionUid]
   );
 
   // Shuffle All unlocked sections
@@ -197,8 +207,9 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const handleMoveSection = useCallback(
     (uid: string, dir: -1 | 1) => {
       storeMoveSection(uid, dir);
+      triggerFlashUid(uid);
     },
-    [storeMoveSection]
+    [storeMoveSection, triggerFlashUid]
   );
 
   const handleDuplicateSection = useCallback(
@@ -206,31 +217,151 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
       const newUid = storeDuplicateSection(uid);
       if (newUid) {
         setSelectedSectionUid(newUid);
+        triggerFlashUid(newUid);
         showToast("Section duplicated");
       }
     },
-    [storeDuplicateSection, showToast]
+    [storeDuplicateSection, triggerFlashUid, showToast]
   );
 
   const handleRemoveSection = useCallback(
     (uid: string) => {
+      const visIdx = visibleSections.findIndex((s) => s.uid === uid);
+      let nextSelected: string | null = null;
+      if (selectedSectionUid === uid) {
+        if (visIdx >= 0 && visibleSections.length > 1) {
+          const neighbor = visibleSections[visIdx + 1] ?? visibleSections[visIdx - 1];
+          nextSelected = neighbor?.uid ?? null;
+        }
+      } else {
+        nextSelected = selectedSectionUid;
+      }
       storeRemoveSection(uid);
-      if (selectedSectionUid === uid) setSelectedSectionUid(null);
-      showToast("Section removed");
+      setSelectedSectionUid(nextSelected);
+      showToast("Section removed (Ctrl+Z to undo)");
     },
-    [storeRemoveSection, selectedSectionUid, showToast]
+    [visibleSections, selectedSectionUid, storeRemoveSection, showToast]
   );
+
+  const handleStepSection = useCallback(
+    (dir: -1 | 1) => {
+      if (visibleSections.length === 0) return;
+      const currIdx = selectedSectionUid
+        ? visibleSections.findIndex((s) => s.uid === selectedSectionUid)
+        : -1;
+      const nextIdx =
+        currIdx === -1
+          ? dir > 0
+            ? 0
+            : visibleSections.length - 1
+          : Math.max(0, Math.min(visibleSections.length - 1, currIdx + dir));
+      const nextSec = visibleSections[nextIdx];
+      if (!nextSec) return;
+      setSelectedSectionUid(nextSec.uid);
+      triggerFlashUid(nextSec.uid);
+    },
+    [visibleSections, selectedSectionUid, triggerFlashUid]
+  );
+
+  const handleAddSectionBelow = useCallback(
+    (uid: string) => {
+      const sec = activeConfig.sections.find((s) => s.uid === uid);
+      const entry = sec ? getSectionById(sec.sectionId) : undefined;
+      setInsertTarget({ uid, position: "below" });
+      if (entry?.category === "header") setActiveCategory("hero");
+      else if (entry?.category === "hero") setActiveCategory("services");
+      else setActiveCategory("pricing");
+    },
+    [activeConfig.sections]
+  );
+
+  const handleShowAllSections = useCallback(() => {
+    storeCommitConfig((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) => ({ ...s, hidden: false })),
+    }));
+    showToast("All hidden sections restored");
+  }, [storeCommitConfig, showToast]);
+
+  const handleBuildStarterPage = useCallback(() => {
+    const starterIds = [
+      "sx-header-2",
+      "sx-hero-1",
+      "sx-services-1",
+      "sx-transformations-1",
+      "sx-pricing-1",
+      "sx-footer-1",
+    ];
+    let firstHeroUid: string | null = null;
+    starterIds.forEach((id) => {
+      const entry = getSectionById(id);
+      if (entry) {
+        const uid = storeInsertSection(entry);
+        if (entry.category === "hero") firstHeroUid = uid;
+      }
+    });
+    if (firstHeroUid) {
+      setSelectedSectionUid(firstHeroUid);
+    }
+    setReplayKey((k) => k + 1);
+    showToast("Starter page assembled (6 sections)");
+  }, [storeInsertSection, showToast]);
 
   const handleInsertSection = useCallback(
     (entry: SectionRegistryEntry) => {
-      const newUid = storeInsertSection(entry);
+      let targetUid: string | undefined = insertTarget?.uid;
+      let position: "above" | "below" = insertTarget?.position ?? "below";
+
+      // Smart Header placement: if user clicks a Header from the sidebar when top section isn't a Header, place at top
+      if (!targetUid && entry.category === "header" && activeConfig.sections.length > 0) {
+        const firstEntry = getSectionById(activeConfig.sections[0].sectionId);
+        if (firstEntry?.category !== "header") {
+          targetUid = activeConfig.sections[0].uid;
+          position = "above";
+        }
+      }
+
+      const newUid = storeInsertSection(entry, targetUid, position);
+      setInsertTarget(null);
       setSelectedSectionUid(newUid);
+      triggerFlashUid(newUid);
       setActiveCategory(null);
       setReplayKey((k) => k + 1);
       showToast(`Added ${entry.name}`);
     },
-    [storeInsertSection, showToast]
+    [insertTarget, activeConfig.sections, storeInsertSection, triggerFlashUid, showToast]
   );
+
+  // Keyboard shortcuts: Ctrl+Z / Ctrl+Shift+Z, Delete/Backspace, Alt+ArrowUp/Down, Escape
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      const isEditable =
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        (e.target as HTMLElement)?.isContentEditable;
+
+      if (e.key === "Escape") {
+        setActiveCategory(null);
+        setInsertTarget(null);
+        setSelectedSectionUid(null);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        if (isEditable) return;
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if (!isEditable && selectedSectionUid && (e.key === "Delete" || e.key === "Backspace")) {
+        e.preventDefault();
+        handleRemoveSection(selectedSectionUid);
+      } else if (!isEditable && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        e.preventDefault();
+        handleStepSection(e.key === "ArrowUp" ? -1 : 1);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo, selectedSectionUid, handleRemoveSection, handleStepSection]);
 
   const runInstantThemeSwitch = useCallback((fn: () => void) => {
     const root = document.documentElement;
@@ -623,7 +754,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
       >
         <MobileResolutionGuard />
 
-        {/* Left 260px Sidebar: Radix Accordion Sections Only */}
+        {/* Left Sidebar: Always-visible Section Categories */}
         <LeftSidebar
           theme={activeEditorTheme}
           activeCategory={activeCategory}
@@ -645,13 +776,23 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           nicheFilter="all"
           settings={activeConfig.settings}
           content={activeConfig.content}
+          insertContextLabel={(() => {
+            if (!insertTarget) return undefined;
+            const targetSec = activeConfig.sections.find((s) => s.uid === insertTarget.uid);
+            const targetEntry = targetSec ? getSectionById(targetSec.sectionId) : undefined;
+            return targetEntry ? `${insertTarget.position} ${CATEGORY_LABELS[targetEntry.category]}` : undefined;
+          })()}
+          onClearInsertContext={() => setInsertTarget(null)}
           onMouseEnterDrawer={cancelHoverClose}
           onMouseLeaveDrawer={scheduleHoverClose}
-          onClose={() => setActiveCategory(null)}
+          onClose={() => {
+            setActiveCategory(null);
+            setInsertTarget(null);
+          }}
           onInsertSection={handleInsertSection}
         />
 
-        {/* Center Column: Top Toolbar (83px) + Browser Canvas + Bottom Bar (32px) */}
+        {/* Center Column: Top Toolbar (64px) + Browser Canvas + Bottom Bar (36px) */}
         <main id="main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TopToolbar
             theme={activeEditorTheme}
@@ -679,6 +820,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             device={activeDevice}
             sections={activeConfig.sections}
             selectedSectionUid={selectedSectionUid}
+            justAddedUid={justAddedUid}
             dropIndicator={dropIndicator}
             isAnyDragging={Boolean(activeDragEntry || activeDragUid)}
             structurePopoverOpen={structurePopoverOpen}
@@ -694,12 +836,24 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             onMoveSection={handleMoveSection}
             onDuplicateSection={handleDuplicateSection}
             onRemoveSection={handleRemoveSection}
-            onOpenLibrary={() => setActiveCategory("header")}
+            onToggleLockSection={storeToggleLockSection}
+            onToggleHideSection={storeToggleHideSection}
+            onShowAllSections={handleShowAllSections}
+            onAddSectionBelow={handleAddSectionBelow}
+            onUpdateSectionPadding={storeUpdateSectionPadding}
+            onBuildStarterPage={handleBuildStarterPage}
+            onOpenGenerate={() => setGenerateModalOpen(true)}
+            onOpenLibrary={() => {
+              setInsertTarget(null);
+              setActiveCategory("header");
+            }}
           />
 
           <BottomBreadcrumbs
             theme={activeEditorTheme}
             selectedSection={selectedSection}
+            selectedIndex={selectedVisibleIndex}
+            visibleCount={visibleSections.length}
             sectionCount={activeConfig.sections.length}
             canUndo={canUndo}
             canRedo={canRedo}
@@ -707,6 +861,16 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             onRedo={handleRedo}
             onClearSelection={() => setSelectedSectionUid(null)}
             onToggleLayout={() => setStructurePopoverOpen((prev) => !prev)}
+            onStepSection={handleStepSection}
+            onShuffleSelected={
+              selectedSection ? () => handleShuffleSection(selectedSection.uid) : undefined
+            }
+            onDuplicateSelected={
+              selectedSection ? () => handleDuplicateSection(selectedSection.uid) : undefined
+            }
+            onRemoveSelected={
+              selectedSection ? () => handleRemoveSection(selectedSection.uid) : undefined
+            }
           />
         </main>
 

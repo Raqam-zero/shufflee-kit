@@ -30,6 +30,7 @@ interface BrowserFrameProps {
   device: DevicePreset;
   sections: PageSectionInstance[];
   selectedSectionUid: string | null;
+  justAddedUid?: string | null;
   dropIndicator: SectionDropIndicator | null;
   isAnyDragging: boolean;
   structurePopoverOpen: boolean;
@@ -45,6 +46,13 @@ interface BrowserFrameProps {
   onMoveSection: (uid: string, dir: -1 | 1) => void;
   onDuplicateSection: (uid: string) => void;
   onRemoveSection: (uid: string) => void;
+  onToggleLockSection?: (uid: string) => void;
+  onToggleHideSection?: (uid: string) => void;
+  onShowAllSections?: () => void;
+  onAddSectionBelow?: (uid: string) => void;
+  onUpdateSectionPadding?: (uid: string, paddingScale: "compact" | "normal" | "spacious") => void;
+  onBuildStarterPage?: () => void;
+  onOpenGenerate?: () => void;
   onOpenLibrary: () => void;
 }
 
@@ -60,6 +68,7 @@ export function BrowserFrame({
   device,
   sections,
   selectedSectionUid,
+  justAddedUid = null,
   dropIndicator,
   isAnyDragging,
   structurePopoverOpen,
@@ -75,6 +84,13 @@ export function BrowserFrame({
   onMoveSection,
   onDuplicateSection,
   onRemoveSection,
+  onToggleLockSection,
+  onToggleHideSection,
+  onShowAllSections,
+  onAddSectionBelow,
+  onUpdateSectionPadding,
+  onBuildStarterPage,
+  onOpenGenerate,
   onOpenLibrary,
 }: BrowserFrameProps) {
   const isDark = theme === "dark";
@@ -92,6 +108,19 @@ export function BrowserFrame({
 
   const visibleSections = useMemo(() => sections.filter((s) => !s.hidden), [sections]);
   const isEmptyState = visibleSections.length === 0;
+
+  useEffect(() => {
+    if (!justAddedUid) return;
+    const raf = requestAnimationFrame(() => {
+      const el = viewportRef.current?.querySelector(
+        `[data-section-uid="${justAddedUid}"]`
+      ) as HTMLElement | null;
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [justAddedUid]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -203,6 +232,9 @@ export function BrowserFrame({
                 onShuffleSection={onShuffleSection}
                 onDuplicateSection={onDuplicateSection}
                 onRemoveSection={onRemoveSection}
+                onToggleLock={onToggleLockSection}
+                onToggleHide={onToggleHideSection}
+                onShowAllSections={onShowAllSections}
                 onOpenLibrary={onOpenLibrary}
               />
             </div>
@@ -262,6 +294,7 @@ export function BrowserFrame({
                   setDropRef(node);
                 }}
                 onClick={() => onSelectSection(null)}
+                data-testid="empty-canvas-state"
                 className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden p-8 text-center select-none ${
                   isDark ? "bg-[#1A1A1A] text-white" : "bg-white text-[#161E2E]"
                 } ${
@@ -283,24 +316,96 @@ export function BrowserFrame({
                   <p className="text-[22px] font-bold text-[#3758F9] animate-pulse">
                     Drop it here! :)
                   </p>
+                ) : sections.length > 0 ? (
+                  <>
+                    <h3 className="mb-2 text-[22px] font-bold">
+                      All {sections.length} sections are currently hidden
+                    </h3>
+                    <p className={`mb-5 max-w-[440px] text-[14.5px] leading-relaxed ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
+                      Unhide your sections to view and edit them on the canvas, or add a new section.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      {onShowAllSections && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onShowAllSections();
+                          }}
+                          className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-sm hover:bg-[#2847E0]"
+                        >
+                          Show All Sections
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenLibrary();
+                        }}
+                        className={`rounded-lg border px-4 py-2.5 text-[13.5px] font-semibold ${
+                          isDark
+                            ? "border-[#333333] bg-[#242424] hover:bg-[#2D2D2D]"
+                            : "border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#EEF1F4]"
+                        }`}
+                      >
+                        Browse Sections
+                      </button>
+                    </div>
+                  </>
                 ) : (
                   <>
                     <h3 className="mb-2 text-[22px] font-bold">
                       Assemble your next client site.
                     </h3>
                     <p className={`mb-5 max-w-[440px] text-[14.5px] leading-relaxed ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}>
-                      Drag or click any section from the Sections sidebar on the left to build your page.
+                      Drag or click any section from the Sections sidebar on the left, or start with a full starter page in one click.
                     </p>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenLibrary();
-                      }}
-                      className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[14px] font-medium text-white shadow-sm hover:bg-[#2847E0]"
-                    >
-                      Browse Sections
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenLibrary();
+                        }}
+                        className="rounded-lg bg-[#3758F9] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-sm hover:bg-[#2847E0]"
+                      >
+                        Browse Sections
+                      </button>
+                      {onBuildStarterPage && (
+                        <button
+                          type="button"
+                          data-testid="quick-starter-page-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onBuildStarterPage();
+                          }}
+                          className={`rounded-lg border px-4 py-2.5 text-[13.5px] font-semibold transition-colors ${
+                            isDark
+                              ? "border-[#333333] bg-[#242424] text-white hover:bg-[#2E2E2E]"
+                              : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E] hover:bg-[#EEF1F4]"
+                          }`}
+                        >
+                          Quick Starter Page
+                        </button>
+                      )}
+                      {onOpenGenerate && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenGenerate();
+                          }}
+                          className={`rounded-lg border px-4 py-2.5 text-[13.5px] font-semibold transition-colors ${
+                            isDark
+                              ? "border-[#333333] bg-[#242424] text-white hover:bg-[#2E2E2E]"
+                              : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E] hover:bg-[#EEF1F4]"
+                          }`}
+                        >
+                          Batch Generate
+                        </button>
+                      )}
+                    </div>
                   </>
                 )}
               </div>
@@ -387,6 +492,7 @@ export function BrowserFrame({
                                 gridPlacementStyle={gridPlacementStyle}
                                 device={device}
                                 isSelected={selectedSectionUid === sec.uid}
+                                justAdded={justAddedUid === sec.uid}
                                 dropPosition={
                                   dropIndicator?.targetUid === sec.uid
                                     ? dropIndicator.position
@@ -403,6 +509,14 @@ export function BrowserFrame({
                                 onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
                                 onDuplicate={() => onDuplicateSection(sec.uid)}
                                 onRemove={() => onRemoveSection(sec.uid)}
+                                onAddBelow={
+                                  onAddSectionBelow ? () => onAddSectionBelow(sec.uid) : undefined
+                                }
+                                onCyclePadding={
+                                  onUpdateSectionPadding
+                                    ? (density) => onUpdateSectionPadding(sec.uid, density)
+                                    : undefined
+                                }
                               />
                             );
                           };

@@ -8,6 +8,8 @@ import { RedoIcon, UndoIcon } from "@/components/icons/ShuffleIcons";
 interface BottomBreadcrumbsProps {
   theme: EditorThemeMode;
   selectedSection: PageSectionInstance | null;
+  selectedIndex: number;
+  visibleCount: number;
   sectionCount: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -15,11 +17,17 @@ interface BottomBreadcrumbsProps {
   onRedo: () => void;
   onClearSelection: () => void;
   onToggleLayout?: () => void;
+  onStepSection?: (dir: -1 | 1) => void;
+  onShuffleSelected?: () => void;
+  onDuplicateSelected?: () => void;
+  onRemoveSelected?: () => void;
 }
 
 export function BottomBreadcrumbs({
   theme,
   selectedSection,
+  selectedIndex,
+  visibleCount,
   sectionCount,
   canUndo,
   canRedo,
@@ -27,29 +35,38 @@ export function BottomBreadcrumbs({
   onRedo,
   onClearSelection,
   onToggleLayout,
+  onStepSection,
+  onShuffleSelected,
+  onDuplicateSelected,
+  onRemoveSelected,
 }: BottomBreadcrumbsProps) {
   const isDark = theme === "dark";
   const entry = selectedSection ? getSectionById(selectedSection.sectionId) : undefined;
 
+  const actionBtnCls = `inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+    isDark
+      ? "text-[#D4D4D4] hover:bg-[#2A2A2A] hover:text-white"
+      : "text-[#475569] hover:bg-[#F1F5F9] hover:text-[#161E2E]"
+  }`;
+
   return (
     <footer
       id="content-breadcrumbs"
-      className={`flex h-[32px] shrink-0 items-center justify-between border-t px-3 text-[11px] font-medium select-none ${
+      className={`flex h-[36px] shrink-0 items-center justify-between border-t px-3 text-[11px] font-medium select-none ${
         isDark
           ? "border-[#262626] bg-[#1D1D1D] text-[#A3A3A3]"
           : "border-[#E4EAEE] bg-white text-[#586E99]"
       }`}
     >
       {/* Left Section Breadcrumb Path */}
-      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto">
+      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => {
-            onClearSelection();
             if (sectionCount > 0) onToggleLayout?.();
           }}
           title="Open Page Sections Layout"
-          className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1 py-0.5 transition-colors ${
+          className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 transition-colors ${
             !entry
               ? isDark
                 ? "text-white font-semibold"
@@ -79,8 +96,85 @@ export function BottomBreadcrumbs({
         )}
       </div>
 
-      {/* Right Undo / Redo */}
+      {/* Right Selected Section Quick Actions + Undo / Redo */}
       <div className="flex shrink-0 items-center gap-1 pl-3">
+        {entry && selectedSection && (
+          <div className="hidden md:flex items-center gap-0.5 mr-1.5 pr-2 border-r border-current/15">
+            {onStepSection && visibleCount > 1 && (
+              <>
+                <button
+                  type="button"
+                  disabled={selectedIndex <= 0}
+                  onClick={() => onStepSection(-1)}
+                  title="Select previous section (Alt + Up)"
+                  aria-label="Previous section"
+                  className={`${actionBtnCls} disabled:opacity-30`}
+                >
+                  ▲
+                </button>
+                <span className="px-1 text-[10.5px] font-semibold tabular-nums opacity-75">
+                  {selectedIndex + 1}/{visibleCount}
+                </span>
+                <button
+                  type="button"
+                  disabled={selectedIndex >= visibleCount - 1}
+                  onClick={() => onStepSection(1)}
+                  title="Select next section (Alt + Down)"
+                  aria-label="Next section"
+                  className={`${actionBtnCls} disabled:opacity-30`}
+                >
+                  ▼
+                </button>
+              </>
+            )}
+
+            {onShuffleSelected && (
+              <button
+                type="button"
+                onClick={onShuffleSelected}
+                title="Swap this section variant"
+                className={`${actionBtnCls} text-[#3758F9] hover:text-[#2847E0]`}
+              >
+                Shuffle
+              </button>
+            )}
+
+            {onDuplicateSelected && (
+              <button
+                type="button"
+                onClick={onDuplicateSelected}
+                title="Duplicate selected section"
+                className={actionBtnCls}
+              >
+                Duplicate
+              </button>
+            )}
+
+            {onRemoveSelected && (
+              <button
+                type="button"
+                onClick={onRemoveSelected}
+                title="Delete selected section (Del)"
+                className={`inline-flex items-center rounded px-2 py-1 text-[11px] font-semibold text-[#DF3C4B] transition-colors ${
+                  isDark ? "hover:bg-[#DF3C4B]/15" : "hover:bg-[#FEE2E2]"
+                }`}
+              >
+                Delete
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClearSelection}
+              title="Deselect section (Esc)"
+              aria-label="Clear selection"
+              className={actionBtnCls}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         <button
           type="button"
           onClick={onUndo}

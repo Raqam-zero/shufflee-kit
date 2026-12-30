@@ -22,6 +22,7 @@ interface SortableCanvasSectionProps {
   gridPlacementStyle?: React.CSSProperties;
   device: DevicePreset;
   isSelected: boolean;
+  justAdded?: boolean;
   dropPosition?: "above" | "below" | null;
   isAnyDragging?: boolean;
   content: SiteContent;
@@ -34,7 +35,15 @@ interface SortableCanvasSectionProps {
   onMoveSection: (dir: -1 | 1) => void;
   onDuplicate: () => void;
   onRemove: () => void;
+  onAddBelow?: () => void;
+  onCyclePadding?: (next: "compact" | "normal" | "spacious") => void;
 }
+
+const DENSITY_OPTIONS: { id: "compact" | "normal" | "spacious"; label: string }[] = [
+  { id: "compact", label: "Compact" },
+  { id: "normal", label: "Normal" },
+  { id: "spacious", label: "Spacious" },
+];
 
 export function SortableCanvasSection({
   instance,
@@ -45,6 +54,7 @@ export function SortableCanvasSection({
   gridPlacementStyle,
   device,
   isSelected,
+  justAdded = false,
   dropPosition = null,
   isAnyDragging = false,
   content,
@@ -57,6 +67,8 @@ export function SortableCanvasSection({
   onMoveSection,
   onDuplicate,
   onRemove,
+  onAddBelow,
+  onCyclePadding,
 }: SortableCanvasSectionProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useSortable({
     id: instance.uid,
@@ -71,10 +83,17 @@ export function SortableCanvasSection({
   const compact = isMobile || isTablet;
   const curtain = getSectionCurtainMeta(instance.sectionId, index, stickyHeaderHeight);
 
+  const baseZ = Number(curtain.style.zIndex ?? 10);
   const style: React.CSSProperties = {
     ...(isDragging ? {} : curtain.style),
     ...(gridPlacementStyle ?? {}),
-    zIndex: isDragging ? 55 : overlaidRole === "header" ? 45 : curtain.style.zIndex,
+    zIndex: isDragging
+      ? 55
+      : overlaidRole === "header"
+        ? 45
+        : isSelected
+          ? Math.max(baseZ, 28)
+          : curtain.style.zIndex,
     opacity: isDragging ? 0.38 : 1,
   };
 
@@ -83,6 +102,8 @@ export function SortableCanvasSection({
   const iconSz = isMobile ? 11 : isTablet ? 13 : 15;
   const textSz = isMobile ? "text-[10.5px]" : isTablet ? "text-[11px]" : "text-[12px]";
   const catLabel = CATEGORY_LABELS[entry.category];
+  const currentDensity = instance.paddingScale ?? "normal";
+  const isPaddingAdjustable = entry.category !== "header" && entry.category !== "hero";
 
   return (
     <div
@@ -94,14 +115,19 @@ export function SortableCanvasSection({
       }}
       data-section-uid={instance.uid}
       data-section-id={instance.sectionId}
+      data-sk-selected={isSelected ? "true" : "false"}
       data-sk-overlaid-header={overlaidRole === "header" ? "true" : undefined}
       data-sk-overlaid-hero={overlaidRole === "hero" ? "true" : undefined}
+      data-sk-density={currentDensity}
+      data-sk-section-cat={entry.category}
       className={`group/section relative cursor-default transition-shadow ${
+        justAdded ? "sk-just-added" : ""
+      } ${
         isDragging
           ? "outline-2 outline-dashed -outline-offset-2 outline-[#3758F9]"
           : isSelected
-            ? "ring-2 ring-inset ring-[#3758F9]"
-            : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/60"
+            ? "ring-[3px] ring-inset ring-[#3758F9] shadow-[inset_0_0_0_4px_rgba(255,255,255,0.22),inset_0_0_26px_rgba(55,88,249,0.16)]"
+            : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/65"
       }`}
     >
       {/* Real-Time Insertion Line Indicator (Above / Below) */}
@@ -143,7 +169,7 @@ export function SortableCanvasSection({
       <div
         onClick={(e) => e.stopPropagation()}
         data-testid="section-hover-toolbar"
-        className={`pointer-events-none absolute inset-0 z-30 ${
+        className={`pointer-events-none absolute inset-0 z-30 flex flex-col justify-between ${
           isMobile ? "p-2" : isTablet ? "p-2.5" : "p-3"
         }`}
       >
@@ -154,10 +180,10 @@ export function SortableCanvasSection({
             isMobile ? "flex-nowrap gap-1" : isTablet ? "flex-nowrap gap-1.5" : "flex-wrap gap-2"
           }`}
         >
-          {/* Left Pill: Persistent Category + Drag Handle (+ Shuffle on hover/selected) */}
+          {/* Left Pill: Persistent Category (+ Variant Name when selected) + Drag Handle + Shuffle */}
           <div className={`pointer-events-auto flex items-center ${compact ? "gap-1" : "gap-2"}`}>
             <div
-              className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-opacity duration-150 ${
+              className={`inline-flex ${pillH} items-center rounded-lg border border-white/15 bg-[#3758F9] text-white shadow-[0_4px_14px_rgba(15,23,42,0.28)] transition-opacity duration-150 ${
                 isMobile ? "px-1" : isTablet ? "px-1.5" : "px-2"
               } ${
                 isAnyDragging
@@ -166,7 +192,7 @@ export function SortableCanvasSection({
                     : "opacity-35"
                   : isSelected
                     ? "opacity-100"
-                    : "opacity-80 group-hover/section:opacity-100"
+                    : "opacity-85 group-hover/section:opacity-100"
               }`}
             >
               <button
@@ -176,17 +202,30 @@ export function SortableCanvasSection({
                 aria-label={`Drag ${catLabel} section to reorder`}
                 title={`Drag ${catLabel} up or down`}
                 className={`flex h-full cursor-grab items-center rounded focus:outline-none active:cursor-grabbing ${
-                  isMobile ? "gap-1 px-1" : isTablet ? "gap-1.5 px-1.5" : "gap-2 px-2"
+                  isMobile ? "gap-1 px-1" : isTablet ? "gap-1.5 px-1.5" : "gap-2 px-1.5"
                 }`}
               >
                 <i
                   className={`icon-sidebar-drag-handler ${
-                    isMobile ? "text-[10px]" : isTablet ? "text-[11px]" : "text-[13px]"
+                    isMobile ? "text-[10px]" : isTablet ? "text-[11px]" : "text-[12px]"
                   } text-white/90`}
                 />
                 <span className={`font-bold tracking-wide whitespace-nowrap ${textSz}`}>
                   {catLabel}
                 </span>
+                {isSelected && !compact && (
+                  <span className="max-w-[160px] truncate rounded bg-white/18 px-1.5 py-0.5 text-[10.5px] font-medium text-white/95">
+                    {entry.name}
+                  </span>
+                )}
+                {instance.locked && (
+                  <span
+                    title="Locked — excluded from Shuffle All"
+                    className="rounded bg-black/25 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-white/95"
+                  >
+                    Locked
+                  </span>
+                )}
               </button>
 
               <span
@@ -198,14 +237,14 @@ export function SortableCanvasSection({
               <button
                 type="button"
                 aria-label="Shuffle this section"
-                title="Shuffle this section"
+                title="Shuffle this section variant"
                 onClick={onShuffleSection}
                 className={`inline-flex h-[calc(100%-6px)] items-center justify-center rounded-md font-semibold text-white transition-all hover:bg-white/15 ${
                   isMobile
                     ? "w-[24px] px-0"
                     : isTablet
                       ? `gap-1 px-1.5 ${textSz}`
-                      : `gap-1.5 px-2.5 ${textSz}`
+                      : `gap-1.5 px-2 ${textSz}`
                 } ${
                   isSelected
                     ? "opacity-100"
@@ -221,7 +260,7 @@ export function SortableCanvasSection({
           {/* Right Pills: Down / Up, Duplicate, Trash */}
           <div
             className={`pointer-events-auto flex items-center transition-opacity duration-150 ${
-              compact ? "gap-1" : "gap-2"
+              compact ? "gap-1" : "gap-1.5"
             } ${
               isAnyDragging
                 ? "opacity-0 pointer-events-none"
@@ -230,7 +269,7 @@ export function SortableCanvasSection({
                   : "opacity-0 group-hover/section:opacity-100"
             }`}
           >
-            <div className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] px-0.5 shadow-lg`}>
+            <div className={`inline-flex ${pillH} items-center rounded-lg border border-white/15 bg-[#3758F9] px-0.5 shadow-[0_4px_14px_rgba(15,23,42,0.28)]`}>
               <button
                 type="button"
                 disabled={index >= total - 1}
@@ -258,7 +297,7 @@ export function SortableCanvasSection({
               aria-label="Duplicate section"
               title="Duplicate section"
               onClick={onDuplicate}
-              className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#2847E0]`}
+              className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg border border-white/15 bg-[#3758F9] text-white shadow-[0_4px_14px_rgba(15,23,42,0.28)] transition-colors hover:bg-[#2847E0]`}
             >
               <GridDuplicateIcon width={iconSz} height={iconSz} />
             </button>
@@ -266,14 +305,57 @@ export function SortableCanvasSection({
             <button
               type="button"
               aria-label="Remove section"
-              title="Remove section"
+              title="Remove section (Del)"
               onClick={onRemove}
-              className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#DF3C4B]`}
+              className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg border border-white/15 bg-[#3758F9] text-white shadow-[0_4px_14px_rgba(15,23,42,0.28)] transition-colors hover:bg-[#DF3C4B]`}
             >
               <Image src="/assets/editor/trash.svg" alt="" width={iconSz} height={iconSz} unoptimized />
             </button>
           </div>
         </div>
+
+        {/* Bottom Selected Quick Bar: Density Switcher + Insert Section Below */}
+        {isSelected && !isAnyDragging && overlaidRole !== "header" && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+            {isPaddingAdjustable && onCyclePadding ? (
+              <div
+                data-testid={`density-bar-${instance.uid}`}
+                className="inline-flex items-center gap-0.5 rounded-lg border border-white/15 bg-[#0F172A]/90 p-0.5 text-[10.5px] font-semibold text-white shadow-lg backdrop-blur-md"
+              >
+                <span className="px-1.5 text-[9.5px] uppercase tracking-wider text-white/60">
+                  Spacing
+                </span>
+                {DENSITY_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onCyclePadding(opt.id)}
+                    className={`rounded-md px-2 py-0.5 transition-colors ${
+                      currentDensity === opt.id
+                        ? "bg-[#3758F9] text-white"
+                        : "text-white/75 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span />
+            )}
+
+            {onAddBelow && (
+              <button
+                type="button"
+                data-testid={`add-below-${instance.uid}`}
+                onClick={onAddBelow}
+                className="inline-flex h-[28px] items-center gap-1.5 rounded-full border border-white/20 bg-[#3758F9] px-3 text-[11px] font-bold text-white shadow-[0_4px_14px_rgba(55,88,249,0.45)] transition-transform hover:scale-[1.03] hover:bg-[#2847E0]"
+              >
+                <span>+ Add Section Below</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Non-interactive Canvas Preview (no clicks/links/actions inside the editor canvas) */}
@@ -285,6 +367,8 @@ export function SortableCanvasSection({
           replayKey={replayKey}
           immediate={index <= 1}
           opaqueShell={curtain.role === "normal"}
+          density={currentDensity}
+          sectionCategory={entry.category}
         >
           <SectionComp
             content={content}

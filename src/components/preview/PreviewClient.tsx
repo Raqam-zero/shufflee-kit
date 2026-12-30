@@ -3,8 +3,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { buildTokenStyle, computeHeroHeaderOffset, getCanvasButtonDataAttrs } from "@/lib/tokens";
-import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
+import { CATEGORY_LABELS, getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { DevicePreset } from "@/types/shufflekit";
 import { EDITOR_STORE_KEY, hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
@@ -45,6 +46,7 @@ export function PreviewClient({
   const [viewportWidth, setViewportWidth] = useState(1440);
   const [viewportHeight, setViewportHeight] = useState(846);
   const [replayKey, setReplayKey] = useState(0);
+  const [focusedSectionUid, setFocusedSectionUid] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     hydrateEditorStoreSync();
@@ -253,6 +255,64 @@ export function PreviewClient({
             <i className="icon-history text-[13px]" />
             <span>Replay animations</span>
           </button>
+
+          {visibleSections.length > 0 && (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  data-testid="preview-sections-jump"
+                  className={`hidden md:inline-flex h-[34px] items-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-medium transition-colors ${pillContainerCls} ${
+                    isDark ? "text-[#DFDFDF] hover:text-white" : "text-[#161E2E] hover:text-[#3758F9]"
+                  }`}
+                >
+                  <span>Sections</span>
+                  <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#3758F9]">
+                    {visibleSections.length}
+                  </span>
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="center"
+                  sideOffset={8}
+                  className={`z-50 max-h-72 w-64 overflow-y-auto rounded-xl border p-1.5 shadow-xl ${
+                    isDark
+                      ? "border-[#303030] bg-[#1F1F1F] text-[#DFDFDF]"
+                      : "border-[#E4EAEE] bg-white text-[#161E2E]"
+                  }`}
+                >
+                  {visibleSections.map((sec, idx) => {
+                    const entry = getSectionById(sec.sectionId);
+                    if (!entry) return null;
+                    return (
+                      <DropdownMenu.Item
+                        key={sec.uid}
+                        onSelect={() => {
+                          const target = document.getElementById(`preview-sec-${sec.uid}`);
+                          if (target) {
+                            target.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }
+                          setFocusedSectionUid(sec.uid);
+                          window.setTimeout(() => {
+                            setFocusedSectionUid((curr) => (curr === sec.uid ? null : curr));
+                          }, 1200);
+                        }}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] outline-none ${
+                          isDark ? "hover:bg-[#2C2C2C]" : "hover:bg-[#F4F5F7]"
+                        }`}
+                      >
+                        <span className="truncate font-semibold">
+                          {idx + 1}. {CATEGORY_LABELS[entry.category]}
+                        </span>
+                        <span className="truncate text-[10.5px] opacity-65">{entry.name}</span>
+                      </DropdownMenu.Item>
+                    );
+                  })}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          )}
         </div>
 
         {/* Viewport Presets + Back to Editor */}
@@ -398,6 +458,7 @@ export function PreviewClient({
                       return (
                         <MotionWrapper
                           key={`${sec.uid}-${sec.sectionId}`}
+                          id={`preview-sec-${sec.uid}`}
                           textAnimation={activeConfig.settings.textAnimation}
                           elementsAnimation={activeConfig.settings.elementsAnimation}
                           sectionAnimation={activeConfig.settings.sectionAnimation}
@@ -405,7 +466,15 @@ export function PreviewClient({
                           immediate={idx <= 1}
                           opaqueShell={curtain.role === "normal"}
                           overlaidRole={overlaidRole}
-                          style={{ ...curtain.style, ...extraStyle }}
+                          density={sec.paddingScale ?? "normal"}
+                          sectionCategory={entry.category}
+                          style={{
+                            ...curtain.style,
+                            ...extraStyle,
+                            ...(focusedSectionUid === sec.uid
+                              ? { outline: "3px solid #3758F9", outlineOffset: "-3px" }
+                              : {}),
+                          }}
                         >
                           <SectionComp
                             content={activeConfig.content}

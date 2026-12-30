@@ -18,6 +18,9 @@ interface MotionWrapperProps {
   immediate?: boolean;
   opaqueShell?: boolean;
   overlaidRole?: "header" | "hero";
+  density?: "compact" | "normal" | "spacious";
+  sectionCategory?: string;
+  id?: string;
   style?: React.CSSProperties;
   children: React.ReactNode;
 }
@@ -30,6 +33,9 @@ export function MotionWrapper({
   immediate = false,
   opaqueShell = false,
   overlaidRole,
+  density = "normal",
+  sectionCategory,
+  id,
   style,
   children,
 }: MotionWrapperProps) {
@@ -107,6 +113,7 @@ export function MotionWrapper({
     <ExternalMotionContext.Provider value={true}>
       <div
         ref={ref}
+        id={id}
         key={`${replayKey}-${textAnimation}-${elementsAnimation}-${sectionAnimation}`}
         style={style}
         className="sk-motion"
@@ -116,6 +123,8 @@ export function MotionWrapper({
         data-opaque-shell={opaqueShell ? "true" : undefined}
         data-sk-overlaid-header={overlaidRole === "header" ? "true" : undefined}
         data-sk-overlaid-hero={overlaidRole === "hero" ? "true" : undefined}
+        data-sk-density={density}
+        data-sk-section-cat={sectionCategory}
         data-visible={visible ? "true" : "false"}
       >
         <React.Fragment key={replayKey}>{children}</React.Fragment>
