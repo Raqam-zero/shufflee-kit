@@ -795,7 +795,8 @@ export type CurtainRole = "header" | "hero-curtain" | "break-curtain" | "normal"
 export function getSectionCurtainMeta(
   sectionId: string,
   index: number,
-  stickyHeaderHeight = 0
+  stickyHeaderHeight = 0,
+  headerSticky = true
 ): {
   role: CurtainRole;
   style: React.CSSProperties;
@@ -810,11 +811,16 @@ export function getSectionCurtainMeta(
   ) {
     return {
       role: "header",
-      style: {
-        position: "sticky",
-        top: 0,
-        zIndex: 50,
-      },
+      style: headerSticky
+        ? {
+            position: "sticky",
+            top: 0,
+            zIndex: 46,
+          }
+        : {
+            position: "relative",
+            zIndex: 46,
+          },
     };
   }
 

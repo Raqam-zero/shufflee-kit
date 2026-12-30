@@ -144,6 +144,7 @@ export interface SiteSettings {
   buttonShape?: ButtonShapeId;
   buttonSystem?: Partial<ButtonSystemConfig>;
   headerOverlay?: HeaderOverlayStyleId;
+  headerSticky?: boolean;
   radius: number;
   containerWidth: number;
   sectionPadding: number;

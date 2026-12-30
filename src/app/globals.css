@@ -1030,6 +1030,11 @@ body {
   padding-top: max(92px, calc(var(--sk-header-safe-top, 76px) + 20px)) !important;
 }
 
+.sk-canvas[data-header-sticky="false"] [data-sk-section-cat="header"] header {
+  position: relative !important;
+  top: auto !important;
+}
+
 /* Canvas Base & Logical Inter-Section White Space / Separators */
 .sk-canvas {
   background-color: var(--color-bg, #000000);

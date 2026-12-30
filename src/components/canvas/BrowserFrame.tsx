@@ -476,6 +476,7 @@ export function BrowserFrame({
                 ref={setDropRef}
                 {...getCanvasButtonDataAttrs(settings)}
                 data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
+                data-header-sticky={(settings.headerSticky ?? true) ? "true" : "false"}
                 data-sk-divider={settings.sectionDivider ?? "none"}
                 data-sk-custom-py={settings.sectionPadding !== 88 ? "true" : undefined}
                 style={{
@@ -509,6 +510,7 @@ export function BrowserFrame({
                         strategy={verticalListSortingStrategy}
                       >
                         {(() => {
+                          const headerSticky = settings.headerSticky ?? true;
                           const renderSectionItem = (
                             sec: PageSectionInstance,
                             idx: number,
@@ -516,9 +518,11 @@ export function BrowserFrame({
                             gridPlacementStyle?: React.CSSProperties
                           ) => {
                             const precedingRr =
+                              headerSticky &&
                               !hasOverlayHeader &&
                               visibleSections.slice(0, idx).some((s) => s.sectionId === "rr-header-1");
                             const precedingHs =
+                              headerSticky &&
                               !hasOverlayHeader &&
                               visibleSections
                                 .slice(0, idx)
@@ -540,13 +544,15 @@ export function BrowserFrame({
                             const currCurtain = getSectionCurtainMeta(
                               sec.sectionId,
                               idx,
-                              stickyHeaderHeight
+                              stickyHeaderHeight,
+                              headerSticky
                             );
                             const prevCurtain = prevSec
                               ? getSectionCurtainMeta(
                                   prevSec.sectionId,
                                   idx - 1,
-                                  stickyHeaderHeight
+                                  stickyHeaderHeight,
+                                  headerSticky
                                 )
                               : null;
                             const allowSectionGap =
@@ -566,6 +572,7 @@ export function BrowserFrame({
                                 overlaidRole={overlaidRole}
                                 prevIsHeader={prevIsHeader}
                                 allowSectionGap={allowSectionGap}
+                                headerSticky={headerSticky}
                                 hasAnySelection={Boolean(selectedSectionUid)}
                                 gridPlacementStyle={gridPlacementStyle}
                                 device={device}
@@ -601,22 +608,19 @@ export function BrowserFrame({
 
                           if (hasOverlayHeader && visibleSections.length >= 2) {
                             return (
-                              <>
-                                <div className="relative grid grid-cols-1">
-                                  {renderSectionItem(visibleSections[0], 0, "header", {
-                                    gridRow: 1,
-                                    gridColumn: 1,
-                                    alignSelf: "start",
-                                  })}
-                                  {renderSectionItem(visibleSections[1], 1, "hero", {
-                                    gridRow: 1,
-                                    gridColumn: 1,
-                                  })}
+                              <div className="relative grid grid-cols-1">
+                                <div style={{ gridRow: 1, gridColumn: 1 }} className="min-w-0">
+                                  {renderSectionItem(visibleSections[1], 1, "hero")}
+                                  {visibleSections.slice(2).map((sec, offset) =>
+                                    renderSectionItem(sec, offset + 2)
+                                  )}
                                 </div>
-                                {visibleSections.slice(2).map((sec, offset) =>
-                                  renderSectionItem(sec, offset + 2)
-                                )}
-                              </>
+                                {renderSectionItem(visibleSections[0], 0, "header", {
+                                  gridRow: 1,
+                                  gridColumn: 1,
+                                  alignSelf: "start",
+                                })}
+                              </div>
                             );
                           }
 

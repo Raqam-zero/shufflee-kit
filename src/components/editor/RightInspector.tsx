@@ -436,6 +436,53 @@ function InspectorBody({
                 );
               })}
             </div>
+
+            <div
+              className={`mt-3 border-t pt-2.5 ${
+                isDark ? "border-[#2A2A2A]" : "border-[#EEF1F4]"
+              }`}
+            >
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[11px] font-semibold">Navbar Scroll Behavior</span>
+                <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10.5px] font-bold text-[#3758F9]">
+                  {(settings.headerSticky ?? true) ? "Sticky" : "Scrolls Away"}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  {
+                    sticky: true,
+                    label: "Sticky (Pinned)",
+                    hint: "Follows scroll down the whole page",
+                  },
+                  {
+                    sticky: false,
+                    label: "Scrolls Away",
+                    hint: "Stays only at top of page / hero",
+                  },
+                ].map((opt) => {
+                  const active = (settings.headerSticky ?? true) === opt.sticky;
+                  return (
+                    <button
+                      key={String(opt.sticky)}
+                      type="button"
+                      title={opt.hint}
+                      data-testid={`header-sticky-${opt.sticky}`}
+                      onClick={() => onUpdateSettings({ headerSticky: opt.sticky })}
+                      className={`h-[32px] rounded-md border px-2 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                        active
+                          ? "border-[#3758F9] bg-[#3758F9] text-white"
+                          : isDark
+                            ? "border-[#303030] bg-[#222222] text-[#A3A3A3] hover:text-white"
+                            : "border-[#E4EAEE] bg-white text-[#536387] hover:text-[#161E2E]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className={cardCls}>

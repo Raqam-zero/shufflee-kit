@@ -21,6 +21,7 @@ interface SortableCanvasSectionProps {
   overlaidRole?: "header" | "hero";
   prevIsHeader?: boolean;
   allowSectionGap?: boolean;
+  headerSticky?: boolean;
   hasAnySelection?: boolean;
   gridPlacementStyle?: React.CSSProperties;
   device: DevicePreset;
@@ -56,6 +57,7 @@ export function SortableCanvasSection({
   overlaidRole,
   prevIsHeader = false,
   allowSectionGap = false,
+  headerSticky = true,
   hasAnySelection = false,
   gridPlacementStyle,
   device,
@@ -88,7 +90,12 @@ export function SortableCanvasSection({
   const isTablet = device === "tablet";
   const compact = isMobile || isTablet;
   const isHeaderSection = entry.category === "header";
-  const curtain = getSectionCurtainMeta(instance.sectionId, index, stickyHeaderHeight);
+  const curtain = getSectionCurtainMeta(
+    instance.sectionId,
+    index,
+    stickyHeaderHeight,
+    headerSticky
+  );
 
   const baseZ = Number(curtain.style.zIndex ?? 10);
   const isNormalFlow = curtain.role === "normal" && !isHeaderSection;

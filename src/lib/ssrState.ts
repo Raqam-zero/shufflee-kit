@@ -93,6 +93,10 @@ export function sanitizeSiteConfig(
         rawConfig.settings?.headerOverlay === "floating-pill"
           ? rawConfig.settings.headerOverlay
           : "stacked",
+      headerSticky:
+        typeof rawConfig.settings?.headerSticky === "boolean"
+          ? rawConfig.settings.headerSticky
+          : DEFAULT_SITE_SETTINGS.headerSticky,
       textAnimation: getStrongXAnimation(
         rawConfig.settings?.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
       ),
