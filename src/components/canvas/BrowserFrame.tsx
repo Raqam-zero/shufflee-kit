@@ -226,7 +226,7 @@ export function BrowserFrame({
             </div>
 
             {/* Responsive Device Toggles */}
-            <div className="flex items-center gap-2 justify-self-end" id="address-bar__media">
+            <div className="flex items-center gap-2.5 justify-self-end" id="address-bar__media">
               {DEVICE_META.map((item) => {
                 const isActive = device === item.id;
                 return (
@@ -245,10 +245,10 @@ export function BrowserFrame({
                               : "text-[#94A3B8] hover:text-[#536387]"
                         }`}
                       >
-                        {item.id === "large" && <LargeScreenIcon className="h-[16px] w-auto" />}
-                        {item.id === "desktop" && <DesktopScreenIcon className="h-[16px] w-auto" />}
-                        {item.id === "tablet" && <TabletScreenIcon className="h-[16px] w-auto" />}
-                        {item.id === "mobile" && <MobileScreenIcon className="h-[16px] w-auto" />}
+                        {item.id === "large" && <LargeScreenIcon className="h-[19px] w-auto" />}
+                        {item.id === "desktop" && <DesktopScreenIcon className="h-[19px] w-auto" />}
+                        {item.id === "tablet" && <TabletScreenIcon className="h-[19px] w-auto" />}
+                        {item.id === "mobile" && <MobileScreenIcon className="h-[19px] w-auto" />}
                       </button>
                     </Tooltip.Trigger>
                     <Tooltip.Portal>
