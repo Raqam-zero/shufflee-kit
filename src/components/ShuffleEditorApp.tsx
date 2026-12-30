@@ -967,7 +967,6 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             canRedo={canRedo}
             onUndo={handleUndo}
             onRedo={handleRedo}
-            onClearSelection={() => setSelectedSectionUid(null)}
             onSelectAndScrollSection={(uid) => {
               setSelectedSectionUid(uid);
               triggerFlashUid(uid);
@@ -984,15 +983,6 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
               setActiveCategory("header");
             }}
             onStepSection={handleStepSection}
-            onShuffleSelected={
-              selectedSection ? () => handleShuffleSection(selectedSection.uid) : undefined
-            }
-            onDuplicateSelected={
-              selectedSection ? () => handleDuplicateSection(selectedSection.uid) : undefined
-            }
-            onRemoveSelected={
-              selectedSection ? () => handleRemoveSection(selectedSection.uid) : undefined
-            }
           />
         </main>
 

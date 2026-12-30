@@ -24,7 +24,6 @@ interface BottomBreadcrumbsProps {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  onClearSelection: () => void;
   onSelectAndScrollSection: (uid: string) => void;
   onMoveSection: (uid: string, dir: -1 | 1) => void;
   onShuffleSection: (uid: string) => void;
@@ -35,9 +34,6 @@ interface BottomBreadcrumbsProps {
   onShowAllSections?: () => void;
   onOpenLibrary: () => void;
   onStepSection?: (dir: -1 | 1) => void;
-  onShuffleSelected?: () => void;
-  onDuplicateSelected?: () => void;
-  onRemoveSelected?: () => void;
 }
 
 export function BottomBreadcrumbs({
@@ -54,7 +50,6 @@ export function BottomBreadcrumbs({
   canRedo,
   onUndo,
   onRedo,
-  onClearSelection,
   onSelectAndScrollSection,
   onMoveSection,
   onShuffleSection,
@@ -65,9 +60,6 @@ export function BottomBreadcrumbs({
   onShowAllSections,
   onOpenLibrary,
   onStepSection,
-  onShuffleSelected,
-  onDuplicateSelected,
-  onRemoveSelected,
 }: BottomBreadcrumbsProps) {
   const isDark = theme === "dark";
   const entry = selectedSection ? getSectionById(selectedSection.sectionId) : undefined;
@@ -144,84 +136,35 @@ export function BottomBreadcrumbs({
         )}
       </div>
 
-      {/* Right Selected Section Quick Actions + Undo / Redo */}
+      {/* Right Section Stepper + Undo / Redo */}
       <div className="flex shrink-0 items-center gap-1 pl-3">
-        {entry && selectedSection && (
+        {entry && selectedSection && onStepSection && visibleCount > 1 && (
           <div
             data-keep-selection="true"
             className="hidden md:flex items-center gap-0.5 mr-1.5 pr-2 border-r border-current/15"
           >
-            {onStepSection && visibleCount > 1 && (
-              <>
-                <button
-                  type="button"
-                  disabled={selectedIndex <= 0}
-                  onClick={() => onStepSection(-1)}
-                  title="Select previous section (Alt + Up)"
-                  aria-label="Previous section"
-                  className={`${actionBtnCls} disabled:opacity-30`}
-                >
-                  ▲
-                </button>
-                <span className="px-1 text-[10.5px] font-semibold tabular-nums opacity-75">
-                  {selectedIndex + 1}/{visibleCount}
-                </span>
-                <button
-                  type="button"
-                  disabled={selectedIndex >= visibleCount - 1}
-                  onClick={() => onStepSection(1)}
-                  title="Select next section (Alt + Down)"
-                  aria-label="Next section"
-                  className={`${actionBtnCls} disabled:opacity-30`}
-                >
-                  ▼
-                </button>
-              </>
-            )}
-
-            {onShuffleSelected && (
-              <button
-                type="button"
-                onClick={onShuffleSelected}
-                title="Swap this section variant"
-                className={`${actionBtnCls} text-[#3758F9] hover:text-[#2847E0]`}
-              >
-                Shuffle
-              </button>
-            )}
-
-            {onDuplicateSelected && (
-              <button
-                type="button"
-                onClick={onDuplicateSelected}
-                title="Duplicate selected section"
-                className={actionBtnCls}
-              >
-                Duplicate
-              </button>
-            )}
-
-            {onRemoveSelected && (
-              <button
-                type="button"
-                onClick={onRemoveSelected}
-                title="Delete selected section (Del)"
-                className={`inline-flex items-center rounded px-2 py-1 text-[11px] font-semibold text-[#DF3C4B] transition-colors ${
-                  isDark ? "hover:bg-[#DF3C4B]/15" : "hover:bg-[#FEE2E2]"
-                }`}
-              >
-                Delete
-              </button>
-            )}
-
             <button
               type="button"
-              onClick={onClearSelection}
-              title="Deselect section (Esc)"
-              aria-label="Clear selection"
-              className={actionBtnCls}
+              disabled={selectedIndex <= 0}
+              onClick={() => onStepSection(-1)}
+              title="Select previous section (Alt + Up)"
+              aria-label="Previous section"
+              className={`${actionBtnCls} disabled:opacity-30`}
             >
-              ✕
+              ▲
+            </button>
+            <span className="px-1 text-[10.5px] font-semibold tabular-nums opacity-75">
+              {selectedIndex + 1}/{visibleCount}
+            </span>
+            <button
+              type="button"
+              disabled={selectedIndex >= visibleCount - 1}
+              onClick={() => onStepSection(1)}
+              title="Select next section (Alt + Down)"
+              aria-label="Next section"
+              className={`${actionBtnCls} disabled:opacity-30`}
+            >
+              ▼
             </button>
           </div>
         )}
