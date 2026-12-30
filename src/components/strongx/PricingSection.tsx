@@ -250,6 +250,7 @@ function RollingPlanButton({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      data-sk-btn={variant === "black" ? "primary" : "secondary"}
       className={variant === "black" ? styles.planBtnBlack : styles.planBtnOlive}
     >
       <span className={styles.btnLabel}>{label}</span>

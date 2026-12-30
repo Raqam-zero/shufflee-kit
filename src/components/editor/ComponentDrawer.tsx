@@ -13,7 +13,7 @@ import {
   CATEGORY_LABELS,
   getSectionsByCategory,
 } from "@/registry/sectionRegistry";
-import { buildTokenStyle } from "@/lib/tokens";
+import { buildTokenStyle, getCanvasButtonDataAttrs } from "@/lib/tokens";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import {
   EditorThemeMode,
@@ -118,6 +118,7 @@ export function SectionCardPreview({
         >
           <div
             ref={contentRef}
+            {...getCanvasButtonDataAttrs(settings)}
             className="sk-canvas pointer-events-none select-none"
             style={{
               ...tokenStyle,

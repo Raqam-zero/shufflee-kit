@@ -104,6 +104,28 @@ export interface CustomThemeColors {
 
 export type ButtonVariantId = "primary" | "secondary" | "tertiary";
 export type ButtonShapeId = "pill" | "rounded" | "sharp";
+export type ButtonHoverAnimId =
+  | "none"
+  | "slide-arrow"
+  | "circle-badge"
+  | "rolling-text"
+  | "lift-glow"
+  | "fill-sweep";
+
+export interface SingleButtonStyle {
+  bg: string;
+  text: string;
+  border: string;
+  borderWidth: 0 | 1 | 1.5 | 2;
+  shape: ButtonShapeId;
+  hoverAnim: ButtonHoverAnimId;
+}
+
+export interface ButtonSystemConfig {
+  primary: SingleButtonStyle;
+  secondary: SingleButtonStyle;
+  tertiary: SingleButtonStyle;
+}
 
 export interface SiteSettings {
   themeId: ThemePresetId;
@@ -111,6 +133,7 @@ export interface SiteSettings {
   fontPairingId: FontPairingId;
   buttonVariant?: ButtonVariantId;
   buttonShape?: ButtonShapeId;
+  buttonSystem?: Partial<ButtonSystemConfig>;
   radius: number;
   containerWidth: number;
   sectionPadding: number;

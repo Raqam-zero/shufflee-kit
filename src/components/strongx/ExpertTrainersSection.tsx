@@ -562,7 +562,7 @@ export function ExpertTrainersSection({
 
       {mode === "preview" && (
         <div className={styles.viewAllWrap}>
-          <a href="/trainers" className={styles.viewAllBtn}>
+          <a href="/trainers" data-sk-btn="tertiary" className={styles.viewAllBtn}>
             <span>
               {t(
                 `عرض جميع المدربين (${TRAINERS.length})`,

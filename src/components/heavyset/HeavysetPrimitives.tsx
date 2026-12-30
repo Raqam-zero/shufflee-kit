@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon } from "./HeavysetIcons";
 import styles from "./Heavyset.module.css";
 
-export type HsPillVariant = "volt" | "outline-dark" | "orange" | "dark" | "bone";
+export type HsPillVariant = "volt" | "outline-dark" | "orange" | "dark" | "bone" | "tertiary";
 
 interface HsPillButtonProps {
   children: React.ReactNode;
@@ -78,7 +78,12 @@ export function HsPillButton({
     };
   }
 
-  const btnRole = variant === "volt" || variant === "orange" ? "primary" : "secondary";
+  const btnRole =
+    variant === "volt" || variant === "orange"
+      ? "primary"
+      : variant === "tertiary"
+      ? "tertiary"
+      : "secondary";
 
   return (
     <button

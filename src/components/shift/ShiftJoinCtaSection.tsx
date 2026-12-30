@@ -208,6 +208,7 @@ export function ShiftJoinCtaSection() {
               <div className="sm:col-span-2 pt-2">
                 <button
                   type="submit"
+                  data-sk-btn="primary"
                   style={{
                     backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
                     color: "var(--color-btn-text, var(--color-accent-contrast, #0d0f0f))",

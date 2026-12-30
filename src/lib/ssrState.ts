@@ -94,6 +94,7 @@ export function serializeSnapshotForCookie(snap: InitialEditorSnapshot): string 
       fontPairingId: snap.config.settings.fontPairingId,
       buttonVariant: snap.config.settings.buttonVariant,
       buttonShape: snap.config.settings.buttonShape,
+      buttonSystem: snap.config.settings.buttonSystem,
       textAnimation: snap.config.settings.textAnimation,
       elementsAnimation: snap.config.settings.elementsAnimation,
       sectionAnimation: snap.config.settings.sectionAnimation,

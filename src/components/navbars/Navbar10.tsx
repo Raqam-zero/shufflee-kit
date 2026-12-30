@@ -57,6 +57,7 @@ export function Navbar10({ scrollContainerRef, brandName, ctaLabel }: NavbarProp
           <button
             type="button"
             data-fm-pill-badge=""
+            data-sk-btn="secondary"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Toggle GreenShift menu"
             aria-expanded={menuOpen}

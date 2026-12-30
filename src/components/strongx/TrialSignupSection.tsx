@@ -244,6 +244,7 @@ export function TrialSignupSection({
 
                 <button
                   type="submit"
+                  data-sk-btn="primary"
                   className={styles.submitBtn}
                   disabled={isSubmitting}
                 >

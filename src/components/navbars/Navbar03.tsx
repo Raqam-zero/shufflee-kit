@@ -61,7 +61,8 @@ export function Navbar03({ brandName, ctaLabel }: NavbarProps = {}) {
           <a
             href="#aiventra-signin"
             data-fm-link=""
-            className="font-[family-name:var(--font-inter)] text-[13px] font-medium text-[#111111] transition-opacity hover:opacity-70"
+            data-sk-btn="tertiary"
+            className="px-3 py-1.5 font-[family-name:var(--font-inter)] text-[13px] font-medium text-[#111111] transition-opacity hover:opacity-70"
           >
             Sign in
           </a>

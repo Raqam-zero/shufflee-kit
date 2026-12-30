@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { buildTokenStyle } from "@/lib/tokens";
+import { buildTokenStyle, getCanvasButtonDataAttrs } from "@/lib/tokens";
 import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { DevicePreset } from "@/types/shufflekit";
@@ -324,6 +324,7 @@ export function PreviewClient({
           )
         ) : (
           <div
+            {...getCanvasButtonDataAttrs(activeConfig.settings)}
             className={`sk-canvas relative shrink-0 overflow-clip transition-[width,border-radius,box-shadow] duration-200 ${
               isFramed ? "rounded-lg shadow-xl" : "w-full"
             }`}

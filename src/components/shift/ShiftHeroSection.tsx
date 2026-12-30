@@ -75,6 +75,7 @@ export function ShiftHeroSection() {
           <div className="flex flex-wrap items-center gap-6">
             <a
               href="#sh-pricing"
+              data-sk-btn="primary"
               style={{
                 backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
                 color: "var(--color-btn-text, var(--color-accent-contrast, #0d0f0f))",

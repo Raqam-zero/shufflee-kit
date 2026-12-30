@@ -115,6 +115,7 @@ export function Footer() {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
+            data-sk-btn="primary"
             className={styles.ctaBtn}
           >
             <RollingLabel text={t("اشترك الآن", "JOIN NOW")} />

@@ -4,20 +4,17 @@ import React from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import * as Select from "@radix-ui/react-select";
 import {
-  BUTTON_SHAPES,
-  BUTTON_VARIANTS,
   FONT_PAIRINGS,
   STRONGX_ANIMATIONS,
 } from "@/lib/tokens";
 import {
-  ButtonShapeId,
-  ButtonVariantId,
   EditorThemeMode,
   FontPairingId,
   SiteSettings,
   StrongXAnimationId,
 } from "@/types/shufflekit";
 import { ThemeColorPickerCard } from "./ThemeColorPickerCard";
+import { ButtonCustomizerCard } from "./ButtonCustomizerCard";
 
 interface RightInspectorProps {
   theme: EditorThemeMode;
@@ -50,7 +47,7 @@ export function RightInspector({
       <div className="shuffle-scroll flex-1 overflow-y-auto px-4 py-4">
         <Accordion.Root
           type="multiple"
-          defaultValue={["color-theme", "animations"]}
+          defaultValue={["color-theme", "buttons", "animations"]}
           className="space-y-4"
         >
           {/* Accordion 1: Custom Color Theme (Primary, Buttons, Background, Surface, Text) */}
@@ -159,67 +156,49 @@ export function RightInspector({
             </Select.Root>
           </div>
 
-          {/* Unified Button System (3 Variants + Shape) */}
-          <div>
-            <span className="mb-2 block text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
-              Buttons (Site-Wide)
-            </span>
-            <div className="space-y-2.5">
-              <div>
-                <span className={labelCls}>Variant</span>
-                <div className="grid grid-cols-3 gap-1">
-                  {BUTTON_VARIANTS.map((v) => {
-                    const active = (settings.buttonVariant ?? "primary") === v.id;
-                    return (
-                      <button
-                        key={v.id}
-                        type="button"
-                        data-testid={`btn-variant-${v.id}`}
-                        onClick={() => onUpdateSettings({ buttonVariant: v.id as ButtonVariantId })}
-                        className={`h-[30px] rounded-md text-[11px] font-semibold transition-colors ${
-                          active
-                            ? "bg-[#3758F9] text-white"
-                            : isDark
-                            ? "border border-[#333333] bg-[#262626] text-[#A3A3A3] hover:text-white"
-                            : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#475569] hover:text-[#161E2E]"
-                        }`}
-                      >
-                        {v.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* Accordion 2: Independent 3-Role Button Customizer */}
+          <Accordion.Item value="buttons">
+            <Accordion.Header>
+              <Accordion.Trigger className="group flex w-full items-center justify-between py-1 text-left outline-none focus:outline-none focus-visible:outline-none">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+                  Buttons (3 Variants)
+                </span>
+                <span className="flex items-center gap-2">
+                  {settings.buttonSystem && (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onUpdateSettings({ buttonSystem: undefined });
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onUpdateSettings({ buttonSystem: undefined });
+                        }
+                      }}
+                      className="text-[11px] font-semibold text-[#3758F9] hover:underline"
+                    >
+                      Reset
+                    </span>
+                  )}
+                  <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B] transition-transform duration-200 group-data-[state=open]:rotate-0" />
+                </span>
+              </Accordion.Trigger>
+            </Accordion.Header>
+            <Accordion.Content className="pt-2">
+              <ButtonCustomizerCard
+                editorTheme={theme}
+                settings={settings}
+                onUpdateSettings={onUpdateSettings}
+              />
+            </Accordion.Content>
+          </Accordion.Item>
 
-              <div>
-                <span className={labelCls}>Shape</span>
-                <div className="grid grid-cols-3 gap-1">
-                  {BUTTON_SHAPES.map((s) => {
-                    const active = (settings.buttonShape ?? "pill") === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        data-testid={`btn-shape-${s.id}`}
-                        onClick={() => onUpdateSettings({ buttonShape: s.id as ButtonShapeId })}
-                        className={`h-[30px] rounded-md text-[11px] font-semibold transition-colors ${
-                          active
-                            ? "bg-[#3758F9] text-white"
-                            : isDark
-                            ? "border border-[#333333] bg-[#262626] text-[#A3A3A3] hover:text-white"
-                            : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#475569] hover:text-[#161E2E]"
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Accordion 2: StrongX 3-Layer Animations (Text, Elements, Section) */}
+          {/* Accordion 3: StrongX 3-Layer Animations (Text, Elements, Section) */}
           <Accordion.Item value="animations">
             <Accordion.Header>
               <Accordion.Trigger className="group flex w-full items-center justify-between py-1 text-left outline-none focus:outline-none focus-visible:outline-none">

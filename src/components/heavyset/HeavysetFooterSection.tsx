@@ -56,7 +56,7 @@ export function HeavysetFooterSection() {
             >
               <Dialog.Trigger asChild>
                 <div>
-                  <HsPillButton variant="outline-dark">Join the list</HsPillButton>
+                  <HsPillButton variant="tertiary">Join the list</HsPillButton>
                 </div>
               </Dialog.Trigger>
               <Dialog.Portal>

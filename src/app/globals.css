@@ -811,41 +811,112 @@ body {
   font-family: var(--font-heading);
 }
 
-/* Unified Site-Wide 3-Variant Button System (Primary / Secondary / Tertiary + Shape) */
+/* Unified Independent 3-Role Button System (Primary / Secondary / Tertiary) */
 .sk-canvas [data-sk-btn="primary"],
 .sk-canvas [data-fm-cta],
 .sk-canvas [class*="PrimaryButton_button"] {
-  border-radius: var(--btn-radius, 9999px) !important;
-  background-color: var(--btn-active-bg, var(--color-btn-bg)) !important;
-  color: var(--btn-active-text, var(--color-btn-text)) !important;
-  border: var(--btn-active-border, 1px solid transparent) !important;
+  border-radius: var(--btn-primary-radius, 9999px) !important;
+  background-color: var(--btn-primary-bg, var(--color-btn-bg)) !important;
+  color: var(--btn-primary-text, var(--color-btn-text)) !important;
+  border: var(--btn-primary-border, 0px solid transparent) !important;
   font-family: var(--font-heading), sans-serif !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease,
+    opacity 200ms ease !important;
 }
 
 .sk-canvas [data-sk-btn="secondary"] {
-  border-radius: var(--btn-radius, 9999px) !important;
+  border-radius: var(--btn-secondary-radius, 9999px) !important;
   background-color: var(--btn-secondary-bg, var(--color-surface)) !important;
   color: var(--btn-secondary-text, var(--color-text)) !important;
   border: var(--btn-secondary-border, 1.5px solid var(--color-accent)) !important;
   font-family: var(--font-heading), sans-serif !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease,
+    opacity 200ms ease !important;
 }
 
 .sk-canvas [data-sk-btn="tertiary"] {
-  border-radius: var(--btn-radius, 9999px) !important;
+  border-radius: var(--btn-tertiary-radius, 9999px) !important;
   background-color: var(--btn-tertiary-bg, transparent) !important;
   color: var(--btn-tertiary-text, var(--color-text)) !important;
   border: var(--btn-tertiary-border, 1px solid var(--color-border)) !important;
   font-family: var(--font-heading), sans-serif !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease,
+    opacity 200ms ease !important;
 }
 
-.sk-canvas [class*="shPill"] {
-  border-radius: var(--btn-radius, 9999px) !important;
-  background-color: var(--btn-active-bg, var(--color-btn-bg)) !important;
-  color: var(--btn-active-text, var(--color-btn-text)) !important;
-  border: var(--btn-active-border, 1px solid transparent) !important;
+.sk-canvas [data-sk-btn="primary"] [data-sk-btn-badge] {
+  border-radius: var(--btn-primary-radius, 9999px) !important;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-.sk-canvas [data-sk-btn-badge] {
-  border-radius: var(--btn-radius, 9999px) !important;
+.sk-canvas [data-sk-btn="secondary"] [data-sk-btn-badge] {
+  border-radius: var(--btn-secondary-radius, 9999px) !important;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
+
+.sk-canvas [data-sk-btn="tertiary"] [data-sk-btn-badge] {
+  border-radius: var(--btn-tertiary-radius, 9999px) !important;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@keyframes skBtnRollY {
+  0% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+  45% {
+    transform: translateY(-32%);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(32%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+/* Per-Role Hover Animations */
+.sk-canvas[data-btn-primary-anim="lift-glow"] :where([data-sk-btn="primary"], [data-fm-cta]):hover,
+.sk-canvas[data-btn-secondary-anim="lift-glow"] [data-sk-btn="secondary"]:hover,
+.sk-canvas[data-btn-tertiary-anim="lift-glow"] [data-sk-btn="tertiary"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px -4px color-mix(in srgb, var(--color-accent, #3758f9) 45%, transparent);
+}
+
+.sk-canvas[data-btn-primary-anim="slide-arrow"] :where([data-sk-btn="primary"], [data-fm-cta]):hover svg,
+.sk-canvas[data-btn-secondary-anim="slide-arrow"] [data-sk-btn="secondary"]:hover svg,
+.sk-canvas[data-btn-tertiary-anim="slide-arrow"] [data-sk-btn="tertiary"]:hover svg {
+  transform: translateX(4px);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sk-canvas[data-btn-primary-anim="circle-badge"] :where([data-sk-btn="primary"], [data-fm-cta]):hover [data-sk-btn-badge],
+.sk-canvas[data-btn-secondary-anim="circle-badge"] [data-sk-btn="secondary"]:hover [data-sk-btn-badge],
+.sk-canvas[data-btn-tertiary-anim="circle-badge"] [data-sk-btn="tertiary"]:hover [data-sk-btn-badge] {
+  transform: scale(1.12) rotate(12deg);
+}
+
+.sk-canvas[data-btn-primary-anim="rolling-text"] :where([data-sk-btn="primary"], [data-fm-cta]):hover > span:first-child,
+.sk-canvas[data-btn-secondary-anim="rolling-text"] [data-sk-btn="secondary"]:hover > span:first-child,
+.sk-canvas[data-btn-tertiary-anim="rolling-text"] [data-sk-btn="tertiary"]:hover > span:first-child {
+  display: inline-block;
+  animation: skBtnRollY 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sk-canvas[data-btn-primary-anim="fill-sweep"] :where([data-sk-btn="primary"], [data-fm-cta]):hover,
+.sk-canvas[data-btn-secondary-anim="fill-sweep"] [data-sk-btn="secondary"]:hover,
+.sk-canvas[data-btn-tertiary-anim="fill-sweep"] [data-sk-btn="tertiary"]:hover {
+  filter: brightness(1.08);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
 

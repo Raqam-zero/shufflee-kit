@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { buildTokenStyle } from "@/lib/tokens";
+import { buildTokenStyle, getCanvasButtonDataAttrs } from "@/lib/tokens";
 import {
   DevicePreset,
   EditorThemeMode,
@@ -261,6 +261,7 @@ export function BrowserFrame({
             >
               <div
                 ref={setDropRef}
+                {...getCanvasButtonDataAttrs(settings)}
                 style={{
                   width: `${scaledWidth}px`,
                   "--sk-stage-h": `${unzoomedStageHeight}px`,

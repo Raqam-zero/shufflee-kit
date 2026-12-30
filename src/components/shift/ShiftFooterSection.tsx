@@ -54,6 +54,7 @@ export function ShiftFooterSection() {
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             <a
               href="#sh-join"
+              data-sk-btn="primary"
               style={{
                 backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
                 color: "var(--color-btn-text, var(--color-accent-contrast, #0d0f0f))",
@@ -65,6 +66,7 @@ export function ShiftFooterSection() {
             </a>
             <a
               href="#sh-pricing"
+              data-sk-btn="secondary"
               style={{ borderRadius: "min(var(--radius, 3px), 6px)" }}
               className="inline-flex items-center justify-center border border-white/20 bg-black/25 px-6 py-3.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#f6f6f3] transition-colors hover:bg-white/10"
             >

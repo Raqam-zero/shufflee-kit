@@ -43,6 +43,7 @@ export function ShiftClassesSection() {
             </p>
             <a
               href="#sh-timetable"
+              data-sk-btn="secondary"
               style={{
                 borderColor: "var(--color-border, rgba(246,246,243,0.22))",
                 color: "var(--color-text, #f6f6f3)",

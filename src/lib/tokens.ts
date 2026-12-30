@@ -1,7 +1,11 @@
 import type React from "react";
 import {
+  ButtonHoverAnimId,
+  ButtonShapeId,
+  ButtonSystemConfig,
   FontPairingDefinition,
   FontPairingId,
+  SingleButtonStyle,
   SiteConfig,
   SiteContent,
   SiteSettings,
@@ -243,9 +247,9 @@ export function resolveActiveTheme(settings: SiteSettings) {
 }
 
 export const BUTTON_VARIANTS = [
-  { id: "primary", label: "Primary", desc: "Solid accent fill" },
-  { id: "secondary", label: "Secondary", desc: "Surface & accent outline" },
-  { id: "tertiary", label: "Tertiary", desc: "Minimal ghost button" },
+  { id: "primary", label: "Primary", desc: "Main CTA fill" },
+  { id: "secondary", label: "Secondary", desc: "Outlined / surface CTA" },
+  { id: "tertiary", label: "Tertiary", desc: "Minimal ghost link" },
 ] as const;
 
 export const BUTTON_SHAPES = [
@@ -254,46 +258,97 @@ export const BUTTON_SHAPES = [
   { id: "sharp", label: "Sharp", radius: "0px" },
 ] as const;
 
+export const BUTTON_HOVER_ANIMS: readonly {
+  id: ButtonHoverAnimId;
+  label: string;
+  desc: string;
+}[] = [
+  { id: "slide-arrow", label: "Slide Arrow", desc: "Arrow nudges & spring hover" },
+  { id: "circle-badge", label: "Circle Badge", desc: "Trailing icon badge lifts & rotates" },
+  { id: "rolling-text", label: "Rolling Text", desc: "Kinetic vertical roll on hover" },
+  { id: "lift-glow", label: "Lift & Glow", desc: "Soft vertical lift + accent glow" },
+  { id: "fill-sweep", label: "Fill Sweep", desc: "Crisp contrast & inner border flash" },
+  { id: "none", label: "Static (None)", desc: "Instant hover without motion" },
+] as const;
+
+function shapeToRadius(shape: ButtonShapeId): string {
+  if (shape === "sharp") return "0px";
+  if (shape === "rounded") return "8px";
+  return "9999px";
+}
+
+export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig {
+  const { tokens: activeTokens } = resolveActiveTheme(settings);
+  const fallbackShape: ButtonShapeId = settings.buttonShape ?? "pill";
+
+  const defaults: ButtonSystemConfig = {
+    primary: {
+      bg: activeTokens.button,
+      text: activeTokens.buttonContrast,
+      border: activeTokens.button,
+      borderWidth: 0,
+      shape: fallbackShape,
+      hoverAnim: "slide-arrow",
+    },
+    secondary: {
+      bg: activeTokens.surface,
+      text: activeTokens.text,
+      border: activeTokens.accent,
+      borderWidth: 1.5,
+      shape: fallbackShape,
+      hoverAnim: "rolling-text",
+    },
+    tertiary: {
+      bg: "transparent",
+      text: activeTokens.text,
+      border: activeTokens.border,
+      borderWidth: 1,
+      shape: fallbackShape,
+      hoverAnim: "lift-glow",
+    },
+  };
+
+  const mergeRole = (
+    base: SingleButtonStyle,
+    override?: Partial<SingleButtonStyle>
+  ): SingleButtonStyle => ({
+    bg: override?.bg ?? base.bg,
+    text: override?.text ?? base.text,
+    border: override?.border ?? base.border,
+    borderWidth: override?.borderWidth ?? base.borderWidth,
+    shape: override?.shape ?? base.shape,
+    hoverAnim: override?.hoverAnim ?? base.hoverAnim,
+  });
+
+  return {
+    primary: mergeRole(defaults.primary, settings.buttonSystem?.primary),
+    secondary: mergeRole(defaults.secondary, settings.buttonSystem?.secondary),
+    tertiary: mergeRole(defaults.tertiary, settings.buttonSystem?.tertiary),
+  };
+}
+
+export function getCanvasButtonDataAttrs(settings: SiteSettings): {
+  "data-btn-primary-anim": ButtonHoverAnimId;
+  "data-btn-secondary-anim": ButtonHoverAnimId;
+  "data-btn-tertiary-anim": ButtonHoverAnimId;
+} {
+  const sys = resolveButtonSystem(settings);
+  return {
+    "data-btn-primary-anim": sys.primary.hoverAnim,
+    "data-btn-secondary-anim": sys.secondary.hoverAnim,
+    "data-btn-tertiary-anim": sys.tertiary.hoverAnim,
+  };
+}
+
 export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
   const { mode, tokens: activeTokens } = resolveActiveTheme(settings);
   const fonts = getFontPairing(settings.fontPairingId);
   const isLight = mode === "light";
+  const btnSys = resolveButtonSystem(settings);
 
-  const buttonShape = settings.buttonShape ?? "pill";
-  const buttonRadius =
-    buttonShape === "sharp" ? "0px" : buttonShape === "rounded" ? "8px" : "9999px";
-
-  const primaryBg = activeTokens.button;
-  const primaryText = activeTokens.buttonContrast;
-  const primaryBorder = "1px solid transparent";
-
-  const secondaryBg = activeTokens.surface;
-  const secondaryText = activeTokens.text;
-  const secondaryBorder = `1.5px solid ${activeTokens.button}`;
-
-  const tertiaryBg = "transparent";
-  const tertiaryText = activeTokens.text;
-  const tertiaryBorder = `1px solid ${activeTokens.border}`;
-
-  const variant = settings.buttonVariant ?? "primary";
-  const activeBtnBg =
-    variant === "secondary"
-      ? secondaryBg
-      : variant === "tertiary"
-      ? tertiaryBg
-      : primaryBg;
-  const activeBtnText =
-    variant === "secondary"
-      ? secondaryText
-      : variant === "tertiary"
-      ? tertiaryText
-      : primaryText;
-  const activeBtnBorder =
-    variant === "secondary"
-      ? secondaryBorder
-      : variant === "tertiary"
-      ? tertiaryBorder
-      : primaryBorder;
+  const primaryRadius = shapeToRadius(btnSys.primary.shape);
+  const secondaryRadius = shapeToRadius(btnSys.secondary.shape);
+  const tertiaryRadius = shapeToRadius(btnSys.tertiary.shape);
 
   return {
     // Core ShuffleKit Global Design Tokens
@@ -303,9 +358,9 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--color-muted": activeTokens.muted,
     "--color-accent": activeTokens.accent,
     "--color-accent-contrast": activeTokens.accentContrast,
-    "--color-btn-bg": activeBtnBg,
-    "--color-btn-text": activeBtnText,
-    "--color-btn-border": activeBtnBorder,
+    "--color-btn-bg": btnSys.primary.bg,
+    "--color-btn-text": btnSys.primary.text,
+    "--color-btn-border": `${btnSys.primary.borderWidth}px solid ${btnSys.primary.border}`,
     "--color-border": activeTokens.border,
     "--font-heading": fonts.headingVar,
     "--font-body": fonts.bodyVar,
@@ -313,20 +368,28 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--container-width": `${settings.containerWidth}px`,
     "--section-padding": `${settings.sectionPadding}px`,
 
-    // Unified 3-Variant Button System
-    "--btn-radius": buttonRadius,
-    "--btn-primary-bg": primaryBg,
-    "--btn-primary-text": primaryText,
-    "--btn-primary-border": primaryBorder,
-    "--btn-secondary-bg": secondaryBg,
-    "--btn-secondary-text": secondaryText,
-    "--btn-secondary-border": secondaryBorder,
-    "--btn-tertiary-bg": tertiaryBg,
-    "--btn-tertiary-text": tertiaryText,
-    "--btn-tertiary-border": tertiaryBorder,
-    "--btn-active-bg": activeBtnBg,
-    "--btn-active-text": activeBtnText,
-    "--btn-active-border": activeBtnBorder,
+    // Unified Independent 3-Role Button System (Primary / Secondary / Tertiary)
+    "--btn-radius": primaryRadius,
+    "--btn-primary-bg": btnSys.primary.bg,
+    "--btn-primary-text": btnSys.primary.text,
+    "--btn-primary-border-color": btnSys.primary.border,
+    "--btn-primary-border-width": `${btnSys.primary.borderWidth}px`,
+    "--btn-primary-border": `${btnSys.primary.borderWidth}px solid ${btnSys.primary.border}`,
+    "--btn-primary-radius": primaryRadius,
+
+    "--btn-secondary-bg": btnSys.secondary.bg,
+    "--btn-secondary-text": btnSys.secondary.text,
+    "--btn-secondary-border-color": btnSys.secondary.border,
+    "--btn-secondary-border-width": `${btnSys.secondary.borderWidth}px`,
+    "--btn-secondary-border": `${btnSys.secondary.borderWidth}px solid ${btnSys.secondary.border}`,
+    "--btn-secondary-radius": secondaryRadius,
+
+    "--btn-tertiary-bg": btnSys.tertiary.bg,
+    "--btn-tertiary-text": btnSys.tertiary.text,
+    "--btn-tertiary-border-color": btnSys.tertiary.border,
+    "--btn-tertiary-border-width": `${btnSys.tertiary.borderWidth}px`,
+    "--btn-tertiary-border": `${btnSys.tertiary.borderWidth}px solid ${btnSys.tertiary.border}`,
+    "--btn-tertiary-radius": tertiaryRadius,
 
     // Bridge StrongX CSS Module tokens to ShuffleKit global tokens
     "--color-yellow": activeTokens.accent,
@@ -358,7 +421,7 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--type-btn": "14px",
     "--radius-sm": `${Math.max(2, Math.round(settings.radius * 0.5))}px`,
     "--radius-md": `${settings.radius}px`,
-    "--radius-pill": buttonRadius,
+    "--radius-pill": primaryRadius,
     "--container-max": `${settings.containerWidth}px`,
     "--ease-framer": "cubic-bezier(0.44, 0, 0.56, 1)",
   } as React.CSSProperties;
