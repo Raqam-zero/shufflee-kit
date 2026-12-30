@@ -164,9 +164,17 @@ export interface PageSectionInstance {
   paddingScale?: "compact" | "normal" | "spacious";
 }
 
+export interface SitePage {
+  id: string;
+  filename: string;
+  sections: PageSectionInstance[];
+}
+
 export interface SiteConfig {
   version: 1;
   sections: PageSectionInstance[];
+  pages?: SitePage[];
+  activePageId?: string;
   settings: SiteSettings;
   content: SiteContent;
 }

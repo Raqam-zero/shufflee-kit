@@ -43,10 +43,31 @@ export function sanitizeSiteConfig(
   const validSections = (rawConfig.sections ?? []).filter((s) =>
     isValidSection(s.sectionId)
   );
+  const validPages = Array.isArray(rawConfig.pages)
+    ? rawConfig.pages
+        .filter((p) => p && typeof p.id === "string" && typeof p.filename === "string")
+        .map((p) => ({
+          id: p.id,
+          filename: p.filename.trim() || "index.html",
+          sections: (p.sections ?? []).filter((s) => isValidSection(s.sectionId)),
+        }))
+    : undefined;
+  const activePageId =
+    validPages && validPages.length > 0
+      ? validPages.some((p) => p.id === rawConfig.activePageId)
+        ? rawConfig.activePageId
+        : validPages[0].id
+      : undefined;
+  const syncedSections =
+    validPages && activePageId
+      ? (validPages.find((p) => p.id === activePageId)?.sections ?? validSections)
+      : validSections;
+
   return {
     ...DEFAULT_SITE_CONFIG,
     ...rawConfig,
-    sections: validSections,
+    sections: syncedSections,
+    ...(validPages && validPages.length > 0 ? { pages: validPages, activePageId } : {}),
     settings: {
       ...DEFAULT_SITE_SETTINGS,
       ...(rawConfig.settings ?? {}),

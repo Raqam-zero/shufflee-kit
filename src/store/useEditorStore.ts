@@ -25,6 +25,7 @@ import {
   ShuffleProject,
   SiteConfig,
   SiteContent,
+  SitePage,
   SiteSettings,
 } from "@/types/shufflekit";
 
@@ -32,6 +33,26 @@ export const EDITOR_STORE_KEY = "shufflekit-zustand-storage";
 
 function createUid(): string {
   return `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function resolveConfigPages(config: SiteConfig): {
+  pages: SitePage[];
+  activePageId: string;
+} {
+  if (config.pages && config.pages.length > 0) {
+    const activePageId = config.pages.some((p) => p.id === config.activePageId)
+      ? (config.activePageId as string)
+      : config.pages[0].id;
+    const pages = config.pages.map((p) =>
+      p.id === activePageId ? { ...p, sections: config.sections } : p
+    );
+    return { pages, activePageId };
+  }
+  const defaultId = "page_index";
+  return {
+    pages: [{ id: defaultId, filename: "index.html", sections: config.sections }],
+    activePageId: defaultId,
+  };
 }
 
 function sanitizeProjects(rawProjects: unknown): ShuffleProject[] {
@@ -90,6 +111,12 @@ interface EditorStoreState {
   ) => void;
   regenerateProjectDesign: (projectId: string) => ShuffleProject | null;
 
+  switchPage: (pageId: string) => void;
+  addPage: (filename?: string) => SitePage;
+  duplicatePage: (pageId: string) => SitePage | null;
+  renamePage: (pageId: string, filename: string) => void;
+  deletePage: (pageId: string) => void;
+
   insertSection: (
     entry: SectionRegistryEntry,
     targetUid?: string,
@@ -135,7 +162,21 @@ export const useEditorStore = create<EditorStoreState>()(
       commitConfig: (updater) =>
         set((state) => {
           const current = state.history[state.historyIdx] ?? state.config;
-          const next = updater(current);
+          const rawNext = updater(current);
+          const next =
+            rawNext.pages &&
+            rawNext.pages.length > 0 &&
+            rawNext.pages === current.pages &&
+            rawNext.sections !== current.sections
+              ? {
+                  ...rawNext,
+                  pages: rawNext.pages.map((p) =>
+                    p.id === (rawNext.activePageId ?? rawNext.pages![0].id)
+                      ? { ...p, sections: rawNext.sections }
+                      : p
+                  ),
+                }
+              : rawNext;
           const sliced = state.history.slice(0, state.historyIdx + 1);
           const nextHistory = [...sliced, next];
           const now = Date.now();
@@ -553,6 +594,117 @@ export const useEditorStore = create<EditorStoreState>()(
             ),
           },
         }));
+      },
+
+      switchPage: (pageId) => {
+        get().commitConfig((prev) => {
+          const { pages } = resolveConfigPages(prev);
+          const target = pages.find((p) => p.id === pageId);
+          if (!target) return prev;
+          return {
+            ...prev,
+            pages,
+            activePageId: target.id,
+            sections: target.sections,
+          };
+        });
+      },
+
+      addPage: (filename) => {
+        let created!: SitePage;
+        get().commitConfig((prev) => {
+          const { pages } = resolveConfigPages(prev);
+          const existingNames = new Set(pages.map((p) => p.filename.toLowerCase()));
+          let nextName = (filename ?? "").trim();
+          if (!nextName) {
+            let num = pages.length + 1;
+            while (existingNames.has(`page-${num}.html`)) num++;
+            nextName = `page-${num}.html`;
+          } else if (!nextName.endsWith(".html")) {
+            nextName = `${nextName}.html`;
+          }
+          created = {
+            id: makeUniqueUid("page"),
+            filename: nextName,
+            sections: [],
+          };
+          return {
+            ...prev,
+            pages: [...pages, created],
+            activePageId: created.id,
+            sections: [],
+          };
+        });
+        return created;
+      },
+
+      duplicatePage: (pageId) => {
+        let created: SitePage | null = null;
+        get().commitConfig((prev) => {
+          const { pages } = resolveConfigPages(prev);
+          const source = pages.find((p) => p.id === pageId);
+          if (!source) return prev;
+          const base = source.filename.replace(/\.html$/i, "");
+          const existingNames = new Set(pages.map((p) => p.filename.toLowerCase()));
+          let candidate = `${base}-copy.html`;
+          let n = 2;
+          while (existingNames.has(candidate.toLowerCase())) {
+            candidate = `${base}-copy-${n++}.html`;
+          }
+          const clonedSections = source.sections.map((s) => ({
+            ...s,
+            uid: createUid(),
+          }));
+          created = {
+            id: makeUniqueUid("page"),
+            filename: candidate,
+            sections: clonedSections,
+          };
+          const idx = pages.findIndex((p) => p.id === pageId);
+          const nextPages = [...pages];
+          nextPages.splice(idx + 1, 0, created);
+          return {
+            ...prev,
+            pages: nextPages,
+            activePageId: created.id,
+            sections: clonedSections,
+          };
+        });
+        return created;
+      },
+
+      renamePage: (pageId, filename) => {
+        const clean = filename.trim();
+        if (!clean) return;
+        const normalized = clean.endsWith(".html") ? clean : `${clean}.html`;
+        get().commitConfig((prev) => {
+          const { pages, activePageId } = resolveConfigPages(prev);
+          return {
+            ...prev,
+            pages: pages.map((p) =>
+              p.id === pageId ? { ...p, filename: normalized } : p
+            ),
+            activePageId,
+          };
+        });
+      },
+
+      deletePage: (pageId) => {
+        get().commitConfig((prev) => {
+          const { pages, activePageId } = resolveConfigPages(prev);
+          if (pages.length <= 1) return prev;
+          const nextPages = pages.filter((p) => p.id !== pageId);
+          const nextActive =
+            activePageId === pageId
+              ? nextPages[0]
+              : nextPages.find((p) => p.id === activePageId) ?? nextPages[0];
+          return {
+            ...prev,
+            pages: nextPages,
+            activePageId: nextActive.id,
+            sections: nextActive.sections,
+          };
+        });
       },
     }),
     {

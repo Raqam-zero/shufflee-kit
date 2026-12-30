@@ -2,21 +2,38 @@
 
 import React from "react";
 import { CATEGORY_LABELS, getSectionById } from "@/registry/sectionRegistry";
-import { EditorThemeMode, PageSectionInstance } from "@/types/shufflekit";
+import {
+  EditorThemeMode,
+  PageSectionInstance,
+  SectionDropIndicator,
+} from "@/types/shufflekit";
 import { RedoIcon, UndoIcon } from "@/components/icons/ShuffleIcons";
+import { PageStructurePopover } from "./PageStructurePopover";
 
 interface BottomBreadcrumbsProps {
   theme: EditorThemeMode;
+  sections: PageSectionInstance[];
   selectedSection: PageSectionInstance | null;
   selectedIndex: number;
   visibleCount: number;
   sectionCount: number;
+  dropIndicator?: SectionDropIndicator | null;
+  structurePopoverOpen: boolean;
+  onStructurePopoverOpenChange: (open: boolean) => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
   onClearSelection: () => void;
-  onToggleLayout?: () => void;
+  onSelectAndScrollSection: (uid: string) => void;
+  onMoveSection: (uid: string, dir: -1 | 1) => void;
+  onShuffleSection: (uid: string) => void;
+  onDuplicateSection: (uid: string) => void;
+  onRemoveSection: (uid: string) => void;
+  onToggleLockSection?: (uid: string) => void;
+  onToggleHideSection?: (uid: string) => void;
+  onShowAllSections?: () => void;
+  onOpenLibrary: () => void;
   onStepSection?: (dir: -1 | 1) => void;
   onShuffleSelected?: () => void;
   onDuplicateSelected?: () => void;
@@ -25,16 +42,28 @@ interface BottomBreadcrumbsProps {
 
 export function BottomBreadcrumbs({
   theme,
+  sections,
   selectedSection,
   selectedIndex,
   visibleCount,
   sectionCount,
+  dropIndicator = null,
+  structurePopoverOpen,
+  onStructurePopoverOpenChange,
   canUndo,
   canRedo,
   onUndo,
   onRedo,
   onClearSelection,
-  onToggleLayout,
+  onSelectAndScrollSection,
+  onMoveSection,
+  onShuffleSection,
+  onDuplicateSection,
+  onRemoveSection,
+  onToggleLockSection,
+  onToggleHideSection,
+  onShowAllSections,
+  onOpenLibrary,
   onStepSection,
   onShuffleSelected,
   onDuplicateSelected,
@@ -58,27 +87,46 @@ export function BottomBreadcrumbs({
           : "border-[#E4EAEE] bg-white text-[#586E99]"
       }`}
     >
-      {/* Left Section Breadcrumb Path */}
+      {/* Left Section Breadcrumb Path (opens PageStructurePopover upwards) */}
       <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <button
-          type="button"
-          onClick={() => {
-            if (sectionCount > 0) onToggleLayout?.();
-          }}
-          title="Open Page Sections Layout"
-          className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 transition-colors ${
-            !entry
-              ? isDark
-                ? "text-white font-semibold"
-                : "text-[#161E2E] font-semibold"
-              : isDark
-                ? "hover:bg-[#2A2A2A] hover:text-white"
-                : "hover:bg-[#F4F5F7] hover:text-[#161E2E]"
-          }`}
-        >
-          <i className="icon-sidebar-icon-box text-[11px] text-[#3758F9]" />
-          <span>page ({sectionCount} sections)</span>
-        </button>
+        <PageStructurePopover
+          theme={theme}
+          sections={sections}
+          selectedSectionUid={selectedSection?.uid ?? null}
+          dropIndicator={dropIndicator}
+          open={structurePopoverOpen}
+          onOpenChange={onStructurePopoverOpenChange}
+          onSelectAndScroll={onSelectAndScrollSection}
+          onMoveSection={onMoveSection}
+          onShuffleSection={onShuffleSection}
+          onDuplicateSection={onDuplicateSection}
+          onRemoveSection={onRemoveSection}
+          onToggleLock={onToggleLockSection}
+          onToggleHide={onToggleHideSection}
+          onShowAllSections={onShowAllSections}
+          onOpenLibrary={onOpenLibrary}
+          side="top"
+          align="start"
+          trigger={
+            <button
+              type="button"
+              data-keep-selection="true"
+              title="Open Page Sections Layout"
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 transition-colors ${
+                !entry
+                  ? isDark
+                    ? "text-white font-semibold"
+                    : "text-[#161E2E] font-semibold"
+                  : isDark
+                    ? "hover:bg-[#2A2A2A] hover:text-white"
+                    : "hover:bg-[#F4F5F7] hover:text-[#161E2E]"
+              }`}
+            >
+              <i className="icon-sidebar-icon-box text-[11px] text-[#3758F9]" />
+              <span>page ({sectionCount} sections)</span>
+            </button>
+          }
+        />
 
         {entry && (
           <>
@@ -99,7 +147,10 @@ export function BottomBreadcrumbs({
       {/* Right Selected Section Quick Actions + Undo / Redo */}
       <div className="flex shrink-0 items-center gap-1 pl-3">
         {entry && selectedSection && (
-          <div className="hidden md:flex items-center gap-0.5 mr-1.5 pr-2 border-r border-current/15">
+          <div
+            data-keep-selection="true"
+            className="hidden md:flex items-center gap-0.5 mr-1.5 pr-2 border-r border-current/15"
+          >
             {onStepSection && visibleCount > 1 && (
               <>
                 <button

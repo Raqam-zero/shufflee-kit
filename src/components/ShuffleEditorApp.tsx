@@ -31,6 +31,7 @@ import { InitialEditorSnapshot } from "@/lib/ssrState";
 import {
   CreateProjectInput,
   hydrateEditorStoreSync,
+  resolveConfigPages,
   useEditorStore,
 } from "@/store/useEditorStore";
 import { ProjectSiteInputSpec } from "@/lib/siteGenerator";
@@ -83,6 +84,11 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const storeDeleteProject = useEditorStore((s) => s.deleteProject);
   const storeAddGeneratedProjects = useEditorStore((s) => s.addGeneratedProjects);
   const storeRegenerateProjectDesign = useEditorStore((s) => s.regenerateProjectDesign);
+  const storeSwitchPage = useEditorStore((s) => s.switchPage);
+  const storeAddPage = useEditorStore((s) => s.addPage);
+  const storeDuplicatePage = useEditorStore((s) => s.duplicatePage);
+  const storeRenamePage = useEditorStore((s) => s.renamePage);
+  const storeDeletePage = useEditorStore((s) => s.deletePage);
   const storeInsertSection = useEditorStore((s) => s.insertSection);
   const storeReorderSections = useEditorStore((s) => s.reorderSections);
   const storeMoveSection = useEditorStore((s) => s.moveSection);
@@ -107,6 +113,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const [activeDragEntry, setActiveDragEntry] = useState<SectionRegistryEntry | null>(null);
   const [activeDragUid, setActiveDragUid] = useState<string | null>(null);
   const [dropIndicator, setDropIndicator] = useState<SectionDropIndicator | null>(null);
+  const [pagesPopoverOpen, setPagesPopoverOpen] = useState(false);
   const [structurePopoverOpen, setStructurePopoverOpen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -364,6 +371,21 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleUndo, handleRedo, selectedSectionUid, handleRemoveSection, handleStepSection]);
+
+  // Unfocus selected section when clicking anywhere outside a section or outside the canvas
+  useEffect(() => {
+    if (!selectedSectionUid) return;
+    const handleGlobalPointerDown = (e: PointerEvent) => {
+      if (activeDragUid || activeDragEntry) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest("[data-section-uid]")) return;
+      if (target.closest("[data-keep-selection='true']")) return;
+      setSelectedSectionUid(null);
+    };
+    document.addEventListener("pointerdown", handleGlobalPointerDown, true);
+    return () => document.removeEventListener("pointerdown", handleGlobalPointerDown, true);
+  }, [selectedSectionUid, activeDragUid, activeDragEntry]);
 
   const runInstantThemeSwitch = useCallback((fn: () => void) => {
     const root = document.documentElement;
@@ -839,53 +861,103 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
               onPreviewNewTab={handlePreviewNewTab}
             />
           ) : (
-            <BrowserFrame
-              theme={activeEditorTheme}
-              device={activeDevice}
-              sections={activeConfig.sections}
-              selectedSectionUid={selectedSectionUid}
-              justAddedUid={justAddedUid}
-              dropIndicator={dropIndicator}
-              isAnyDragging={Boolean(activeDragEntry || activeDragUid)}
-              structurePopoverOpen={structurePopoverOpen}
-              onStructurePopoverOpenChange={setStructurePopoverOpen}
-              settings={activeConfig.settings}
-              content={activeConfig.content}
-              replayKey={replayKey}
-              hasHydrated={hasHydrated}
-              isDraggingFromLibrary={activeDragEntry !== null}
-              onChangeDevice={setDevice}
-              onSelectSection={setSelectedSectionUid}
-              onShuffleSection={handleShuffleSection}
-              onMoveSection={handleMoveSection}
-              onDuplicateSection={handleDuplicateSection}
-              onRemoveSection={handleRemoveSection}
-              onToggleLockSection={storeToggleLockSection}
-              onToggleHideSection={storeToggleHideSection}
-              onShowAllSections={handleShowAllSections}
-              onAddSectionBelow={handleAddSectionBelow}
-              onUpdateSectionPadding={storeUpdateSectionPadding}
-              onBuildStarterPage={handleBuildStarterPage}
-              onOpenGenerate={() => setGenerateModalOpen(true)}
-              onOpenLibrary={() => {
-                setInsertTarget(null);
-                setActiveCategory("header");
-              }}
-            />
+            (() => {
+              const { pages, activePageId } = resolveConfigPages(activeConfig);
+              return (
+                <BrowserFrame
+                  theme={activeEditorTheme}
+                  device={activeDevice}
+                  sections={activeConfig.sections}
+                  pages={pages}
+                  activePageId={activePageId}
+                  pagesPopoverOpen={pagesPopoverOpen}
+                  onPagesPopoverOpenChange={setPagesPopoverOpen}
+                  onSwitchPage={(pageId) => {
+                    storeSwitchPage(pageId);
+                    setSelectedSectionUid(null);
+                    setReplayKey((k) => k + 1);
+                  }}
+                  onAddPage={(filename) => {
+                    const created = storeAddPage(filename);
+                    setSelectedSectionUid(null);
+                    showToast(`Created ${created.filename}`);
+                  }}
+                  onDuplicatePage={(pageId) => {
+                    const duplicated = storeDuplicatePage(pageId);
+                    if (duplicated) {
+                      setSelectedSectionUid(null);
+                      setReplayKey((k) => k + 1);
+                      showToast(`Duplicated as ${duplicated.filename}`);
+                    }
+                  }}
+                  onRenamePage={(pageId, filename) => {
+                    storeRenamePage(pageId, filename);
+                    showToast("Page renamed");
+                  }}
+                  onDeletePage={(pageId) => {
+                    storeDeletePage(pageId);
+                    setSelectedSectionUid(null);
+                    showToast("Page deleted");
+                  }}
+                  selectedSectionUid={selectedSectionUid}
+                  justAddedUid={justAddedUid}
+                  dropIndicator={dropIndicator}
+                  isAnyDragging={Boolean(activeDragEntry || activeDragUid)}
+                  settings={activeConfig.settings}
+                  content={activeConfig.content}
+                  replayKey={replayKey}
+                  hasHydrated={hasHydrated}
+                  isDraggingFromLibrary={activeDragEntry !== null}
+                  onChangeDevice={setDevice}
+                  onSelectSection={setSelectedSectionUid}
+                  onShuffleSection={handleShuffleSection}
+                  onMoveSection={handleMoveSection}
+                  onDuplicateSection={handleDuplicateSection}
+                  onRemoveSection={handleRemoveSection}
+                  onShowAllSections={handleShowAllSections}
+                  onAddSectionBelow={handleAddSectionBelow}
+                  onUpdateSectionPadding={storeUpdateSectionPadding}
+                  onBuildStarterPage={handleBuildStarterPage}
+                  onOpenGenerate={() => setGenerateModalOpen(true)}
+                  onOpenLibrary={() => {
+                    setInsertTarget(null);
+                    setActiveCategory("header");
+                  }}
+                />
+              );
+            })()
           )}
 
           <BottomBreadcrumbs
             theme={activeEditorTheme}
+            sections={activeConfig.sections}
             selectedSection={selectedSection}
             selectedIndex={selectedVisibleIndex}
             visibleCount={visibleSections.length}
             sectionCount={activeConfig.sections.length}
+            dropIndicator={dropIndicator}
+            structurePopoverOpen={structurePopoverOpen}
+            onStructurePopoverOpenChange={setStructurePopoverOpen}
             canUndo={canUndo}
             canRedo={canRedo}
             onUndo={handleUndo}
             onRedo={handleRedo}
             onClearSelection={() => setSelectedSectionUid(null)}
-            onToggleLayout={() => setStructurePopoverOpen((prev) => !prev)}
+            onSelectAndScrollSection={(uid) => {
+              setSelectedSectionUid(uid);
+              triggerFlashUid(uid);
+            }}
+            onMoveSection={handleMoveSection}
+            onShuffleSection={handleShuffleSection}
+            onDuplicateSection={handleDuplicateSection}
+            onRemoveSection={handleRemoveSection}
+            onToggleLockSection={storeToggleLockSection}
+            onToggleHideSection={storeToggleHideSection}
+            onShowAllSections={handleShowAllSections}
+            onOpenLibrary={() => {
+              setInsertTarget(null);
+              setActiveCategory("header");
+            }}
             onStepSection={handleStepSection}
             onShuffleSelected={
               selectedSection ? () => handleShuffleSection(selectedSection.uid) : undefined

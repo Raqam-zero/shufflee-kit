@@ -34,6 +34,8 @@ interface PageStructurePopoverProps {
   onShowAllSections?: () => void;
   onOpenLibrary: () => void;
   trigger?: React.ReactNode;
+  side?: "top" | "bottom";
+  align?: "start" | "center" | "end";
 }
 
 function LockIcon({ locked }: { locked: boolean }) {
@@ -395,6 +397,8 @@ export function PageStructurePopover({
   onShowAllSections,
   onOpenLibrary,
   trigger,
+  side = "bottom",
+  align = "center",
 }: PageStructurePopoverProps) {
   const isDark = theme === "dark";
   const hiddenCount = sections.filter((s) => s.hidden).length;
@@ -406,6 +410,7 @@ export function PageStructurePopover({
           <button
             type="button"
             data-testid="page-layout-popover-trigger"
+            data-keep-selection="true"
             title="Open Page Sections Layout"
             className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors ${
               open
@@ -447,8 +452,10 @@ export function PageStructurePopover({
 
       <Popover.Portal>
         <Popover.Content
-          align="center"
+          side={side}
+          align={align}
           sideOffset={8}
+          data-keep-selection="true"
           className={`z-[110] w-[410px] max-w-[94vw] rounded-xl border p-3 shadow-2xl outline-none ${
             isDark
               ? "border-[#323232] bg-[#1E1E1E] text-[#F3F4F6]"

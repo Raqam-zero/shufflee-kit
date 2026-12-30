@@ -18,24 +18,31 @@ import {
   DesktopScreenIcon,
   LargeScreenIcon,
   MobileScreenIcon,
-  PageSettingsGearIcon,
   TabletScreenIcon,
 } from "@/components/icons/ShuffleIcons";
 import { SortableCanvasSection } from "./SortableCanvasSection";
 import { CanvasScrollProvider } from "./CanvasScrollContext";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
-import { PageStructurePopover } from "@/components/editor/PageStructurePopover";
+import { PagesPopover } from "@/components/editor/PagesPopover";
+import { SitePage } from "@/types/shufflekit";
 
 interface BrowserFrameProps {
   theme: EditorThemeMode;
   device: DevicePreset;
   sections: PageSectionInstance[];
+  pages: SitePage[];
+  activePageId: string;
+  pagesPopoverOpen: boolean;
+  onPagesPopoverOpenChange: (open: boolean) => void;
+  onSwitchPage: (pageId: string) => void;
+  onAddPage: (filename?: string) => void;
+  onDuplicatePage: (pageId: string) => void;
+  onRenamePage: (pageId: string, filename: string) => void;
+  onDeletePage: (pageId: string) => void;
   selectedSectionUid: string | null;
   justAddedUid?: string | null;
   dropIndicator: SectionDropIndicator | null;
   isAnyDragging: boolean;
-  structurePopoverOpen: boolean;
-  onStructurePopoverOpenChange: (open: boolean) => void;
   settings: SiteSettings;
   content: SiteContent;
   replayKey: number;
@@ -47,8 +54,6 @@ interface BrowserFrameProps {
   onMoveSection: (uid: string, dir: -1 | 1) => void;
   onDuplicateSection: (uid: string) => void;
   onRemoveSection: (uid: string) => void;
-  onToggleLockSection?: (uid: string) => void;
-  onToggleHideSection?: (uid: string) => void;
   onShowAllSections?: () => void;
   onAddSectionBelow?: (uid: string) => void;
   onUpdateSectionPadding?: (uid: string, paddingScale: "compact" | "normal" | "spacious") => void;
@@ -68,12 +73,19 @@ export function BrowserFrame({
   theme,
   device,
   sections,
+  pages,
+  activePageId,
+  pagesPopoverOpen,
+  onPagesPopoverOpenChange,
+  onSwitchPage,
+  onAddPage,
+  onDuplicatePage,
+  onRenamePage,
+  onDeletePage,
   selectedSectionUid,
   justAddedUid = null,
   dropIndicator,
   isAnyDragging,
-  structurePopoverOpen,
-  onStructurePopoverOpenChange,
   settings,
   content,
   replayKey,
@@ -85,8 +97,6 @@ export function BrowserFrame({
   onMoveSection,
   onDuplicateSection,
   onRemoveSection,
-  onToggleLockSection,
-  onToggleHideSection,
   onShowAllSections,
   onAddSectionBelow,
   onUpdateSectionPadding,
@@ -186,7 +196,7 @@ export function BrowserFrame({
               : "bg-white shadow-shuffle-card"
           }`}
         >
-          {/* Browser Address Bar (52px height, centered index.html pill matching reference) */}
+          {/* Browser Address Bar (52px height, centered PagesPopover tab matching reference) */}
           <div
             className={`grid h-[52px] shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b px-4 ${
               isDark ? "border-[#2E2E2E] bg-[#242424]" : "border-[#EEF1F4] bg-white"
@@ -199,86 +209,19 @@ export function BrowserFrame({
               <span className="h-[10px] w-[10px] rounded-full bg-[#27C93F]" />
             </div>
 
-            {/* Centered index.html Bar + Gear Box + Dropdown Chevron */}
+            {/* Centered Pages Switcher Tab (index.html + hover gear/duplicate + Add a page) */}
             <div className="justify-self-center">
-              <PageStructurePopover
+              <PagesPopover
                 theme={theme}
-                sections={sections}
-                selectedSectionUid={selectedSectionUid}
-                dropIndicator={dropIndicator}
-                open={structurePopoverOpen}
-                onOpenChange={onStructurePopoverOpenChange}
-                onSelectAndScroll={(uid) => {
-                  onSelectSection(uid);
-                  requestAnimationFrame(() => {
-                    const el = viewportRef.current?.querySelector(
-                      `[data-section-uid="${uid}"]`
-                    ) as HTMLElement | null;
-                    if (el) {
-                      el.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }
-                  });
-                }}
-                onMoveSection={onMoveSection}
-                onShuffleSection={onShuffleSection}
-                onDuplicateSection={onDuplicateSection}
-                onRemoveSection={onRemoveSection}
-                onToggleLock={onToggleLockSection}
-                onToggleHide={onToggleHideSection}
-                onShowAllSections={onShowAllSections}
-                onOpenLibrary={onOpenLibrary}
-                trigger={
-                  <button
-                    type="button"
-                    data-testid="page-layout-popover-trigger"
-                    title="Page sections & layout"
-                    className={`relative flex h-[36px] w-[220px] sm:w-[290px] lg:w-[340px] xl:w-[376px] items-center justify-center rounded-[8px] border px-3 text-[13px] font-medium focus:outline-none ${
-                      structurePopoverOpen
-                        ? isDark
-                          ? "border-[#60A5FA] bg-[#1B1B1B] text-white shadow-[0_1px_6px_rgba(0,0,0,0.45)] ring-2 ring-[#3758F9]/25"
-                          : "border-[#3758F9] bg-white text-[#161E2E] shadow-[0_2px_6px_rgba(15,23,42,0.08)] ring-2 ring-[#3758F9]/15"
-                        : isDark
-                          ? "border-[#303030] bg-[#1B1B1B] text-[#E5E5E5] shadow-[0_1px_6px_rgba(0,0,0,0.4)]"
-                          : "border-[#ECEFF4] bg-white text-[#161E2E] shadow-[0_1px_5px_rgba(15,23,42,0.07)]"
-                    }`}
-                  >
-                    <span className="truncate px-14 font-medium tracking-[-0.005em]">
-                      index.html
-                    </span>
-                    <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
-                      <span
-                        className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] ${
-                          isDark
-                            ? "bg-[#2A2A2A] text-[#A3A3A3]"
-                            : "bg-[#EEF1F5] text-[#536387]"
-                        }`}
-                      >
-                        <PageSettingsGearIcon width={14} height={14} />
-                      </span>
-                      <span
-                        className={`inline-flex h-[26px] w-[20px] items-center justify-center transition-transform duration-150 ${
-                          structurePopoverOpen ? "rotate-180" : ""
-                        } ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}
-                      >
-                        <svg
-                          width="11"
-                          height="11"
-                          viewBox="0 0 12 12"
-                          fill="none"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M3 4.5L6 7.5L9 4.5"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </span>
-                    </span>
-                  </button>
-                }
+                pages={pages}
+                activePageId={activePageId}
+                open={pagesPopoverOpen}
+                onOpenChange={onPagesPopoverOpenChange}
+                onSwitchPage={onSwitchPage}
+                onAddPage={onAddPage}
+                onDuplicatePage={onDuplicatePage}
+                onRenamePage={onRenamePage}
+                onDeletePage={onDeletePage}
               />
             </div>
 
