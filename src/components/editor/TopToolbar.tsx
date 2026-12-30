@@ -513,9 +513,11 @@ export function TopToolbar({
                           onSelect={() => onSwitchProject(proj.id)}
                           className={`flex cursor-pointer items-center justify-between gap-2 rounded-[9px] px-2.5 py-1.5 text-[12px] outline-none transition-colors ${
                             isActive
-                              ? "bg-[#3758F9]/12 font-semibold text-[#3758F9]"
+                              ? isDark
+                                ? "bg-[#525252] font-semibold text-white"
+                                : "bg-[#3758F9]/12 font-semibold text-[#3758F9]"
                               : isDark
-                                ? "hover:bg-[#2A2A2A]"
+                                ? "hover:bg-[#2F2F2F]"
                                 : "hover:bg-[#F4F6FA]"
                           }`}
                         >
@@ -623,7 +625,7 @@ export function TopToolbar({
                   sideOffset={10}
                   className={`animate-dropdown-in z-[110] w-[320px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
                     isDark
-                      ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5]"
+                      ? "border-[#323232] bg-[#242424] text-[#E5E5E5]"
                       : "border-[#E6EBF0] bg-white text-[#0F172A]"
                   }`}
                 >
@@ -643,10 +645,10 @@ export function TopToolbar({
                         className={`flex cursor-pointer items-center gap-3 rounded-[11px] px-2.5 py-2 outline-none transition-colors ${
                           isSelected
                             ? isDark
-                              ? "bg-[#26304D]"
+                              ? "bg-[#525252]"
                               : "bg-[#EEF2FF]"
                             : isDark
-                              ? "hover:bg-[#2A2A2A]"
+                              ? "hover:bg-[#323232]"
                               : "hover:bg-[#F8FAFC]"
                         }`}
                       >
@@ -654,10 +656,10 @@ export function TopToolbar({
                           className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] ${
                             isSelected
                               ? isDark
-                                ? "bg-[#1A1A1A] text-[#60A5FA] shadow-xs"
+                                ? "bg-[#1B1B1B] text-[#E5E5E5]"
                                 : "bg-white text-[#3758F9] shadow-[0_1px_4px_rgba(15,23,42,0.08)]"
                               : isDark
-                                ? "bg-[#2B2B2B] text-[#9CA3AF]"
+                                ? "bg-[#141414] text-[#D4D4D4]"
                                 : "bg-[#F4F6FA] text-[#475569]"
                           }`}
                         >
@@ -669,7 +671,11 @@ export function TopToolbar({
                           </div>
                           <div
                             className={`mt-0.5 text-[12px] leading-snug ${
-                              isDark ? "text-[#9CA3AF]" : "text-[#64748B]"
+                              isDark
+                                ? isSelected
+                                  ? "text-[#D4D4D4]"
+                                  : "text-[#8C8C8C]"
+                                : "text-[#64748B]"
                             }`}
                           >
                             {description}
@@ -711,7 +717,7 @@ export function TopToolbar({
                   sideOffset={10}
                   className={`animate-dropdown-in z-[110] w-[320px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
                     isDark
-                      ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5]"
+                      ? "border-[#323232] bg-[#242424] text-[#E5E5E5]"
                       : "border-[#E6EBF0] bg-white text-[#0F172A]"
                   }`}
                 >
@@ -731,10 +737,10 @@ export function TopToolbar({
                         className={`flex cursor-pointer items-center gap-3 rounded-[11px] px-2.5 py-2 outline-none transition-colors ${
                           isSelected
                             ? isDark
-                              ? "bg-[#26304D]"
+                              ? "bg-[#525252]"
                               : "bg-[#EEF2FF]"
                             : isDark
-                              ? "hover:bg-[#2A2A2A]"
+                              ? "hover:bg-[#323232]"
                               : "hover:bg-[#F8FAFC]"
                         }`}
                       >
@@ -742,10 +748,10 @@ export function TopToolbar({
                           className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] ${
                             isSelected
                               ? isDark
-                                ? "bg-[#1A1A1A] text-[#60A5FA] shadow-xs"
+                                ? "bg-[#1B1B1B] text-[#E5E5E5]"
                                 : "bg-white text-[#3758F9] shadow-[0_1px_4px_rgba(15,23,42,0.08)]"
                               : isDark
-                                ? "bg-[#2B2B2B] text-[#9CA3AF]"
+                                ? "bg-[#141414] text-[#D4D4D4]"
                                 : "bg-[#F4F6FA] text-[#475569]"
                           }`}
                         >
@@ -757,7 +763,11 @@ export function TopToolbar({
                           </div>
                           <div
                             className={`mt-0.5 text-[12px] leading-snug ${
-                              isDark ? "text-[#9CA3AF]" : "text-[#64748B]"
+                              isDark
+                                ? isSelected
+                                  ? "text-[#D4D4D4]"
+                                  : "text-[#8C8C8C]"
+                                : "text-[#64748B]"
                             }`}
                           >
                             {description}
