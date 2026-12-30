@@ -35,33 +35,11 @@ interface RightInspectorProps {
 const INSPECTOR_TABS: {
   id: InspectorTabId;
   label: string;
-  title: string;
-  subtitle: string;
 }[] = [
-  {
-    id: "theme",
-    label: "Theme",
-    title: "Theme & Typography",
-    subtitle: "Palette, WCAG contrast & fonts",
-  },
-  {
-    id: "layout",
-    label: "Layout",
-    title: "Layout & Hero Header",
-    subtitle: "Header overlay & site margins",
-  },
-  {
-    id: "buttons",
-    label: "Buttons",
-    title: "Button System",
-    subtitle: "Primary, secondary & tertiary",
-  },
-  {
-    id: "motion",
-    label: "Motion",
-    title: "Page Motion",
-    subtitle: "Text, element & section reveals",
-  },
+  { id: "theme", label: "Theme" },
+  { id: "layout", label: "Layout" },
+  { id: "buttons", label: "Buttons" },
+  { id: "motion", label: "Motion" },
 ];
 
 const OVERLAY_BADGES: Record<HeaderOverlayStyleId, string> = {
@@ -200,16 +178,9 @@ function InspectorBody({
   onClose?: () => void;
 }) {
   const isDark = theme === "dark";
-  const currentTabMeta = INSPECTOR_TABS.find((t) => t.id === activeTab) ?? INSPECTOR_TABS[0];
 
-  const cardCls = `rounded-xl border p-3 ${
-    isDark
-      ? "border-[#2A2A2A] bg-[#181818]"
-      : "border-[#E6EBF0] bg-[#FAFBFD]"
-  }`;
-
-  const labelCls = `mb-1.5 block text-[11px] font-semibold ${
-    isDark ? "text-[#B5B5B5]" : "text-[#475569]"
+  const labelCls = `mb-2 block text-[12px] font-semibold ${
+    isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"
   }`;
 
   return (
@@ -269,61 +240,25 @@ function InspectorBody({
         )}
       </div>
 
-      {/* Active Section Banner (Unmistakable context indicator) */}
-      <div
-        className={`flex shrink-0 items-center justify-between border-b px-3.5 py-2.5 ${
-          isDark ? "border-[#262626] bg-[#1A1A1A]" : "border-[#EEF1F4] bg-[#F8FAFC]"
-        }`}
-      >
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#3758F9]" />
-            <h3 className="truncate text-[12px] font-bold tracking-tight">
-              {currentTabMeta.title}
-            </h3>
-          </div>
-          <p className={`mt-0.5 truncate text-[10.5px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
-            {currentTabMeta.subtitle}
-          </p>
-        </div>
-
-        {activeTab === "theme" && settings.customTheme && (
-          <button
-            type="button"
-            onClick={() => onUpdateSettings({ customTheme: undefined, themeId: "strongx" })}
-            className="shrink-0 rounded-md px-2 py-1 text-[10.5px] font-semibold text-[#3758F9] hover:bg-[#3758F9]/10"
-          >
-            Reset
-          </button>
-        )}
-
-        {activeTab === "buttons" && settings.buttonSystem && (
-          <button
-            type="button"
-            onClick={() => onUpdateSettings({ buttonSystem: undefined })}
-            className="shrink-0 rounded-md px-2 py-1 text-[10.5px] font-semibold text-[#3758F9] hover:bg-[#3758F9]/10"
-          >
-            Reset
-          </button>
-        )}
-
-        {activeTab === "motion" && (
-          <button
-            type="button"
-            onClick={onReplayAnimations}
-            className="shrink-0 rounded-md bg-[#3758F9]/12 px-2.5 py-1 text-[10.5px] font-semibold text-[#3758F9] hover:bg-[#3758F9]/20"
-          >
-            Replay
-          </button>
-        )}
-      </div>
-
       {/* Scrollable Active Panel Content */}
-      <div className="shuffle-scroll flex-1 overflow-y-auto p-3.5">
+      <div className="shuffle-scroll flex-1 overflow-y-auto px-3.5 py-4">
         {/* TAB 1: THEME & TYPOGRAPHY */}
-        <Tabs.Content value="theme" className="space-y-3 outline-none">
-          <div className={cardCls}>
-            <span className={labelCls}>Color Palette &amp; Contrast</span>
+        <Tabs.Content value="theme" className="space-y-5 outline-none">
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                Color Palette &amp; Contrast
+              </span>
+              {settings.customTheme && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ customTheme: undefined, themeId: "strongx" })}
+                  className="text-[10.5px] font-semibold text-[#3758F9] hover:underline"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
             <ThemeColorPickerCard
               editorTheme={theme}
               settings={settings}
@@ -331,7 +266,7 @@ function InspectorBody({
             />
           </div>
 
-          <div className={cardCls}>
+          <div>
             <span className={labelCls}>Font Pairing</span>
             <Select.Root
               value={settings.fontPairingId}
@@ -381,10 +316,12 @@ function InspectorBody({
         </Tabs.Content>
 
         {/* TAB 2: LAYOUT & HERO HEADER */}
-        <Tabs.Content value="layout" className="space-y-3 outline-none">
-          <div className={cardCls}>
+        <Tabs.Content value="layout" className="space-y-5 outline-none">
+          <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-semibold">Hero Header Placement</span>
+              <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                Hero Header Placement
+              </span>
               {(settings.headerOverlay ?? "stacked") !== "stacked" && (
                 <button
                   type="button"
@@ -436,58 +373,58 @@ function InspectorBody({
                 );
               })}
             </div>
+          </div>
 
-            <div
-              className={`mt-3 border-t pt-2.5 ${
-                isDark ? "border-[#2A2A2A]" : "border-[#EEF1F4]"
-              }`}
-            >
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-[11px] font-semibold">Navbar Scroll Behavior</span>
-                <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10.5px] font-bold text-[#3758F9]">
-                  {(settings.headerSticky ?? false) ? "Sticky" : "Scrolls Away"}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  {
-                    sticky: false,
-                    label: "Scrolls Away",
-                    hint: "Scrolls normally with page",
-                  },
-                  {
-                    sticky: true,
-                    label: "Sticky (Pinned)",
-                    hint: "Follows scroll down the whole page",
-                  },
-                ].map((opt) => {
-                  const active = (settings.headerSticky ?? false) === opt.sticky;
-                  return (
-                    <button
-                      key={String(opt.sticky)}
-                      type="button"
-                      title={opt.hint}
-                      data-testid={`header-sticky-${opt.sticky}`}
-                      onClick={() => onUpdateSettings({ headerSticky: opt.sticky })}
-                      className={`h-[32px] rounded-md border px-2 text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                        active
-                          ? "border-[#3758F9] bg-[#3758F9] text-white"
-                          : isDark
-                            ? "border-[#303030] bg-[#222222] text-[#A3A3A3] hover:text-white"
-                            : "border-[#E4EAEE] bg-white text-[#536387] hover:text-[#161E2E]"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                Navbar Scroll Behavior
+              </span>
+              <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10.5px] font-bold text-[#3758F9]">
+                {(settings.headerSticky ?? false) ? "Sticky" : "Scrolls Away"}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {[
+                {
+                  sticky: false,
+                  label: "Scrolls Away",
+                  hint: "Scrolls normally with page",
+                },
+                {
+                  sticky: true,
+                  label: "Sticky (Pinned)",
+                  hint: "Follows scroll down the whole page",
+                },
+              ].map((opt) => {
+                const active = (settings.headerSticky ?? false) === opt.sticky;
+                return (
+                  <button
+                    key={String(opt.sticky)}
+                    type="button"
+                    title={opt.hint}
+                    data-testid={`header-sticky-${opt.sticky}`}
+                    onClick={() => onUpdateSettings({ headerSticky: opt.sticky })}
+                    className={`h-[32px] rounded-md border px-2 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                      active
+                        ? "border-[#3758F9] bg-[#3758F9] text-white"
+                        : isDark
+                          ? "border-[#303030] bg-[#222222] text-[#A3A3A3] hover:text-white"
+                          : "border-[#E4EAEE] bg-white text-[#536387] hover:text-[#161E2E]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className={cardCls}>
+          <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-semibold">Horizontal Margin</span>
+              <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                Horizontal Margin
+              </span>
               <div className="flex items-center gap-2">
                 {(settings.horizontalPadding ?? 32) !== 32 && (
                   <button
@@ -550,16 +487,17 @@ function InspectorBody({
             </div>
           </div>
 
-          {/* 3. White Space Between Sections (Logical Gap) */}
-          <div className={cardCls}>
+          <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className={labelCls}>Section White Space</span>
+              <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                Section White Space
+              </span>
               <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#3758F9]">
                 {settings.sectionGap ?? 0}px
               </span>
             </div>
             <p className={`mb-2 text-[11px] leading-snug ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
-              Logical breathing room between sections (skips Header→Hero & sticky stacks).
+              Logical breathing room between sections (skips Header→Hero &amp; sticky stacks).
             </p>
 
             <Slider.Root
@@ -609,16 +547,17 @@ function InspectorBody({
             </div>
           </div>
 
-          {/* 4. Global Section Vertical Padding */}
-          <div className={cardCls}>
+          <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className={labelCls}>Section Vertical Padding</span>
+              <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                Section Vertical Padding
+              </span>
               <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#3758F9]">
                 {settings.sectionPadding === 88 ? "Native" : `${settings.sectionPadding}px`}
               </span>
             </div>
             <p className={`mb-2 text-[11px] leading-snug ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
-              Uniform top/bottom rhythm across content blocks (preserves Hero & per-section overrides).
+              Uniform top/bottom rhythm across content blocks (preserves Hero &amp; per-section overrides).
             </p>
 
             <Slider.Root
@@ -667,11 +606,10 @@ function InspectorBody({
             </div>
           </div>
 
-          {/* 5. Section Separation Style */}
-          <div className={cardCls}>
-            <div className="mb-1 flex items-center justify-between">
-              <span className={labelCls}>Section Separation</span>
-            </div>
+          <div>
+            <span className={`mb-1 block text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+              Section Separation
+            </span>
             <p className={`mb-2 text-[11px] leading-snug ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
               How adjacent bands transition down the page.
             </p>
@@ -705,10 +643,11 @@ function InspectorBody({
             </div>
           </div>
 
-          {/* 6. Content Max Width */}
-          <div className={cardCls}>
+          <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className={labelCls}>Content Max Width</span>
+              <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                Content Max Width
+              </span>
               <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#3758F9]">
                 {(settings.containerWidth ?? 1600) >= 1600
                   ? "Full (1600px)"
@@ -768,99 +707,109 @@ function InspectorBody({
         </Tabs.Content>
 
         {/* TAB 3: BUTTONS (3 ROLES) */}
-        <Tabs.Content value="buttons" className="space-y-3 outline-none">
-          <div className={cardCls}>
-            <ButtonCustomizerCard
-              editorTheme={theme}
-              settings={settings}
-              onUpdateSettings={onUpdateSettings}
-            />
+        <Tabs.Content value="buttons" className="space-y-4 outline-none">
+          <div className="flex items-center justify-between">
+            <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+              Button Roles
+            </span>
+            {settings.buttonSystem && (
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ buttonSystem: undefined })}
+                className="text-[10.5px] font-semibold text-[#3758F9] hover:underline"
+              >
+                Reset
+              </button>
+            )}
           </div>
+          <ButtonCustomizerCard
+            editorTheme={theme}
+            settings={settings}
+            onUpdateSettings={onUpdateSettings}
+          />
         </Tabs.Content>
 
         {/* TAB 4: MOTION (3 ANIMATION LAYERS) */}
-        <Tabs.Content value="motion" className="space-y-3 outline-none">
-          <div className={`${cardCls} space-y-3`}>
-            {(
-              [
-                {
-                  key: "textAnimation",
-                  label: "Text Reveal",
-                  hint: "Headlines & word-by-word motion",
-                  value: settings.textAnimation,
-                },
-                {
-                  key: "elementsAnimation",
-                  label: "Elements Reveal",
-                  hint: "Badges, cards & inner UI items",
-                  value: settings.elementsAnimation,
-                },
-                {
-                  key: "sectionAnimation",
-                  label: "Section Entrance",
-                  hint: "Whole section scroll transition",
-                  value: settings.sectionAnimation,
-                },
-              ] as const
-            ).map((layer) => (
-              <div key={layer.key}>
-                <span className="block text-[11.5px] font-semibold leading-tight">
-                  {layer.label}
-                </span>
-                <span
-                  className={`mb-1.5 mt-0.5 block text-[10.5px] leading-tight ${
-                    isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+        <Tabs.Content value="motion" className="space-y-4 outline-none">
+          {(
+            [
+              {
+                key: "textAnimation",
+                label: "Text Reveal",
+                hint: "Headlines & word-by-word motion",
+                value: settings.textAnimation,
+              },
+              {
+                key: "elementsAnimation",
+                label: "Elements Reveal",
+                hint: "Badges, cards & inner UI items",
+                value: settings.elementsAnimation,
+              },
+              {
+                key: "sectionAnimation",
+                label: "Section Entrance",
+                hint: "Whole section scroll transition",
+                value: settings.sectionAnimation,
+              },
+            ] as const
+          ).map((layer) => (
+            <div key={layer.key}>
+              <span className={`block text-[12px] font-semibold leading-tight ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
+                {layer.label}
+              </span>
+              <span
+                className={`mb-2 mt-0.5 block text-[11px] leading-tight ${
+                  isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                }`}
+              >
+                {layer.hint}
+              </span>
+              <Select.Root
+                value={layer.value}
+                onValueChange={(v) =>
+                  onUpdateSettings({ [layer.key]: v as StrongXAnimationId })
+                }
+              >
+                <Select.Trigger
+                  aria-label={layer.label}
+                  className={`flex h-[36px] w-full items-center justify-between rounded-lg border px-3 text-[12px] font-semibold focus:border-[#3758F9] focus:outline-none ${
+                    isDark
+                      ? "border-[#333333] bg-[#242424] text-white"
+                      : "border-[#E4EAEE] bg-white text-[#161E2E]"
                   }`}
                 >
-                  {layer.hint}
-                </span>
-                <Select.Root
-                  value={layer.value}
-                  onValueChange={(v) =>
-                    onUpdateSettings({ [layer.key]: v as StrongXAnimationId })
-                  }
-                >
-                  <Select.Trigger
-                    aria-label={layer.label}
-                    className={`flex h-[36px] w-full items-center justify-between rounded-lg border px-3 text-[12px] font-semibold focus:border-[#3758F9] focus:outline-none ${
+                  <Select.Value />
+                  <Select.Icon>
+                    <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B]" />
+                  </Select.Icon>
+                </Select.Trigger>
+                <Select.Portal>
+                  <Select.Content
+                    position="popper"
+                    sideOffset={4}
+                    className={`z-[90] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-lg ${
                       isDark
                         ? "border-[#333333] bg-[#242424] text-white"
                         : "border-[#E4EAEE] bg-white text-[#161E2E]"
                     }`}
                   >
-                    <Select.Value />
-                    <Select.Icon>
-                      <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B]" />
-                    </Select.Icon>
-                  </Select.Trigger>
-                  <Select.Portal>
-                    <Select.Content
-                      position="popper"
-                      sideOffset={4}
-                      className={`z-[90] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-lg ${
-                        isDark
-                          ? "border-[#333333] bg-[#242424] text-white"
-                          : "border-[#E4EAEE] bg-white text-[#161E2E]"
-                      }`}
-                    >
-                      <Select.Viewport>
-                        {STRONGX_ANIMATIONS.map((anim) => (
-                          <Select.Item
-                            key={anim.id}
-                            value={anim.id}
-                            className="flex cursor-pointer flex-col rounded px-2.5 py-1.5 text-[12px] outline-none data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
-                          >
-                            <Select.ItemText>{anim.label}</Select.ItemText>
-                            <span className="text-[10px] opacity-70">{anim.desc}</span>
-                          </Select.Item>
-                        ))}
-                      </Select.Viewport>
-                    </Select.Content>
-                  </Select.Portal>
-                </Select.Root>
-              </div>
-            ))}
-          </div>
+                    <Select.Viewport>
+                      {STRONGX_ANIMATIONS.map((anim) => (
+                        <Select.Item
+                          key={anim.id}
+                          value={anim.id}
+                          className="flex cursor-pointer flex-col rounded px-2.5 py-1.5 text-[12px] outline-none data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
+                        >
+                          <Select.ItemText>{anim.label}</Select.ItemText>
+                          <span className="text-[10px] opacity-70">{anim.desc}</span>
+                        </Select.Item>
+                      ))}
+                    </Select.Viewport>
+                  </Select.Content>
+                </Select.Portal>
+              </Select.Root>
+            </div>
+          ))}
 
           <button
             type="button"

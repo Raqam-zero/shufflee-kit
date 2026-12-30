@@ -94,8 +94,8 @@ export function ButtonCustomizerCard({
     onUpdateSettings({ buttonSystem: nextSystem });
   };
 
-  const labelCls = `mb-1 block text-[11px] font-medium ${
-    isDark ? "text-[#A3A3A3]" : "text-[#64748B]"
+  const labelCls = `mb-2 block text-[12px] font-semibold ${
+    isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"
   }`;
 
   const pillGroupBtn = (selected: boolean) =>
