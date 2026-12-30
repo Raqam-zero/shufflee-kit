@@ -78,10 +78,10 @@ export function SortableCanvasSection({
     opacity: isDragging ? 0.38 : 1,
   };
 
-  const pillH = isMobile ? "h-[26px]" : isTablet ? "h-[30px]" : "h-[40px]";
-  const iconBtnW = isMobile ? "w-[26px]" : isTablet ? "w-[30px]" : "w-[38px]";
-  const iconSz = isMobile ? 12 : isTablet ? 14 : 17;
-  const textSz = isMobile ? "text-[11px]" : isTablet ? "text-[11.5px]" : "text-[13.5px]";
+  const pillH = isMobile ? "h-[24px]" : isTablet ? "h-[28px]" : "h-[32px]";
+  const iconBtnW = isMobile ? "w-[24px]" : isTablet ? "w-[28px]" : "w-[32px]";
+  const iconSz = isMobile ? 11 : isTablet ? 13 : 15;
+  const textSz = isMobile ? "text-[10.5px]" : isTablet ? "text-[11px]" : "text-[12px]";
   const catLabel = CATEGORY_LABELS[entry.category];
 
   return (

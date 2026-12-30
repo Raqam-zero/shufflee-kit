@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { CloseModalIcon } from "@/components/icons/ShuffleIcons";
+import { CloseModalIcon, GridViewIcon } from "@/components/icons/ShuffleIcons";
 import {
   exportProjectsBundleJson,
   FULL_GYM_CATEGORIES,
@@ -43,23 +43,6 @@ function buildInitialSpecs(count: number): ProjectSiteInputSpec[] {
 
 function getFontName(fontId: string): string {
   return FONT_PAIRINGS.find((f) => f.id === fontId)?.name ?? fontId;
-}
-
-function SparklesSvg({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M9 1.75L10.65 6.35L15.25 8L10.65 9.65L9 14.25L7.35 9.65L2.75 8L7.35 6.35L9 1.75Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M14.25 12.25L14.9 14.1L16.75 14.75L14.9 15.4L14.25 17.25L13.6 15.4L11.75 14.75L13.6 14.1L14.25 12.25Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
 }
 
 function RefreshSvg({ className = "h-3.5 w-3.5" }: { className?: string }) {
@@ -592,7 +575,7 @@ export function GenerateWebsitesModal({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#3758F9]/12 text-[#3758F9]">
-                  <SparklesSvg className="h-4 w-4" />
+                  <GridViewIcon width={15} height={15} />
                 </span>
                 <Dialog.Title className="text-[19px] font-bold">
                   Generate Multi-Website Batch
@@ -1075,7 +1058,7 @@ export function GenerateWebsitesModal({
                     onClick={handleRunGenerate}
                     className="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#3758F9] px-5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(55,88,249,0.28)] transition-colors hover:bg-[#2847E0]"
                   >
-                    <SparklesSvg className="h-3.5 w-3.5" />
+                    <GridViewIcon width={14} height={14} />
                     <span>Generate {siteCount} Websites</span>
                   </button>
                 </div>
@@ -1401,7 +1384,7 @@ export function AllProjectsModal({
                 }}
                 className="inline-flex h-[36px] items-center gap-1.5 rounded-[9px] bg-[#3758F9] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#2847E0]"
               >
-                <SparklesSvg className="h-3.5 w-3.5" />
+                <GridViewIcon width={14} height={14} />
                 <span>Generate Multiple</span>
               </button>
             </div>

@@ -98,6 +98,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const [activeDragUid, setActiveDragUid] = useState<string | null>(null);
   const [dropIndicator, setDropIndicator] = useState<SectionDropIndicator | null>(null);
   const [structurePopoverOpen, setStructurePopoverOpen] = useState(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
@@ -670,6 +671,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             onOpenAllProjects={() => setAllProjectsModalOpen(true)}
             onSwitchProject={handleSwitchProject}
             onOpenGenerate={() => setGenerateModalOpen(true)}
+            onOpenMobileInspector={() => setMobileInspectorOpen(true)}
           />
 
           <BrowserFrame
@@ -708,12 +710,14 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           />
         </main>
 
-        {/* Right 260px Inspector: Site Global Settings */}
+        {/* Right Inspector: Segmented Global Settings + Responsive Drawer */}
         <RightInspector
           theme={activeEditorTheme}
           settings={activeConfig.settings}
           onUpdateSettings={handleUpdateSettings}
           onReplayAnimations={() => setReplayKey((k) => k + 1)}
+          mobileOpen={mobileInspectorOpen}
+          onMobileOpenChange={setMobileInspectorOpen}
         />
 
         {/* Export / Import Single Project Modal */}

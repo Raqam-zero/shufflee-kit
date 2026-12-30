@@ -225,7 +225,7 @@ export function ComponentDrawer({
             ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
             : "text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#161E2E]"
         }
-        className={`!left-[260px] !w-[min(460px,calc(100vw-260px))] !max-w-none shadow-shuffle-drawer ${
+        className={`!left-[196px] lg:!left-[224px] xl:!left-[244px] !w-[min(440px,calc(100vw-196px))] lg:!w-[min(460px,calc(100vw-224px))] xl:!w-[min(460px,calc(100vw-244px))] !max-w-none shadow-shuffle-drawer ${
           isDark
             ? "border-[#2E2E2E] bg-[#1D1D1D] text-[#DFDFDF]"
             : "border-[#E4EAEE] bg-white text-[#161E2E]"

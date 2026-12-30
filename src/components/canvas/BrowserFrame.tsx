@@ -170,9 +170,9 @@ export function BrowserFrame({
             </div>
 
             {/* Center Address Pill + Compact Page Layout Popover */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 lg:gap-2">
               <div
-                className={`flex h-[32px] w-[180px] sm:w-[240px] items-center justify-center rounded-lg border px-3 text-[13px] font-medium ${
+                className={`flex h-[32px] w-[112px] lg:w-[200px] xl:w-[240px] items-center justify-center rounded-lg border px-2.5 lg:px-3 text-[12.5px] lg:text-[13px] font-medium ${
                   isDark
                     ? "border-[#333333] bg-[#1A1A1A] text-[#DFDFDF]"
                     : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E]"

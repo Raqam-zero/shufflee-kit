@@ -6,12 +6,14 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { EditorThemeMode, ShuffleProject } from "@/types/shufflekit";
 import {
+  GridViewIcon,
   HtmlFormatIcon,
   JsxFormatIcon,
   LaravelFormatIcon,
   NextJsFormatIcon,
   PugFormatIcon,
   SymfonyFormatIcon,
+  TailwindSlidersIcon,
 } from "@/components/icons/ShuffleIcons";
 
 interface TopToolbarProps {
@@ -28,6 +30,7 @@ interface TopToolbarProps {
   onOpenAllProjects: () => void;
   onSwitchProject: (projectId: string) => void;
   onOpenGenerate: () => void;
+  onOpenMobileInspector?: () => void;
 }
 
 const EXPORT_FORMATS = [
@@ -53,12 +56,13 @@ export function TopToolbar({
   onOpenAllProjects,
   onSwitchProject,
   onOpenGenerate,
+  onOpenMobileInspector,
 }: TopToolbarProps) {
   const isDark = theme === "dark";
 
-  const pillContainerCls = isDark
-    ? "bg-[#262626] border border-[#303030]"
-    : "bg-white shadow-[0_1px_2px_rgba(166,175,195,0.25)]";
+  const surfaceCls = isDark
+    ? "border border-[#2E2E2E] bg-[#242424]"
+    : "border border-[#E4EAEE] bg-white shadow-[0_1px_2px_rgba(166,175,195,0.18)]";
 
   const pillBtnActiveCls = isDark
     ? "bg-[#383838] text-white"
@@ -68,12 +72,18 @@ export function TopToolbar({
     ? "text-[#8C8C8C] hover:text-white"
     : "text-[#536387] hover:text-[#161E2E]";
 
+  const secondaryActionCls = `inline-flex h-[36px] xl:h-[38px] shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 xl:px-3 text-[12px] xl:text-[12.5px] font-semibold transition-colors ${surfaceCls} ${
+    isDark
+      ? "text-[#E5E5E5] hover:border-[#404040] hover:bg-[#2B2B2B]"
+      : "text-[#161E2E] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
+  }`;
+
   return (
     <Tooltip.Provider delayDuration={250}>
-      <header className="main__menu flex h-[83px] shrink-0 items-center gap-2 px-4 xl:px-5">
+      <header className="main__menu flex h-[64px] shrink-0 items-center gap-1.5 xl:gap-2 px-3 xl:px-5">
         {/* Editor Shell Theme Switcher */}
         <div
-          className={`inline-flex shrink-0 items-center rounded-[12px] p-1 ${pillContainerCls}`}
+          className={`inline-flex h-[36px] xl:h-[38px] shrink-0 items-center rounded-[10px] p-1 ${surfaceCls}`}
           role="group"
           aria-label="Editor shell theme"
         >
@@ -84,21 +94,24 @@ export function TopToolbar({
                 onClick={() => onChangeTheme("light")}
                 aria-label="Light mode"
                 aria-pressed={theme === "light"}
-                className={`flex h-[34px] w-[32px] items-center justify-center rounded-[8px] ${
+                className={`flex h-[26px] xl:h-[28px] w-[28px] xl:w-[30px] items-center justify-center rounded-[7px] transition-colors ${
                   theme === "light" ? pillBtnActiveCls : pillBtnIdleCls
                 }`}
               >
                 <Image
                   src={isDark ? "/assets/icons/light-on-gray.svg" : "/assets/icons/light-on-light.svg"}
                   alt=""
-                  width={15}
-                  height={15}
+                  width={14}
+                  height={14}
                   unoptimized
                 />
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
+              <Tooltip.Content
+                sideOffset={6}
+                className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
+              >
                 Light shell
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -111,21 +124,24 @@ export function TopToolbar({
                 onClick={() => onChangeTheme("dark")}
                 aria-label="Dark mode"
                 aria-pressed={theme === "dark"}
-                className={`flex h-[34px] w-[32px] items-center justify-center rounded-[8px] ${
+                className={`flex h-[26px] xl:h-[28px] w-[28px] xl:w-[30px] items-center justify-center rounded-[7px] transition-colors ${
                   theme === "dark" ? pillBtnActiveCls : pillBtnIdleCls
                 }`}
               >
                 <Image
                   src={isDark ? "/assets/icons/dark-on-gray.svg" : "/assets/icons/dark-on-light.svg"}
                   alt=""
-                  width={15}
-                  height={15}
+                  width={14}
+                  height={14}
                   unoptimized
                 />
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
+              <Tooltip.Content
+                sideOffset={6}
+                className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
+              >
                 Dark shell
               </Tooltip.Content>
             </Tooltip.Portal>
@@ -138,12 +154,14 @@ export function TopToolbar({
             <button
               type="button"
               data-testid="project-switcher-trigger"
-              className={`inline-flex h-[42px] max-w-[175px] shrink-0 items-center gap-2 rounded-[12px] px-3 text-[13px] font-semibold transition-colors ${pillContainerCls} ${
-                isDark ? "text-[#E5E5E5] hover:text-white" : "text-[#161E2E] hover:text-[#3758F9]"
+              className={`inline-flex h-[36px] xl:h-[38px] max-w-[118px] lg:max-w-[168px] shrink-0 items-center gap-1.5 xl:gap-2 rounded-[10px] px-2.5 xl:px-3 text-[12px] xl:text-[12.5px] font-semibold transition-colors ${surfaceCls} ${
+                isDark
+                  ? "text-[#E5E5E5] hover:border-[#404040]"
+                  : "text-[#161E2E] hover:border-[#CBD5E1]"
               }`}
             >
               <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
                 style={{
                   backgroundColor:
                     activeProject?.config.settings.customTheme?.accent ?? "#3758F9",
@@ -153,7 +171,7 @@ export function TopToolbar({
                 {activeProject ? activeProject.name : "Projects"}
               </span>
               {projects.length > 0 && (
-                <span className="shrink-0 rounded-full bg-[#3758F9]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#3758F9]">
+                <span className="hidden lg:inline-flex shrink-0 rounded-full bg-[#3758F9]/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#3758F9]">
                   {projects.length}
                 </span>
               )}
@@ -250,43 +268,47 @@ export function TopToolbar({
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
 
-        {/* Generate Multi-Website Button */}
-        <button
-          type="button"
-          data-testid="open-generate-btn"
-          onClick={onOpenGenerate}
-          className={`inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-[12px] border px-3.5 text-[13px] font-semibold transition-colors ${
-            isDark
-              ? "border-[#3B82F6]/40 bg-[#1E293B] text-[#93C5FD] hover:bg-[#26354C]"
-              : "border-[#3758F9]/25 bg-[#EEF2FF] text-[#3758F9] hover:bg-[#E0E7FF]"
+        <span
+          aria-hidden="true"
+          className={`hidden xl:inline-block h-5 w-px shrink-0 ${
+            isDark ? "bg-[#2E2E2E]" : "bg-[#E2E8F0]"
           }`}
-        >
-          <svg
-            viewBox="0 0 18 18"
-            fill="none"
-            className="h-3.5 w-3.5 shrink-0"
-            aria-hidden="true"
-          >
-            <path
-              d="M9 1.75L10.65 6.35L15.25 8L10.65 9.65L9 14.25L7.35 9.65L2.75 8L7.35 6.35L9 1.75Z"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span>Generate</span>
-        </button>
+        />
 
         {/* Shuffle All Primary Action */}
         <button
           type="button"
           onClick={onShuffleAll}
-          className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-[12px] bg-[#3758F9] px-3.5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(55,88,249,0.28)] transition-colors hover:bg-[#2847E0]"
+          className="inline-flex h-[36px] xl:h-[38px] shrink-0 items-center gap-1.5 xl:gap-2 rounded-[10px] bg-[#3758F9] px-3 xl:px-3.5 text-[12px] xl:text-[12.5px] font-semibold text-white shadow-[0_2px_6px_rgba(55,88,249,0.24)] transition-colors hover:bg-[#2847E0]"
         >
-          <Image src="/assets/editor/shuffle.svg" alt="" width={14} height={14} unoptimized />
-          <span className="hidden 2xl:inline">Shuffle All</span>
-          <span className="2xl:hidden">Shuffle</span>
+          <Image src="/assets/editor/shuffle.svg" alt="" width={13} height={13} unoptimized />
+          <span className="hidden xl:inline">Shuffle All</span>
+          <span className="xl:hidden">Shuffle</span>
         </button>
+
+        {/* Batch Generate Multi-Website Button (clean system style, no AI sparkle icon) */}
+        <Tooltip.Root>
+          <Tooltip.Trigger asChild>
+            <button
+              type="button"
+              data-testid="open-generate-btn"
+              onClick={onOpenGenerate}
+              aria-label="Generate multi-website batch"
+              className={secondaryActionCls}
+            >
+              <GridViewIcon width={14} height={14} className="text-[#3758F9]" />
+              <span className="hidden lg:inline">Generate</span>
+            </button>
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content
+              sideOffset={6}
+              className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
+            >
+              Generate multi-website batch
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
 
         {/* Replay Animations Button */}
         <Tooltip.Root>
@@ -295,42 +317,75 @@ export function TopToolbar({
               type="button"
               onClick={onReplayAnimations}
               aria-label="Replay animations"
-              className={`inline-flex h-[42px] shrink-0 items-center gap-2 rounded-[12px] px-3 text-[13px] font-medium transition-colors ${pillContainerCls} ${
-                isDark ? "text-[#DFDFDF] hover:text-white" : "text-[#161E2E] hover:text-[#3758F9]"
-              }`}
+              className={secondaryActionCls}
             >
-              <i className="icon-history text-[14px]" />
-              <span className="hidden 2xl:inline">Replay</span>
+              <i className="icon-history text-[13px] opacity-80" />
+              <span className="hidden lg:inline">Replay</span>
             </button>
           </Tooltip.Trigger>
           <Tooltip.Portal>
-            <Tooltip.Content sideOffset={6} className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md">
-              Replay animations
+            <Tooltip.Content
+              sideOffset={6}
+              className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
+            >
+              Replay section animations
             </Tooltip.Content>
           </Tooltip.Portal>
         </Tooltip.Root>
 
-        {/* Right-aligned Preview + Export / Import Group */}
-        <div className="ml-auto flex shrink-0 items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onPreviewNewTab}
-            className={`inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors ${
-              isDark ? "text-[#DFDFDF] hover:text-white" : "text-[#3758F9] hover:text-[#2847E0]"
-            }`}
-          >
-            <span>
-              Preview<span className="hidden 2xl:inline"> in new tab</span>
-            </span>
-            <i className="icon-link-ext text-[13px]" />
-          </button>
+        {/* Right-aligned Responsive Customize + Preview + Export Group */}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:gap-2">
+          {onOpenMobileInspector && (
+            <Tooltip.Root>
+              <Tooltip.Trigger asChild>
+                <button
+                  type="button"
+                  onClick={onOpenMobileInspector}
+                  aria-label="Open site style inspector"
+                  className={`lg:hidden ${secondaryActionCls}`}
+                >
+                  <TailwindSlidersIcon width={15} height={15} className="text-[#3758F9]" />
+                </button>
+              </Tooltip.Trigger>
+              <Tooltip.Portal>
+                <Tooltip.Content
+                  sideOffset={6}
+                  className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
+                >
+                  Customize Theme, Layout, Buttons &amp; Motion
+                </Tooltip.Content>
+              </Tooltip.Portal>
+            </Tooltip.Root>
+          )}
+
+          <Tooltip.Root>
+            <Tooltip.Trigger asChild>
+              <button
+                type="button"
+                onClick={onPreviewNewTab}
+                aria-label="Preview in new tab"
+                className={secondaryActionCls}
+              >
+                <span className="hidden lg:inline">Preview</span>
+                <i className="icon-link-ext text-[12px] text-[#3758F9]" />
+              </button>
+            </Tooltip.Trigger>
+            <Tooltip.Portal>
+              <Tooltip.Content
+                sideOffset={6}
+                className="z-50 rounded-md bg-[#161E2E] px-2.5 py-1 text-[11px] font-medium text-white shadow-md"
+              >
+                Open preview in new tab
+              </Tooltip.Content>
+            </Tooltip.Portal>
+          </Tooltip.Root>
 
           {/* Export Group Pill */}
-          <div className={`inline-flex h-[42px] items-center rounded-[12px] p-1 ${pillContainerCls}`}>
+          <div className={`inline-flex h-[36px] xl:h-[38px] items-center rounded-[10px] p-1 ${surfaceCls}`}>
             <button
               type="button"
               onClick={onOpenExport}
-              className="inline-flex h-[34px] items-center rounded-[8px] bg-[#3758F9] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#2847E0]"
+              className="inline-flex h-[26px] xl:h-[28px] items-center rounded-[7px] bg-[#3758F9] px-2.5 xl:px-3 text-[12px] xl:text-[12.5px] font-semibold text-white transition-colors hover:bg-[#2847E0]"
             >
               Export
             </button>
@@ -340,11 +395,11 @@ export function TopToolbar({
                 <button
                   type="button"
                   aria-label="Export formats"
-                  className={`ml-1 flex h-[34px] items-center gap-1.5 rounded-[8px] px-2 text-[12px] font-semibold transition-colors ${
+                  className={`hidden sm:flex ml-0.5 h-[26px] xl:h-[28px] items-center gap-1 rounded-[7px] px-1.5 xl:px-2 text-[12px] font-semibold transition-colors ${
                     isDark ? "text-[#DFDFDF] hover:bg-[#333333]" : "text-[#536387] hover:bg-[#F4F5F7]"
                   }`}
                 >
-                  <NextJsFormatIcon width={14} height={14} />
+                  <NextJsFormatIcon width={13} height={13} />
                   <i className="icon-sidebar-arrow-expand rotate-180 text-[8px]" />
                 </button>
               </DropdownMenu.Trigger>
