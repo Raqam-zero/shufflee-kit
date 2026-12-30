@@ -112,9 +112,9 @@ export function EditorModals({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-[5px] animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-[240] bg-[#0F172A]/50 backdrop-blur-[5px] animate-fade-in" />
         <Dialog.Content
-          className={`animate-modal-in fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-[740px] rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
+          className={`animate-modal-in fixed left-1/2 top-1/2 z-[240] w-[92vw] max-w-[740px] rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
         >
           <div className="mb-4 flex items-start justify-between">
             <div>

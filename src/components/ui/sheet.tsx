@@ -15,7 +15,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className = "", ...props }, ref) => (
   <SheetPrimitive.Overlay
     ref={ref}
-    className={`fixed inset-0 z-30 bg-black/35 backdrop-blur-[1px] animate-fade-in ${className}`}
+    className={`fixed inset-0 z-[190] bg-black/35 backdrop-blur-[1px] animate-fade-in ${className}`}
     {...props}
   />
 ));
@@ -47,7 +47,7 @@ const SheetContent = React.forwardRef<
     {
       side = "right",
       className = "",
-      backdropClassName = "fixed inset-y-0 left-[260px] right-0 z-[60] bg-black/25 backdrop-blur-[1px] animate-fade-in",
+      backdropClassName = "fixed inset-y-0 left-[196px] lg:left-[224px] xl:left-[244px] right-0 z-[190] bg-black/25 backdrop-blur-[1px] animate-fade-in",
       onBackdropClick,
       showCloseButton = true,
       closeButtonClassName = "",
@@ -60,7 +60,7 @@ const SheetContent = React.forwardRef<
       <div onClick={onBackdropClick} className={backdropClassName} />
       <SheetPrimitive.Content
         ref={ref}
-        className={`fixed z-[70] flex flex-col gap-4 p-6 shadow-xl transition ease-in-out focus:outline-none data-[state=closed]:pointer-events-none ${SHEET_SIDE_CLASSES[side]} ${className}`}
+        className={`fixed z-[200] flex flex-col gap-4 p-6 shadow-xl transition ease-in-out focus:outline-none data-[state=closed]:pointer-events-none ${SHEET_SIDE_CLASSES[side]} ${className}`}
         {...props}
       >
         {children}

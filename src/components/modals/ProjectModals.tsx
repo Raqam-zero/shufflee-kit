@@ -357,10 +357,10 @@ export function ProjectDetailsModal({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[80] bg-[#0F172A]/50 backdrop-blur-[5px] animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-[240] bg-[#0F172A]/50 backdrop-blur-[5px] animate-fade-in" />
         <Dialog.Content
           data-testid="project-details-modal"
-          className={`animate-modal-in fixed left-1/2 top-1/2 z-[80] max-h-[90vh] w-[92vw] max-w-[640px] overflow-y-auto rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
+          className={`animate-modal-in fixed left-1/2 top-1/2 z-[240] max-h-[90vh] w-[92vw] max-w-[640px] overflow-y-auto rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
         >
           <div className="mb-4 flex items-start justify-between">
             <div>
@@ -565,10 +565,10 @@ export function GenerateWebsitesModal({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[80] bg-[#0F172A]/55 backdrop-blur-[5px] animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-[240] bg-[#0F172A]/55 backdrop-blur-[5px] animate-fade-in" />
         <Dialog.Content
           data-testid="generate-websites-modal"
-          className={`animate-modal-in fixed left-1/2 top-1/2 z-[80] flex max-h-[90vh] w-[95vw] max-w-[960px] flex-col rounded-[18px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
+          className={`animate-modal-in fixed left-1/2 top-1/2 z-[240] flex max-h-[90vh] w-[95vw] max-w-[960px] flex-col rounded-[18px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
         >
           {/* Header */}
           <div className="mb-4 flex items-start justify-between gap-4">
@@ -1176,10 +1176,10 @@ export function AllProjectsModal({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[80] bg-[#0F172A]/50 backdrop-blur-[5px] animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-[240] bg-[#0F172A]/50 backdrop-blur-[5px] animate-fade-in" />
         <Dialog.Content
           data-testid="all-projects-modal"
-          className={`animate-modal-in fixed left-1/2 top-1/2 z-[80] flex max-h-[88vh] w-[94vw] max-w-[840px] flex-col rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
+          className={`animate-modal-in fixed left-1/2 top-1/2 z-[240] flex max-h-[88vh] w-[94vw] max-w-[840px] flex-col rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">

@@ -232,14 +232,14 @@ export function BrowserFrame({
                     type="button"
                     data-testid="page-layout-popover-trigger"
                     title="Page sections & layout"
-                    className={`relative flex h-[36px] w-[220px] sm:w-[290px] lg:w-[340px] xl:w-[376px] items-center justify-center rounded-[8px] border px-3 text-[13px] font-medium transition-colors focus:outline-none ${
+                    className={`relative flex h-[36px] w-[220px] sm:w-[290px] lg:w-[340px] xl:w-[376px] items-center justify-center rounded-[8px] border px-3 text-[13px] font-medium focus:outline-none ${
                       structurePopoverOpen
                         ? isDark
-                          ? "border-[#60A5FA] bg-[#1A1A1A] text-white ring-2 ring-[#3758F9]/25"
-                          : "border-[#3758F9] bg-white text-[#161E2E] ring-2 ring-[#3758F9]/15"
+                          ? "border-[#60A5FA] bg-[#1B1B1B] text-white shadow-[0_1px_6px_rgba(0,0,0,0.45)] ring-2 ring-[#3758F9]/25"
+                          : "border-[#3758F9] bg-white text-[#161E2E] shadow-[0_2px_6px_rgba(15,23,42,0.08)] ring-2 ring-[#3758F9]/15"
                         : isDark
-                          ? "border-[#333333] bg-[#1A1A1A] text-[#E5E5E5] hover:border-[#444444]"
-                          : "border-[#E9EEF3] bg-[#FAFBFD] text-[#161E2E] hover:border-[#CBD5E1] hover:bg-white"
+                          ? "border-[#303030] bg-[#1B1B1B] text-[#E5E5E5] shadow-[0_1px_6px_rgba(0,0,0,0.4)]"
+                          : "border-[#ECEFF4] bg-white text-[#161E2E] shadow-[0_1px_5px_rgba(15,23,42,0.07)]"
                     }`}
                   >
                     <span className="truncate px-14 font-medium tracking-[-0.005em]">
@@ -247,7 +247,7 @@ export function BrowserFrame({
                     </span>
                     <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
                       <span
-                        className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] transition-colors ${
+                        className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] ${
                           isDark
                             ? "bg-[#2A2A2A] text-[#A3A3A3]"
                             : "bg-[#EEF1F5] text-[#536387]"
@@ -283,7 +283,7 @@ export function BrowserFrame({
             </div>
 
             {/* Responsive Device Toggles */}
-            <div className="flex items-center gap-2.5 justify-self-end" id="address-bar__media">
+            <div className="flex items-center gap-2 justify-self-end" id="address-bar__media">
               {DEVICE_META.map((item) => {
                 const isActive = device === item.id;
                 return (
@@ -302,10 +302,10 @@ export function BrowserFrame({
                               : "text-[#94A3B8] hover:text-[#536387]"
                         }`}
                       >
-                        {item.id === "large" && <LargeScreenIcon />}
-                        {item.id === "desktop" && <DesktopScreenIcon />}
-                        {item.id === "tablet" && <TabletScreenIcon />}
-                        {item.id === "mobile" && <MobileScreenIcon />}
+                        {item.id === "large" && <LargeScreenIcon className="h-[16px] w-auto" />}
+                        {item.id === "desktop" && <DesktopScreenIcon className="h-[16px] w-auto" />}
+                        {item.id === "tablet" && <TabletScreenIcon className="h-[16px] w-auto" />}
+                        {item.id === "mobile" && <MobileScreenIcon className="h-[16px] w-auto" />}
                       </button>
                     </Tooltip.Trigger>
                     <Tooltip.Portal>

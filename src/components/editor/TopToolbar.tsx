@@ -345,7 +345,7 @@ export function TopToolbar({
               <DropdownMenu.Content
                 align="start"
                 sideOffset={8}
-                className={`animate-dropdown-in z-50 w-[310px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
+                className={`animate-dropdown-in z-[110] w-[310px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
                   isDark
                     ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5]"
                     : "border-[#E6EBF0] bg-white text-[#0F172A]"
@@ -571,7 +571,7 @@ export function TopToolbar({
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={10}
-                  className={`animate-dropdown-in z-50 w-[320px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
+                  className={`animate-dropdown-in z-[110] w-[320px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
                     isDark
                       ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5]"
                       : "border-[#E6EBF0] bg-white text-[#0F172A]"
@@ -653,7 +653,7 @@ export function TopToolbar({
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={10}
-                  className={`animate-dropdown-in z-50 w-[320px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
+                  className={`animate-dropdown-in z-[110] w-[320px] rounded-[16px] border p-2 shadow-[0_14px_40px_rgba(15,23,42,0.14)] outline-none ${
                     isDark
                       ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5]"
                       : "border-[#E6EBF0] bg-white text-[#0F172A]"

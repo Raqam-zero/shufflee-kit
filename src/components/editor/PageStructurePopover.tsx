@@ -449,7 +449,7 @@ export function PageStructurePopover({
         <Popover.Content
           align="center"
           sideOffset={8}
-          className={`z-50 w-[410px] max-w-[94vw] rounded-xl border p-3 shadow-2xl outline-none ${
+          className={`z-[110] w-[410px] max-w-[94vw] rounded-xl border p-3 shadow-2xl outline-none ${
             isDark
               ? "border-[#323232] bg-[#1E1E1E] text-[#F3F4F6]"
               : "border-[#E4EAEE] bg-white text-[#161E2E]"

@@ -967,7 +967,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
 
         {/* Toast Notification */}
         {toastMessage && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-12 z-[100] flex justify-center px-4">
+          <div className="pointer-events-none fixed inset-x-0 bottom-12 z-[260] flex justify-center px-4">
             <div
               data-testid="editor-toast"
               className="animate-dropdown-in rounded-full bg-[#161E2E] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg"
@@ -979,7 +979,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
       </div>
 
       {/* dnd-kit Drag Overlay: library card preview OR sleek reordering badge */}
-      <DragOverlay zIndex={120}>
+      <DragOverlay zIndex={250}>
         {activeDragEntry ? (
           <SectionCardPreview
             entry={activeDragEntry}
