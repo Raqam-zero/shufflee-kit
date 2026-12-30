@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  AutoScrollActivator,
   CollisionDetection,
   DndContext,
   DragEndEvent,
@@ -26,8 +27,11 @@ import {
   SiteConfig,
   SiteSettings,
 } from "@/types/shufflekit";
-import { CATEGORY_LABELS, getSectionById } from "@/registry/sectionRegistry";
+import { getSectionById } from "@/registry/sectionRegistry";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
+import { buildTokenStyle, getCanvasButtonDataAttrs } from "@/lib/tokens";
+import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import {
   CreateProjectInput,
   hydrateEditorStoreSync,
@@ -112,6 +116,12 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const [replayKey, setReplayKey] = useState(0);
   const [activeDragEntry, setActiveDragEntry] = useState<SectionRegistryEntry | null>(null);
   const [activeDragUid, setActiveDragUid] = useState<string | null>(null);
+  const [dragCardMetrics, setDragCardMetrics] = useState<{
+    width: string;
+    zoom: number;
+    scaledWidth: number;
+    scaledHeight: number;
+  }>({ width: "1366px", zoom: 0.62, scaledWidth: 847, scaledHeight: 420 });
   const [dropIndicator, setDropIndicator] = useState<SectionDropIndicator | null>(null);
   const [pagesPopoverOpen, setPagesPopoverOpen] = useState(false);
   const [structurePopoverOpen, setStructurePopoverOpen] = useState(false);
@@ -538,6 +548,15 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
 
   // Drag & Drop: from library sheet, canvas sections, or layout popover
   const collisionDetection: CollisionDetection = useCallback((args) => {
+    const activeId = String(args.active.id);
+    if (!activeId.startsWith("registry:") && !activeId.startsWith("struct::")) {
+      const sectionContainers = args.droppableContainers.filter(
+        (c) => c.id !== "canvas-drop-zone" && !String(c.id).startsWith("struct::")
+      );
+      const pointerCollisions = pointerWithin({ ...args, droppableContainers: sectionContainers });
+      if (pointerCollisions.length > 0) return pointerCollisions;
+      return closestCenter({ ...args, droppableContainers: sectionContainers });
+    }
     const pointerCollisions = pointerWithin(args);
     if (pointerCollisions.length > 0) return pointerCollisions;
     return closestCenter(args);
@@ -555,12 +574,26 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     } else {
       const idStr = String(event.active.id);
       const rawUid = idStr.startsWith("struct::") ? idStr.replace("struct::", "") : idStr;
+      if (!idStr.startsWith("struct::")) {
+        const el = document.querySelector<HTMLElement>(`[data-section-uid="${rawUid}"]`);
+        const zoomedParent = el?.closest<HTMLElement>(".sk-canvas > div");
+        if (el && zoomedParent) {
+          const r = el.getBoundingClientRect();
+          setDragCardMetrics({
+            width: zoomedParent.style.width || "1366px",
+            zoom: Number(zoomedParent.style.zoom || 1),
+            scaledWidth: Math.round(r.width),
+            scaledHeight: Math.round(r.height),
+          });
+        }
+      }
       setActiveDragEntry(null);
       setActiveDragUid(rawUid);
     }
   };
 
   const handleDragMove = (event: DragMoveEvent) => {
+    if (!activeDragEntry && !String(event.active.id).startsWith("struct::")) return;
     const py = getPointerY(event.activatorEvent, event.delta.y);
     const overId = event.over ? String(event.over.id) : null;
     const overRect = event.over?.rect ?? null;
@@ -569,6 +602,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   };
 
   const handleDragOver = (event: DragOverEvent) => {
+    if (!activeDragEntry && !String(event.active.id).startsWith("struct::")) return;
     const py = getPointerY(event.activatorEvent, event.delta.y);
     const overId = event.over ? String(event.over.id) : null;
     const overRect = event.over?.rect ?? null;
@@ -590,12 +624,14 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     const activeStr = String(active.id);
     const overStr = over ? String(over.id) : null;
     const finalIndicator =
-      computeDropIndicator(
-        activeStr,
-        overStr,
-        getPointerY(event.activatorEvent, event.delta.y),
-        over?.rect ?? null
-      ) ?? dropIndicatorRef.current;
+      activeStr.startsWith("registry:") || activeStr.startsWith("struct::")
+        ? (computeDropIndicator(
+            activeStr,
+            overStr,
+            getPointerY(event.activatorEvent, event.delta.y),
+            over?.rect ?? null
+          ) ?? dropIndicatorRef.current)
+        : null;
 
     pointerYRef.current = null;
     setActiveDragEntry(null);
@@ -636,11 +672,8 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
       return;
     }
 
-    // 3. Reorder directly on Canvas with exact Above / Below drop placement
-    if (finalIndicator && !finalIndicator.targetUid.startsWith("struct::")) {
-      storeReorderSections(activeStr, finalIndicator.targetUid, finalIndicator.position);
-      showToast("Moved section");
-    } else if (overStr && overStr !== "canvas-drop-zone" && activeStr !== overStr) {
+    // 3. Reorder directly on Canvas (real section card shifts & swaps directly with target)
+    if (overStr && overStr !== "canvas-drop-zone" && activeStr !== overStr) {
       storeReorderSections(activeStr, overStr);
       showToast("Moved section");
     }
@@ -749,20 +782,15 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     showToast("Cleared canvas sections");
   }, [storeCommitConfig, showToast]);
 
-  const activeDragInstance = useMemo(
-    () => (activeDragUid ? activeConfig.sections.find((s) => s.uid === activeDragUid) ?? null : null),
-    [activeConfig.sections, activeDragUid]
-  );
-  const activeDragSectionMeta = useMemo(
-    () => (activeDragInstance ? getSectionById(activeDragInstance.sectionId) ?? null : null),
-    [activeDragInstance]
-  );
-
   return (
     <DndContext
       id="shufflekit-dnd"
       sensors={sensors}
       collisionDetection={collisionDetection}
+      autoScroll={{
+        activator: AutoScrollActivator.Pointer,
+        threshold: { x: 0, y: 0.08 },
+      }}
       onDragStart={handleDragStart}
       onDragMove={handleDragMove}
       onDragOver={handleDragOver}
@@ -1049,8 +1077,8 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
         )}
       </div>
 
-      {/* dnd-kit Drag Overlay: library card preview OR sleek reordering badge */}
-      <DragOverlay zIndex={250}>
+      {/* dnd-kit Drag Overlay: real library card OR exact real canvas section card moving with cursor */}
+      <DragOverlay zIndex={250} dropAnimation={null}>
         {activeDragEntry ? (
           <SectionCardPreview
             entry={activeDragEntry}
@@ -1059,14 +1087,60 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             content={activeConfig.content}
             isOverlay
           />
-        ) : activeDragSectionMeta ? (
-          <div className="inline-flex items-center gap-2 rounded-lg bg-[#3758F9] px-3.5 py-2 text-[12.5px] font-bold text-white shadow-2xl ring-2 ring-white/30">
-            <i className="icon-sidebar-drag-handler text-[13px] text-white/90" />
-            <span>{CATEGORY_LABELS[activeDragSectionMeta.category]}</span>
-            <span className="opacity-70">·</span>
-            <span className="font-medium opacity-90">{activeDragSectionMeta.name}</span>
-          </div>
-        ) : null}
+        ) : (() => {
+          if (!activeDragUid) return null;
+          const inst = activeConfig.sections.find((s) => s.uid === activeDragUid);
+          const entry = inst ? getSectionById(inst.sectionId) : null;
+          if (!inst || !entry) return null;
+          const SectionComp = entry.component;
+          const isMobile = activeDevice === "mobile";
+          const isTablet = activeDevice === "tablet";
+          const compact = isMobile || isTablet;
+          const overlayTokenStyle = buildTokenStyle(activeConfig.settings);
+          return (
+            <div
+              data-sk-dragging-card="true"
+              style={{
+                width: `${dragCardMetrics.scaledWidth}px`,
+                height: `${dragCardMetrics.scaledHeight}px`,
+              }}
+              className="pointer-events-none select-none overflow-hidden rounded-lg opacity-95 ring-[3px] ring-[#3758F9] shadow-[0_28px_64px_rgba(15,23,42,0.55)]"
+            >
+              <div
+                {...getCanvasButtonDataAttrs(activeConfig.settings)}
+                style={{
+                  ...overlayTokenStyle,
+                  width: dragCardMetrics.width,
+                  transform: `scale(${dragCardMetrics.zoom})`,
+                  transformOrigin: "top left",
+                  containerType: "inline-size",
+                  containerName: "sk-viewport",
+                }}
+                className="sk-canvas"
+              >
+                <SiteConfigProvider content={activeConfig.content} settings={activeConfig.settings}>
+                  <MotionWrapper
+                    textAnimation={activeConfig.settings.textAnimation}
+                    elementsAnimation={activeConfig.settings.elementsAnimation}
+                    sectionAnimation={activeConfig.settings.sectionAnimation}
+                    replayKey={replayKey}
+                    immediate
+                    opaqueShell
+                    density={inst.paddingScale ?? "normal"}
+                    sectionCategory={entry.category}
+                  >
+                    <SectionComp
+                      content={activeConfig.content}
+                      compact={compact}
+                      isMobile={isMobile}
+                      paddingScale={inst.paddingScale}
+                    />
+                  </MotionWrapper>
+                </SiteConfigProvider>
+              </div>
+            </div>
+          );
+        })()}
       </DragOverlay>
     </DndContext>
   );

@@ -511,6 +511,15 @@ export function BrowserFrame({
                       >
                         {(() => {
                           const headerSticky = settings.headerSticky ?? true;
+                          const libraryInsertSlot = (() => {
+                            if (!isDraggingFromLibrary || !dropIndicator) return null;
+                            const targetIdx = visibleSections.findIndex(
+                              (s) => s.uid === dropIndicator.targetUid
+                            );
+                            if (targetIdx < 0) return null;
+                            return dropIndicator.position === "above" ? targetIdx : targetIdx + 1;
+                          })();
+
                           const renderSectionItem = (
                             sec: PageSectionInstance,
                             idx: number,
@@ -562,6 +571,9 @@ export function BrowserFrame({
                               currCurtain.role === "normal" &&
                               prevCurtain?.role === "normal";
 
+                            const libraryShiftPx =
+                              libraryInsertSlot !== null && idx >= libraryInsertSlot ? 116 : 0;
+
                             return (
                               <SortableCanvasSection
                                 key={sec.uid}
@@ -573,6 +585,7 @@ export function BrowserFrame({
                                 prevIsHeader={prevIsHeader}
                                 allowSectionGap={allowSectionGap}
                                 headerSticky={headerSticky}
+                                libraryShiftPx={libraryShiftPx}
                                 hasAnySelection={Boolean(selectedSectionUid)}
                                 gridPlacementStyle={gridPlacementStyle}
                                 device={device}
