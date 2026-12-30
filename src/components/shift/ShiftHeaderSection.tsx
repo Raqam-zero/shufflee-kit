@@ -3,10 +3,16 @@
 import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { SHIFT_NAV_LINKS } from "./shiftData";
+import { useSiteConfig } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
 export function ShiftHeaderSection() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { content } = useSiteConfig();
+  const brandLabel =
+    content.siteName && content.siteName !== "StrongX"
+      ? content.siteName.toUpperCase()
+      : "SHIFT";
 
   return (
     <header className={`${styles.shRoot} ${styles.shHeader}`}>
@@ -16,7 +22,7 @@ export function ShiftHeaderSection() {
           className={`${styles.shDisplay} inline-flex items-start text-[22px] font-bold tracking-[-0.03em] leading-none`}
           style={{ color: "var(--color-text, #f6f6f3)" }}
         >
-          <span>SHIFT</span>
+          <span>{brandLabel}</span>
           <span className="font-sans text-[11px] font-semibold ml-0.5 -mt-0.5">®</span>
         </a>
 
@@ -38,14 +44,15 @@ export function ShiftHeaderSection() {
         <div className="flex items-center gap-2.5">
           <a
             href="#sh-pricing"
+            data-sk-btn="primary"
             style={{
               backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
               color: "var(--color-btn-text, var(--color-accent-contrast, #0d0f0f))",
-              borderRadius: "min(var(--radius, 3px), 6px)",
+              borderRadius: "var(--btn-radius, 6px)",
             }}
             className={`${styles.shPill} inline-flex items-center justify-center px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-90`}
           >
-            Join now
+            {content.headerCtaLabel || "Join now"}
           </a>
 
           <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>

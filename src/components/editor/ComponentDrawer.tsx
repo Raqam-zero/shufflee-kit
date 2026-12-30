@@ -14,6 +14,7 @@ import {
   getSectionsByCategory,
 } from "@/registry/sectionRegistry";
 import { buildTokenStyle } from "@/lib/tokens";
+import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import {
   EditorThemeMode,
   NichePack,
@@ -127,7 +128,9 @@ export function SectionCardPreview({
               containerName: "sk-viewport",
             }}
           >
-            <SectionComp content={content} compact={false} isMobile={false} paddingScale="compact" />
+            <SiteConfigProvider content={content} settings={settings}>
+              <SectionComp content={content} compact={false} isMobile={false} paddingScale="compact" />
+            </SiteConfigProvider>
           </div>
         </div>
       </div>

@@ -242,10 +242,58 @@ export function resolveActiveTheme(settings: SiteSettings) {
   };
 }
 
+export const BUTTON_VARIANTS = [
+  { id: "primary", label: "Primary", desc: "Solid accent fill" },
+  { id: "secondary", label: "Secondary", desc: "Surface & accent outline" },
+  { id: "tertiary", label: "Tertiary", desc: "Minimal ghost button" },
+] as const;
+
+export const BUTTON_SHAPES = [
+  { id: "pill", label: "Pill", radius: "9999px" },
+  { id: "rounded", label: "Rounded", radius: "8px" },
+  { id: "sharp", label: "Sharp", radius: "0px" },
+] as const;
+
 export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
   const { mode, tokens: activeTokens } = resolveActiveTheme(settings);
   const fonts = getFontPairing(settings.fontPairingId);
   const isLight = mode === "light";
+
+  const buttonShape = settings.buttonShape ?? "pill";
+  const buttonRadius =
+    buttonShape === "sharp" ? "0px" : buttonShape === "rounded" ? "8px" : "9999px";
+
+  const primaryBg = activeTokens.button;
+  const primaryText = activeTokens.buttonContrast;
+  const primaryBorder = "1px solid transparent";
+
+  const secondaryBg = activeTokens.surface;
+  const secondaryText = activeTokens.text;
+  const secondaryBorder = `1.5px solid ${activeTokens.button}`;
+
+  const tertiaryBg = "transparent";
+  const tertiaryText = activeTokens.text;
+  const tertiaryBorder = `1px solid ${activeTokens.border}`;
+
+  const variant = settings.buttonVariant ?? "primary";
+  const activeBtnBg =
+    variant === "secondary"
+      ? secondaryBg
+      : variant === "tertiary"
+      ? tertiaryBg
+      : primaryBg;
+  const activeBtnText =
+    variant === "secondary"
+      ? secondaryText
+      : variant === "tertiary"
+      ? tertiaryText
+      : primaryText;
+  const activeBtnBorder =
+    variant === "secondary"
+      ? secondaryBorder
+      : variant === "tertiary"
+      ? tertiaryBorder
+      : primaryBorder;
 
   return {
     // Core ShuffleKit Global Design Tokens
@@ -255,14 +303,30 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--color-muted": activeTokens.muted,
     "--color-accent": activeTokens.accent,
     "--color-accent-contrast": activeTokens.accentContrast,
-    "--color-btn-bg": activeTokens.button,
-    "--color-btn-text": activeTokens.buttonContrast,
+    "--color-btn-bg": activeBtnBg,
+    "--color-btn-text": activeBtnText,
+    "--color-btn-border": activeBtnBorder,
     "--color-border": activeTokens.border,
     "--font-heading": fonts.headingVar,
     "--font-body": fonts.bodyVar,
     "--radius": `${settings.radius}px`,
     "--container-width": `${settings.containerWidth}px`,
     "--section-padding": `${settings.sectionPadding}px`,
+
+    // Unified 3-Variant Button System
+    "--btn-radius": buttonRadius,
+    "--btn-primary-bg": primaryBg,
+    "--btn-primary-text": primaryText,
+    "--btn-primary-border": primaryBorder,
+    "--btn-secondary-bg": secondaryBg,
+    "--btn-secondary-text": secondaryText,
+    "--btn-secondary-border": secondaryBorder,
+    "--btn-tertiary-bg": tertiaryBg,
+    "--btn-tertiary-text": tertiaryText,
+    "--btn-tertiary-border": tertiaryBorder,
+    "--btn-active-bg": activeBtnBg,
+    "--btn-active-text": activeBtnText,
+    "--btn-active-border": activeBtnBorder,
 
     // Bridge StrongX CSS Module tokens to ShuffleKit global tokens
     "--color-yellow": activeTokens.accent,
@@ -294,7 +358,7 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--type-btn": "14px",
     "--radius-sm": `${Math.max(2, Math.round(settings.radius * 0.5))}px`,
     "--radius-md": `${settings.radius}px`,
-    "--radius-pill": "40px",
+    "--radius-pill": buttonRadius,
     "--container-max": `${settings.containerWidth}px`,
     "--ease-framer": "cubic-bezier(0.44, 0, 0.56, 1)",
   } as React.CSSProperties;
@@ -372,6 +436,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   themeId: "strongx",
   fontPairingId: "strongx-display",
+  buttonVariant: "primary",
+  buttonShape: "pill",
   radius: 8,
   containerWidth: 1200,
   sectionPadding: 72,

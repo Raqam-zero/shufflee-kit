@@ -5,9 +5,10 @@ import { type NavbarProps, useNavbarScrolled } from "./types";
 
 const NAV_LINKS = ["Work", "About", "Experience", "Contact"] as const;
 
-export function Navbar06({ scrollContainerRef }: NavbarProps) {
+export function Navbar06({ scrollContainerRef, brandName }: NavbarProps) {
   const scrolled = useNavbarScrolled(scrollContainerRef, 12);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName || "Velia Moretti";
 
   return (
     <header
@@ -21,7 +22,7 @@ export function Navbar06({ scrollContainerRef }: NavbarProps) {
     >
       <div className="mx-auto flex h-[64px] w-full max-w-[1060px] items-center justify-between px-4 pt-[16px] pb-[8px]">
         {/* Left: circular avatar photo + Velia Moretti */}
-        <a href="#velia-top" className="flex items-center gap-2.5">
+        <a href="#velia-top" data-fm-brand="" className="flex items-center gap-2.5">
           <span className="h-[30px] w-[30px] shrink-0 overflow-hidden rounded-full border border-black/10 bg-[#D8C7B4]">
             <svg viewBox="0 0 40 40" className="h-full w-full" aria-hidden="true">
               <defs>
@@ -38,7 +39,7 @@ export function Navbar06({ scrollContainerRef }: NavbarProps) {
             </svg>
           </span>
           <span className="font-[family-name:var(--font-inter)] text-[12px] font-semibold text-[#141413]">
-            Velia Moretti
+            {logoText}
           </span>
         </a>
 
@@ -51,6 +52,7 @@ export function Navbar06({ scrollContainerRef }: NavbarProps) {
             <a
               key={item}
               href={`#velia-${item.toLowerCase()}`}
+              data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[12.5px] font-medium text-[#6B6B6B] transition-colors hover:text-[#141413]"
             >
               {item}
@@ -60,13 +62,17 @@ export function Navbar06({ scrollContainerRef }: NavbarProps) {
 
         {/* Right: white availability-status pill */}
         <div className="flex items-center gap-2.5">
-          <span className="hidden h-[34px] items-center gap-2 rounded-full border border-[#E2E2DE] bg-white px-3.5 font-[family-name:var(--font-inter)] text-[11.5px] font-medium text-[#141413] sm:inline-flex">
+          <span
+            data-fm-pill-badge=""
+            className="hidden h-[34px] items-center gap-2 rounded-full border border-[#E2E2DE] bg-white px-3.5 font-[family-name:var(--font-inter)] text-[11.5px] font-medium text-[#141413] sm:inline-flex"
+          >
             <span className="h-[7px] w-[7px] rounded-full bg-[#22C55E]" />
             <span>Available for work</span>
           </span>
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Velia menu"
             aria-expanded={mobileOpen}
@@ -86,13 +92,17 @@ export function Navbar06({ scrollContainerRef }: NavbarProps) {
               <a
                 key={item}
                 href={`#velia-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[13px] font-medium text-[#141413]"
               >
                 {item}
               </a>
             ))}
-            <div className="mt-1 inline-flex h-[34px] w-fit items-center gap-2 rounded-full border border-[#E2E2DE] bg-white px-3.5 text-[11.5px] font-medium text-[#141413]">
+            <div
+              data-fm-pill-badge=""
+              className="mt-1 inline-flex h-[34px] w-fit items-center gap-2 rounded-full border border-[#E2E2DE] bg-white px-3.5 text-[11.5px] font-medium text-[#141413]"
+            >
               <span className="h-[7px] w-[7px] rounded-full bg-[#22C55E]" />
               <span>Available for work</span>
             </div>

@@ -5,6 +5,9 @@ import type React from "react";
 
 export interface NavbarProps {
   scrollContainerRef?: React.RefObject<HTMLElement | null>;
+  brandName?: string;
+  ctaLabel?: string;
+  unified?: boolean;
 }
 
 export function useNavbarScrolled(

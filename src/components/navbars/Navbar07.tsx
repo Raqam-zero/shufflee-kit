@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const NAV_LINKS = ["Projects", "About", "Lab", "Contact"] as const;
 
-export function Navbar07() {
+export function Navbar07({ brandName }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? `${brandName.toUpperCase()}*` : "SPECTOR*";
 
   return (
     <header
@@ -16,9 +18,10 @@ export function Navbar07() {
         {/* Left: white bold uppercase wordmark SPECTOR* */}
         <a
           href="#spector-top"
+          data-fm-brand=""
           className="font-[family-name:var(--font-inter)] text-[15px] font-bold uppercase tracking-[0.12em] text-white"
         >
-          SPECTOR*
+          {logoText}
         </a>
 
         {/* Right half: wide editorial grid columns spanning to far right edge */}
@@ -30,6 +33,7 @@ export function Navbar07() {
             <a
               key={item}
               href={`#spector-${item.toLowerCase()}`}
+              data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[13px] font-semibold text-white transition-opacity hover:opacity-70"
             >
               {item}
@@ -40,6 +44,7 @@ export function Navbar07() {
         {/* Mobile hamburger below 768px */}
         <button
           type="button"
+          data-fm-hamburger=""
           onClick={() => setMobileOpen((v) => !v)}
           aria-label="Toggle Spector menu"
           aria-expanded={mobileOpen}
@@ -58,6 +63,7 @@ export function Navbar07() {
               <a
                 key={item}
                 href={`#spector-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[13px] font-semibold text-white"
               >

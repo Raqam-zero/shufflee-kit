@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const NAV_LINKS = [
   "Features",
@@ -19,8 +20,10 @@ function SparkleIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
-export function Navbar08() {
+export function Navbar08({ brandName, ctaLabel }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? brandName.toLowerCase() : "finvero";
+  const actionText = ctaLabel || "Get Started";
 
   return (
     <div
@@ -29,12 +32,15 @@ export function Navbar08() {
     >
       <header className="mx-auto flex h-[56px] w-full max-w-[1060px] items-center justify-between rounded-full bg-[#0C0F16] pl-[20px] pr-2 shadow-[0_14px_34px_rgba(0,0,0,0.32)]">
         {/* Left: lime-green rounded-square icon + white lowercase wordmark */}
-        <a href="#finvero-top" className="flex items-center gap-2.5">
-          <span className="flex h-[28px] w-[28px] items-center justify-center rounded-[7px] bg-[#C6FA2E] text-[#0C0F16]">
+        <a href="#finvero-top" data-fm-brand="" className="flex items-center gap-2.5">
+          <span
+            data-fm-accent=""
+            className="flex h-[28px] w-[28px] items-center justify-center rounded-[7px] bg-[#C6FA2E] text-[#0C0F16]"
+          >
             <SparkleIcon className="h-3.5 w-3.5" />
           </span>
           <span className="font-[family-name:var(--font-inter)] text-[16px] font-bold tracking-[-0.02em] text-white">
-            finvero
+            {logoText}
           </span>
         </a>
 
@@ -47,6 +53,7 @@ export function Navbar08() {
             <a
               key={item}
               href={`#finvero-${item.toLowerCase()}`}
+              data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[12.5px] font-semibold text-[#E5E7EB] transition-colors hover:text-[#C6FA2E]"
             >
               {item}
@@ -58,16 +65,21 @@ export function Navbar08() {
         <div className="flex items-center gap-2">
           <a
             href="#finvero-start"
+            data-fm-cta=""
             className="hidden h-[40px] items-center gap-2.5 rounded-full bg-[#C6FA2E] pl-4 pr-1.5 font-[family-name:var(--font-inter)] text-[12.5px] font-semibold text-[#0C0F16] transition-transform hover:scale-[1.02] md:inline-flex"
           >
-            <span>Get Started</span>
-            <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#0C0F16] text-[#C6FA2E]">
+            <span>{actionText}</span>
+            <span
+              data-sk-btn-badge=""
+              className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#0C0F16] text-[#C6FA2E]"
+            >
               <SparkleIcon className="h-3 w-3" />
             </span>
           </a>
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Finvero menu"
             aria-expanded={mobileOpen}
@@ -87,6 +99,7 @@ export function Navbar08() {
               <a
                 key={item}
                 href={`#finvero-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[13px] font-semibold text-[#E5E7EB]"
               >
@@ -95,11 +108,15 @@ export function Navbar08() {
             ))}
             <a
               href="#finvero-start"
+              data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[40px] w-fit items-center gap-2.5 rounded-full bg-[#C6FA2E] pl-4 pr-1.5 text-[12.5px] font-semibold text-[#0C0F16]"
             >
-              <span>Get Started</span>
-              <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#0C0F16] text-[#C6FA2E]">
+              <span>{actionText}</span>
+              <span
+                data-sk-btn-badge=""
+                className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#0C0F16] text-[#C6FA2E]"
+              >
                 <SparkleIcon className="h-3 w-3" />
               </span>
             </a>

@@ -5,9 +5,11 @@ import { type NavbarProps, useNavbarScrolled } from "./types";
 
 const NAV_LINKS = ["Shop", "Journal", "About", "Gift cards", "Help"] as const;
 
-export function Navbar04({ scrollContainerRef }: NavbarProps) {
+export function Navbar04({ scrollContainerRef, brandName, ctaLabel }: NavbarProps) {
   const scrolled = useNavbarScrolled(scrollContainerRef, 16);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName || "Sorbet";
+  const actionText = ctaLabel || "Bag";
 
   return (
     <header
@@ -21,9 +23,10 @@ export function Navbar04({ scrollContainerRef }: NavbarProps) {
         {/* Left: cream italic serif wordmark */}
         <a
           href="#sorbet-top"
+          data-fm-brand=""
           className="font-[family-name:var(--font-playfair)] text-[26px] font-semibold italic leading-none text-[#FFF6EA]"
         >
-          Sorbet
+          {logoText}
         </a>
 
         {/* Center links */}
@@ -35,6 +38,7 @@ export function Navbar04({ scrollContainerRef }: NavbarProps) {
             <a
               key={item}
               href={`#sorbet-${item.toLowerCase().replace(/\s+/g, "-")}`}
+              data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[13.5px] font-semibold text-[#FFF6EA] transition-opacity hover:opacity-80"
             >
               {item}
@@ -46,16 +50,21 @@ export function Navbar04({ scrollContainerRef }: NavbarProps) {
         <div className="flex items-center gap-3">
           <a
             href="#sorbet-bag"
+            data-fm-cta=""
             className="inline-flex h-[42px] items-center gap-2.5 rounded-full border-[1.5px] border-black bg-[#FFF6EA] pl-4 pr-1.5 font-[family-name:var(--font-inter)] text-[13.5px] font-semibold text-black transition-transform hover:scale-[1.02]"
           >
-            <span>Bag</span>
-            <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-black text-[12px] font-semibold text-[#FFF6EA]">
+            <span>{actionText}</span>
+            <span
+              data-sk-btn-badge=""
+              className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-black text-[12px] font-semibold text-[#FFF6EA]"
+            >
               0
             </span>
           </a>
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Sorbet menu"
             aria-expanded={mobileOpen}
@@ -75,6 +84,7 @@ export function Navbar04({ scrollContainerRef }: NavbarProps) {
               <a
                 key={item}
                 href={`#sorbet-${item.toLowerCase().replace(/\s+/g, "-")}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[14px] font-semibold text-[#FFF6EA]"
               >

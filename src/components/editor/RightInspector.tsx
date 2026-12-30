@@ -4,10 +4,14 @@ import React from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import * as Select from "@radix-ui/react-select";
 import {
+  BUTTON_SHAPES,
+  BUTTON_VARIANTS,
   FONT_PAIRINGS,
   STRONGX_ANIMATIONS,
 } from "@/lib/tokens";
 import {
+  ButtonShapeId,
+  ButtonVariantId,
   EditorThemeMode,
   FontPairingId,
   SiteSettings,
@@ -153,6 +157,66 @@ export function RightInspector({
                 </Select.Content>
               </Select.Portal>
             </Select.Root>
+          </div>
+
+          {/* Unified Button System (3 Variants + Shape) */}
+          <div>
+            <span className="mb-2 block text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+              Buttons (Site-Wide)
+            </span>
+            <div className="space-y-2.5">
+              <div>
+                <span className={labelCls}>Variant</span>
+                <div className="grid grid-cols-3 gap-1">
+                  {BUTTON_VARIANTS.map((v) => {
+                    const active = (settings.buttonVariant ?? "primary") === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        data-testid={`btn-variant-${v.id}`}
+                        onClick={() => onUpdateSettings({ buttonVariant: v.id as ButtonVariantId })}
+                        className={`h-[30px] rounded-md text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "bg-[#3758F9] text-white"
+                            : isDark
+                            ? "border border-[#333333] bg-[#262626] text-[#A3A3A3] hover:text-white"
+                            : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#475569] hover:text-[#161E2E]"
+                        }`}
+                      >
+                        {v.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className={labelCls}>Shape</span>
+                <div className="grid grid-cols-3 gap-1">
+                  {BUTTON_SHAPES.map((s) => {
+                    const active = (settings.buttonShape ?? "pill") === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        data-testid={`btn-shape-${s.id}`}
+                        onClick={() => onUpdateSettings({ buttonShape: s.id as ButtonShapeId })}
+                        className={`h-[30px] rounded-md text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "bg-[#3758F9] text-white"
+                            : isDark
+                            ? "border border-[#333333] bg-[#262626] text-[#A3A3A3] hover:text-white"
+                            : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#475569] hover:text-[#161E2E]"
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Accordion 2: StrongX 3-Layer Animations (Text, Elements, Section) */}

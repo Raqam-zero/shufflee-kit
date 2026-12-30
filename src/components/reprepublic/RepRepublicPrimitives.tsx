@@ -48,13 +48,16 @@ export function RrRollingButton({
     };
   }
 
+  const btnRole = variant === "primary" ? "primary" : "secondary";
+
   return (
     <button
       type="button"
       onClick={onClick}
+      data-sk-btn={btnRole}
       style={{
         ...variantStyle,
-        borderRadius: "min(var(--radius, 6px), 8px)",
+        borderRadius: "var(--btn-radius, 8px)",
       }}
       className={`${styles.rrRollGroup} ${styles.rrPill} inline-flex items-center justify-center border px-6 py-3 text-[15px] font-medium tracking-[-0.01em] transition-opacity duration-200 hover:opacity-95 cursor-pointer select-none ${className}`}
     >

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const HIDDEN_LINKS = [
   "Home",
@@ -12,8 +13,9 @@ const HIDDEN_LINKS = [
   "Contact",
 ] as const;
 
-export function Navbar02() {
+export function Navbar02({ brandName }: NavbarProps = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const logoText = brandName ? brandName.toLowerCase() : "plat—form";
 
   return (
     <header
@@ -24,14 +26,17 @@ export function Navbar02() {
         {/* Left: small orange lowercase wordmark */}
         <a
           href="#platform-top"
+          data-fm-brand=""
+          data-fm-accent-text=""
           className="font-[family-name:var(--font-inter)] text-[14px] font-bold tracking-[-0.02em] text-[#FF661A]"
         >
-          plat—form
+          {logoText}
         </a>
 
         {/* Far right: hamburger only — three horizontal orange lines, middle line shorter */}
         <button
           type="button"
+          data-fm-hamburger=""
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Toggle platform menu"
           aria-expanded={menuOpen}
@@ -51,6 +56,7 @@ export function Navbar02() {
               <a
                 key={item}
                 href={`#platform-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMenuOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[14px] font-medium text-[#F5F5F4] transition-colors hover:text-[#FF661A]"
               >

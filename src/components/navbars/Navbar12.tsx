@@ -5,9 +5,11 @@ import { type NavbarProps, useNavbarScrolled } from "./types";
 
 const NAV_LINKS = ["Classes", "Schedule", "Teachers", "Pricing", "About"] as const;
 
-export function Navbar12({ scrollContainerRef }: NavbarProps) {
+export function Navbar12({ scrollContainerRef, brandName, ctaLabel }: NavbarProps) {
   const scrolled = useNavbarScrolled(scrollContainerRef, 12);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? brandName.toLowerCase() : "sabi";
+  const actionText = ctaLabel || "Book a class";
 
   return (
     <header
@@ -19,10 +21,11 @@ export function Navbar12({ scrollContainerRef }: NavbarProps) {
     >
       <div className="mx-auto flex h-full max-w-[1090px] items-center justify-between px-4">
         {/* Piece 1 (Left): dark olive abstract Y/figure mark + lowercase sabi */}
-        <a href="#sabi-top" className="flex items-center gap-2 text-[#2B3320]">
+        <a href="#sabi-top" data-fm-brand="" className="flex items-center gap-2 text-[#2B3320]">
           <svg
             viewBox="0 0 24 24"
             fill="none"
+            data-fm-accent-text=""
             className="h-[22px] w-[22px]"
             aria-hidden="true"
           >
@@ -36,7 +39,7 @@ export function Navbar12({ scrollContainerRef }: NavbarProps) {
             />
           </svg>
           <span className="font-[family-name:var(--font-inter)] text-[18px] font-medium tracking-[-0.01em]">
-            sabi
+            {logoText}
           </span>
         </a>
 
@@ -49,6 +52,7 @@ export function Navbar12({ scrollContainerRef }: NavbarProps) {
             <a
               key={item}
               href={`#sabi-${item.toLowerCase()}`}
+              data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[12.5px] font-medium text-[#252B1D] transition-opacity hover:opacity-70"
             >
               {item}
@@ -60,13 +64,15 @@ export function Navbar12({ scrollContainerRef }: NavbarProps) {
         <div className="flex items-center gap-2.5">
           <a
             href="#sabi-book"
+            data-fm-cta=""
             className="hidden h-[42px] items-center justify-center rounded-[10px] bg-[#2B3320] px-5 font-[family-name:var(--font-inter)] text-[13px] font-medium text-white transition-colors hover:bg-[#1F2617] md:inline-flex"
           >
-            Book a class
+            {actionText}
           </a>
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Sabi menu"
             aria-expanded={mobileOpen}
@@ -86,6 +92,7 @@ export function Navbar12({ scrollContainerRef }: NavbarProps) {
               <a
                 key={item}
                 href={`#sabi-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[13px] font-medium text-[#252B1D]"
               >
@@ -94,10 +101,11 @@ export function Navbar12({ scrollContainerRef }: NavbarProps) {
             ))}
             <a
               href="#sabi-book"
+              data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[42px] w-fit items-center justify-center rounded-[10px] bg-[#2B3320] px-5 text-[13px] font-medium text-white"
             >
-              Book a class
+              {actionText}
             </a>
           </nav>
         </div>

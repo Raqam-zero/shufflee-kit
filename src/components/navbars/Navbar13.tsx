@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const NAV_LINKS = ["HOODIES", "TEES", "ACCESSORIES"] as const;
 
-export function Navbar13() {
+export function Navbar13({ brandName }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? brandName.toUpperCase() : "SHADE";
 
   return (
     <header
@@ -23,6 +25,7 @@ export function Navbar13() {
               <a
                 key={label}
                 href={`#shade-${label.toLowerCase()}`}
+                data-fm-link=""
                 className="font-[family-name:var(--font-inter)] text-[9.5px] font-bold uppercase tracking-[0.06em] text-white transition-opacity hover:opacity-70"
               >
                 {label}
@@ -32,6 +35,7 @@ export function Navbar13() {
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle SHADE menu"
             aria-expanded={mobileOpen}
@@ -45,15 +49,17 @@ export function Navbar13() {
         {/* Center wordmark */}
         <a
           href="#shade-top"
+          data-fm-brand=""
           className="justify-self-center font-[family-name:var(--font-inter)] text-[14px] font-extrabold uppercase tracking-[0.08em] text-white"
         >
-          SHADE
+          {logoText}
         </a>
 
         {/* Right: CART (0) micro uppercase only */}
         <div className="flex justify-end">
           <a
             href="#shade-cart"
+            data-fm-link=""
             className="font-[family-name:var(--font-inter)] text-[9.5px] font-bold uppercase tracking-[0.06em] text-white transition-opacity hover:opacity-70"
           >
             CART (0)
@@ -68,6 +74,7 @@ export function Navbar13() {
               <a
                 key={label}
                 href={`#shade-${label.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[10px] font-bold uppercase tracking-[0.08em]"
               >

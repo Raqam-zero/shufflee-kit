@@ -68,13 +68,14 @@ export function PrimaryButton({
 
   const inner = (
     <motion.span
+      data-sk-btn="primary"
       className={`${styles.button} ${className}`}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
       animate={{
         backgroundColor: hovered
-          ? "var(--color-btn-bg, var(--color-yellow-bright))"
-          : "var(--color-btn-bg, var(--color-yellow))",
+          ? "var(--btn-active-bg, var(--color-btn-bg, var(--color-yellow-bright)))"
+          : "var(--btn-active-bg, var(--color-btn-bg, var(--color-yellow)))",
       }}
       transition={SPRING}
     >

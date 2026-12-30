@@ -9,6 +9,7 @@ import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { DevicePreset } from "@/types/shufflekit";
 import { EDITOR_STORE_KEY, hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
 import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
+import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import {
   CloseModalIcon,
@@ -342,41 +343,48 @@ export function PreviewClient({
                 containerName: "sk-viewport",
               }}
             >
-              <CanvasScrollProvider scrollContainerRef={viewportRef} zoomScale={scale}>
-                {visibleSections.map((sec, idx) => {
-                  const entry = getSectionById(sec.sectionId);
-                  if (!entry) return null;
-                  const SectionComp = entry.component;
-                  const precedingRr = visibleSections
-                    .slice(0, idx)
-                    .some((s) => s.sectionId === "rr-header-1");
-                  const precedingHs = visibleSections
-                    .slice(0, idx)
-                    .some((s) => s.sectionId === "hs-header-1");
-                  const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
-                  const curtain = getSectionCurtainMeta(sec.sectionId, idx, stickyHeaderHeight);
+              <SiteConfigProvider content={activeConfig.content} settings={activeConfig.settings}>
+                <CanvasScrollProvider scrollContainerRef={viewportRef} zoomScale={scale}>
+                  {visibleSections.map((sec, idx) => {
+                    const entry = getSectionById(sec.sectionId);
+                    if (!entry) return null;
+                    const SectionComp = entry.component;
+                    const precedingRr = visibleSections
+                      .slice(0, idx)
+                      .some((s) => s.sectionId === "rr-header-1");
+                    const precedingHs = visibleSections
+                      .slice(0, idx)
+                      .some(
+                        (s) =>
+                          s.sectionId === "hs-header-1" ||
+                          s.sectionId === "sh-header-1" ||
+                          s.sectionId.startsWith("fm-header-")
+                      );
+                    const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
+                    const curtain = getSectionCurtainMeta(sec.sectionId, idx, stickyHeaderHeight);
 
-                  return (
-                    <MotionWrapper
-                      key={`${sec.uid}-${sec.sectionId}`}
-                      textAnimation={activeConfig.settings.textAnimation}
-                      elementsAnimation={activeConfig.settings.elementsAnimation}
-                      sectionAnimation={activeConfig.settings.sectionAnimation}
-                      replayKey={replayKey}
-                      immediate={idx <= 1}
-                      opaqueShell={curtain.role === "normal"}
-                      style={curtain.style}
-                    >
-                      <SectionComp
-                        content={activeConfig.content}
-                        compact={compact}
-                        isMobile={isMobile}
-                        paddingScale={sec.paddingScale}
-                      />
-                    </MotionWrapper>
-                  );
-                })}
-              </CanvasScrollProvider>
+                    return (
+                      <MotionWrapper
+                        key={`${sec.uid}-${sec.sectionId}`}
+                        textAnimation={activeConfig.settings.textAnimation}
+                        elementsAnimation={activeConfig.settings.elementsAnimation}
+                        sectionAnimation={activeConfig.settings.sectionAnimation}
+                        replayKey={replayKey}
+                        immediate={idx <= 1}
+                        opaqueShell={curtain.role === "normal"}
+                        style={curtain.style}
+                      >
+                        <SectionComp
+                          content={activeConfig.content}
+                          compact={compact}
+                          isMobile={isMobile}
+                          paddingScale={sec.paddingScale}
+                        />
+                      </MotionWrapper>
+                    );
+                  })}
+                </CanvasScrollProvider>
+              </SiteConfigProvider>
             </div>
           </div>
         )}

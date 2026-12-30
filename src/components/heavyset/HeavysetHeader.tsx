@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { DumbbellIcon, MenuIcon, PlusIcon } from "./HeavysetIcons";
 import { HsPillButton } from "./HeavysetPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSiteConfig } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
 
 const NAV_LINKS = [
@@ -16,6 +17,11 @@ const NAV_LINKS = [
 
 export function HeavysetHeader() {
   const [open, setOpen] = useState(false);
+  const { content } = useSiteConfig();
+  const brandLabel =
+    content.siteName && content.siteName !== "StrongX"
+      ? content.siteName.toUpperCase()
+      : "HEAVYSET";
 
   return (
     <header className={`${styles.hsRoot} ${styles.hsHeader}`}>
@@ -24,7 +30,7 @@ export function HeavysetHeader() {
         <a
           href="#top"
           className="inline-flex items-center gap-2.5 shrink-0 group"
-          aria-label="Heavyset Home"
+          aria-label={`${brandLabel} Home`}
         >
           <span
             className="inline-flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-200 group-hover:scale-105"
@@ -39,7 +45,7 @@ export function HeavysetHeader() {
             className={`${styles.hsDisplay} text-[20px] leading-none font-extrabold tracking-[-0.03em]`}
             style={{ color: "var(--color-text, #f5f5f0)" }}
           >
-            <AnimatedWords text="HEAVYSET" startDelay={20} stepMs={40} />
+            <AnimatedWords text={brandLabel} startDelay={20} stepMs={40} />
           </span>
           <span
             className="-ml-1.5 text-[13px] leading-none font-medium"
@@ -86,7 +92,7 @@ export function HeavysetHeader() {
             variant="volt"
             style={{ "--sk-elem-delay": "180ms" } as React.CSSProperties}
           >
-            Start free trial
+            {content.headerCtaLabel || "Start free trial"}
           </HsPillButton>
         </div>
 

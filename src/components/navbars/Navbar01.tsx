@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const NAV_LINKS = ["WORK", "STUDIO", "SERVICES", "JOURNAL", "CONTACT"] as const;
 
-export function Navbar01() {
+export function Navbar01({ brandName, ctaLabel }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? brandName.toUpperCase() : "CINTRA";
+  const actionText = ctaLabel ? `${ctaLabel.toUpperCase()} ↗` : "START A PROJECT ↗";
 
   return (
     <>
@@ -28,9 +31,10 @@ export function Navbar01() {
           {/* Left: cream condensed uppercase wordmark */}
           <a
             href="#cintra-top"
+            data-fm-brand=""
             className="font-[family-name:var(--font-oswald)] text-[20px] font-bold uppercase leading-none tracking-[-0.02em] text-[#F5EFE6]"
           >
-            CINTRA
+            {logoText}
           </a>
 
           {/* Center/right links + CTA */}
@@ -40,6 +44,7 @@ export function Navbar01() {
                 <a
                   key={label}
                   href={`#cintra-${label.toLowerCase()}`}
+                  data-fm-link=""
                   className="font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-medium uppercase tracking-[0.04em] text-[#F5EFE6] transition-opacity hover:opacity-75"
                 >
                   {label}
@@ -49,17 +54,19 @@ export function Navbar01() {
 
             <a
               href="#cintra-start"
+              data-fm-cta=""
               className="inline-flex h-[40px] items-center justify-center whitespace-nowrap rounded-none bg-[#C92626] px-4 font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-medium uppercase tracking-[0.05em] text-[#F5EFE6] transition-colors hover:bg-[#B21F1F]"
             >
-              START A PROJECT ↗
+              {actionText}
             </a>
           </div>
 
           {/* Mobile toggle below 768px */}
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle CINTRA menu"
+            aria-label="Toggle menu"
             aria-expanded={mobileOpen}
             className="flex h-9 w-9 flex-col items-center justify-center gap-[5px] text-[#F5EFE6] md:hidden"
           >
@@ -76,6 +83,7 @@ export function Navbar01() {
                 <a
                   key={label}
                   href={`#cintra-${label.toLowerCase()}`}
+                  data-fm-link=""
                   onClick={() => setMobileOpen(false)}
                   className="font-[family-name:var(--font-jetbrains-mono)] text-[12px] font-medium uppercase tracking-[0.06em] text-[#F5EFE6]"
                 >
@@ -84,10 +92,11 @@ export function Navbar01() {
               ))}
               <a
                 href="#cintra-start"
+                data-fm-cta=""
                 onClick={() => setMobileOpen(false)}
                 className="mt-1 inline-flex h-[40px] items-center justify-center rounded-none bg-[#C92626] px-4 font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-medium uppercase tracking-[0.05em] text-[#F5EFE6]"
               >
-                START A PROJECT ↗
+                {actionText}
               </a>
             </nav>
           </div>

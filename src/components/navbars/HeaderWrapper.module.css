@@ -2,6 +2,9 @@
   position: relative;
   width: 100%;
   overflow: visible;
+  background-color: var(--color-bg, #000000);
+  color: var(--color-text, #ffffff);
+  font-family: var(--font-body), sans-serif;
 }
 
 .fmHeaderStage > header,
@@ -9,6 +12,75 @@
   position: relative !important;
   top: 0 !important;
   margin-bottom: 0 !important;
+}
+
+/* Unified Site Token Bridge — strips standalone template overrides so every section shares ONE theme, font, animation, logo & button system */
+.skUnifiedHeader [data-navbar="cintra-announcement"] {
+  background-color: var(--color-accent, #efd915) !important;
+  color: var(--color-accent-contrast, #000000) !important;
+}
+
+.skUnifiedHeader [data-navbar="cintra-announcement"] p {
+  color: var(--color-accent-contrast, #000000) !important;
+  font-family: var(--font-body), sans-serif !important;
+}
+
+.skUnifiedHeader header {
+  background-color: var(--color-bg, #000000) !important;
+  color: var(--color-text, #ffffff) !important;
+  border-color: var(--color-border, rgba(255, 255, 255, 0.14)) !important;
+  mix-blend-mode: normal !important;
+}
+
+.skUnifiedHeader [data-navbar="finvero"] header {
+  background-color: var(--color-surface, #1a1a1a) !important;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.14)) !important;
+}
+
+.skUnifiedHeader [data-navbar="agel"] nav,
+.skUnifiedHeader [data-navbar="sabi"] nav {
+  background-color: var(--color-surface, #1a1a1a) !important;
+  border-color: var(--color-border, rgba(255, 255, 255, 0.14)) !important;
+}
+
+.skUnifiedHeader [data-fm-brand],
+.skUnifiedHeader [data-fm-brand] span {
+  color: var(--color-text, #ffffff) !important;
+  border-color: var(--color-accent, #efd915) !important;
+  font-family: var(--font-heading), sans-serif !important;
+}
+
+.skUnifiedHeader [data-fm-accent] {
+  background-color: var(--color-accent, #efd915) !important;
+  color: var(--color-accent-contrast, #000000) !important;
+}
+
+.skUnifiedHeader [data-fm-accent-text] {
+  color: var(--color-accent, #efd915) !important;
+}
+
+.skUnifiedHeader [data-fm-link] {
+  color: var(--color-text, #ffffff) !important;
+  font-family: var(--font-body), sans-serif !important;
+}
+
+.skUnifiedHeader [data-fm-active="true"] {
+  color: var(--color-accent, #efd915) !important;
+  background-color: var(--color-surface, rgba(255, 255, 255, 0.08)) !important;
+}
+
+.skUnifiedHeader [data-fm-pill-badge] {
+  background-color: var(--color-surface, #1a1a1a) !important;
+  color: var(--color-text, #ffffff) !important;
+  border-color: var(--color-border, rgba(255, 255, 255, 0.14)) !important;
+}
+
+.skUnifiedHeader [data-fm-hamburger] span {
+  background-color: var(--color-accent, #efd915) !important;
+}
+
+.skUnifiedHeader [data-fm-grid-rule] {
+  background-color: var(--color-border, rgba(255, 255, 255, 0.18)) !important;
 }
 
 /* Container-query responsive rules so 390px Mobile & Drawer previews behave accurately inside .sk-canvas */

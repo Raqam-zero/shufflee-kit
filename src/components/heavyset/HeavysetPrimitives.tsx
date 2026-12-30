@@ -78,10 +78,13 @@ export function HsPillButton({
     };
   }
 
+  const btnRole = variant === "volt" || variant === "orange" ? "primary" : "secondary";
+
   return (
     <button
       type="button"
       onClick={onClick}
+      data-sk-btn={btnRole}
       style={{ ...containerStyle, ...style }}
       className={`${styles.hsPill} group inline-flex items-center justify-between gap-3 rounded-full pl-5 pr-2 py-2 text-[15px] leading-[18px] font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer select-none ${
         fullWidth ? "w-full" : ""
@@ -89,6 +92,7 @@ export function HsPillButton({
     >
       <span>{children}</span>
       <span
+        data-sk-btn-badge=""
         style={circleStyle}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform duration-200"
       >

@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const NAV_LINKS = ["MENU", "OUR STORY", "PRIVATE DINING", "VISIT"] as const;
 
-export function Navbar05() {
+export function Navbar05({ brandName, ctaLabel }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? brandName.toLowerCase() : "morelle";
+  const actionText = ctaLabel ? ctaLabel.toUpperCase() : "RESERVE A TABLE";
 
   return (
     <header
@@ -23,6 +26,7 @@ export function Navbar05() {
               <a
                 key={label}
                 href={`#morelle-${label.toLowerCase().replace(/\s+/g, "-")}`}
+                data-fm-link=""
                 className="whitespace-nowrap font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-75"
               >
                 {label}
@@ -32,6 +36,7 @@ export function Navbar05() {
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Morelle menu"
             aria-expanded={mobileOpen}
@@ -46,18 +51,20 @@ export function Navbar05() {
         {/* Center: lowercase cream serif wordmark with thin underline */}
         <a
           href="#morelle-top"
+          data-fm-brand=""
           className="justify-self-center border-b border-[#F6EFE2]/85 pb-0.5 font-[family-name:var(--font-playfair)] text-[28px] leading-none text-[#F6EFE2]"
         >
-          morelle
+          {logoText}
         </a>
 
         {/* Right: solid deep burgundy CTA */}
         <div className="flex justify-end">
           <a
             href="#morelle-reserve"
+            data-fm-cta=""
             className="hidden h-[44px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#5C1220] px-[24px] font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#490E19] md:inline-flex"
           >
-            RESERVE A TABLE
+            {actionText}
           </a>
         </div>
       </div>
@@ -69,6 +76,7 @@ export function Navbar05() {
               <a
                 key={label}
                 href={`#morelle-${label.toLowerCase().replace(/\s+/g, "-")}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white"
               >
@@ -77,10 +85,11 @@ export function Navbar05() {
             ))}
             <a
               href="#morelle-reserve"
+              data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[44px] items-center justify-center rounded-[4px] bg-[#5C1220] px-[24px] font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white"
             >
-              RESERVE A TABLE
+              {actionText}
             </a>
           </nav>
         </div>

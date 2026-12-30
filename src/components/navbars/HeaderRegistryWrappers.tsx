@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useSiteConfig } from "@/context/SiteConfigContext";
 import styles from "./HeaderWrapper.module.css";
 import { Navbar01 } from "./Navbar01";
 import { Navbar02 } from "./Navbar02";
@@ -18,152 +19,152 @@ import { Navbar13 } from "./Navbar13";
 import { Navbar14 } from "./Navbar14";
 import { Navbar15 } from "./Navbar15";
 
+function useUnifiedBrandProps() {
+  const { content } = useSiteConfig();
+  return {
+    brandName: content.siteName || "StrongX",
+    ctaLabel: content.headerCtaLabel || "Join Now",
+    unified: true,
+  };
+}
+
 export function FmCintraHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#141510" }}>
-      <Navbar01 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar01 {...props} />
     </div>
   );
 }
 
 export function FmPlatformHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div
-      className={styles.fmHeaderStage}
-      style={{
-        background:
-          "radial-gradient(circle at 75% 30%, rgba(255,102,26,0.2), transparent 45%), #0B0D12",
-      }}
-    >
-      <Navbar02 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar02 {...props} />
     </div>
   );
 }
 
 export function FmAiventraHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#FCFCFD" }}>
-      <Navbar03 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar03 {...props} />
     </div>
   );
 }
 
 export function FmSorbetHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#DE2126" }}>
-      <Navbar04 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar04 {...props} />
     </div>
   );
 }
 
 export function FmMorelleHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div
-      className={styles.fmHeaderStage}
-      style={{
-        background: "linear-gradient(180deg, #3A2219 0%, #1C120E 100%)",
-      }}
-    >
-      <Navbar05 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar05 {...props} />
     </div>
   );
 }
 
 export function FmVeliaHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#F7F6F2" }}>
-      <Navbar06 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar06 {...props} />
     </div>
   );
 }
 
 export function FmSpectorHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#000000" }}>
-      <Navbar07 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar07 {...props} />
     </div>
   );
 }
 
 export function FmFinveroHeader() {
+  const props = useUnifiedBrandProps();
   return (
     <div
-      className={styles.fmHeaderStage}
-      style={{
-        background: "linear-gradient(180deg, #131A29 0%, #090D16 100%)",
-        paddingBottom: "14px",
-      }}
+      className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}
+      style={{ paddingBottom: "14px" }}
     >
-      <Navbar08 />
+      <Navbar08 {...props} />
     </div>
   );
 }
 
 export function FmKidoliaHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#FDF7EB" }}>
-      <Navbar09 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar09 {...props} />
     </div>
   );
 }
 
 export function FmGreenShiftHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#FF5917" }}>
-      <Navbar10 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar10 {...props} />
     </div>
   );
 }
 
 export function FmEditoraHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#FAF9F5" }}>
-      <Navbar11 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar11 {...props} />
     </div>
   );
 }
 
 export function FmSabiHeader() {
+  const props = useUnifiedBrandProps();
   return (
     <div
-      className={styles.fmHeaderStage}
-      style={{ backgroundColor: "#F7F4EC", paddingBottom: "8px" }}
+      className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}
+      style={{ paddingBottom: "8px" }}
     >
-      <Navbar12 />
+      <Navbar12 {...props} />
     </div>
   );
 }
 
 export function FmShadeHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div
-      className={styles.fmHeaderStage}
-      style={{
-        background: "linear-gradient(180deg, #25262B 0%, #111112 100%)",
-      }}
-    >
-      <Navbar13 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar13 {...props} />
     </div>
   );
 }
 
 export function FmAgelHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div className={styles.fmHeaderStage} style={{ backgroundColor: "#050506" }}>
-      <Navbar14 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar14 {...props} />
     </div>
   );
 }
 
 export function FmNordAHeader() {
+  const props = useUnifiedBrandProps();
   return (
-    <div
-      className={styles.fmHeaderStage}
-      style={{
-        background: "linear-gradient(180deg, #272B31 0%, #15171B 100%)",
-      }}
-    >
-      <Navbar15 />
+    <div className={`${styles.fmHeaderStage} ${styles.skUnifiedHeader}`}>
+      <Navbar15 {...props} />
     </div>
   );
 }

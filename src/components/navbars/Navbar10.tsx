@@ -5,9 +5,11 @@ import { type NavbarProps, useNavbarScrolled } from "./types";
 
 const MENU_ITEMS = ["Projects", "Impact", "Methodology", "Insights", "Contact"] as const;
 
-export function Navbar10({ scrollContainerRef }: NavbarProps) {
+export function Navbar10({ scrollContainerRef, brandName, ctaLabel }: NavbarProps) {
   const scrolled = useNavbarScrolled(scrollContainerRef, 40);
   const [menuOpen, setMenuOpen] = useState(false);
+  const logoText = brandName || "GreenShift";
+  const actionText = ctaLabel || "Contact";
 
   return (
     <header
@@ -19,24 +21,25 @@ export function Navbar10({ scrollContainerRef }: NavbarProps) {
       <div className="relative flex h-full w-full items-center justify-between border-b border-black/80 px-5 md:px-[24px]">
         {/* Vertical hairline rule at ~40% width */}
         <span
+          data-fm-grid-rule=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-[40%] hidden w-px bg-black/80 md:block"
         />
 
         {/* Left: geometric GS-style monogram + GreenShift */}
-        <a href="#greenshift-top" className="relative z-10 flex items-center gap-2.5">
+        <a href="#greenshift-top" data-fm-brand="" className="relative z-10 flex items-center gap-2.5 text-black">
           <svg
             viewBox="0 0 28 28"
             fill="none"
             className="h-[26px] w-[26px]"
             aria-hidden="true"
           >
-            <rect x="1.5" y="1.5" width="25" height="25" stroke="#000000" strokeWidth="2.2" />
-            <path d="M14 7H8.5V21H14V14.5H11" stroke="#000000" strokeWidth="2.2" />
-            <path d="M20.5 9.5H16V14H20.5V19H15.5" stroke="#000000" strokeWidth="2.2" />
+            <rect x="1.5" y="1.5" width="25" height="25" stroke="currentColor" strokeWidth="2.2" />
+            <path d="M14 7H8.5V21H14V14.5H11" stroke="currentColor" strokeWidth="2.2" />
+            <path d="M20.5 9.5H16V14H20.5V19H15.5" stroke="currentColor" strokeWidth="2.2" />
           </svg>
-          <span className="font-[family-name:var(--font-inter)] text-[17px] font-bold tracking-[-0.02em] text-black">
-            GreenShift
+          <span className="font-[family-name:var(--font-inter)] text-[17px] font-bold tracking-[-0.02em]">
+            {logoText}
           </span>
         </a>
 
@@ -44,14 +47,16 @@ export function Navbar10({ scrollContainerRef }: NavbarProps) {
         <div className="relative z-10 hidden items-center gap-2.5 md:flex">
           <a
             href="#greenshift-contact"
+            data-fm-cta=""
             className="flex h-[46px] w-[170px] items-center justify-between rounded-none bg-black px-4 font-[family-name:var(--font-inter)] text-[13px] font-medium text-white transition-opacity hover:opacity-85 lg:w-[230px]"
           >
-            <span>Contact</span>
+            <span>{actionText}</span>
             <span aria-hidden="true">→</span>
           </a>
 
           <button
             type="button"
+            data-fm-pill-badge=""
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Toggle GreenShift menu"
             aria-expanded={menuOpen}
@@ -60,10 +65,10 @@ export function Navbar10({ scrollContainerRef }: NavbarProps) {
             }`}
           >
             <span className="flex items-center px-4">Menu</span>
-            <span className="flex w-[46px] flex-col items-center justify-center gap-[4px] border-l border-black">
-              <span className="h-[1.5px] w-4 bg-black" />
-              <span className="h-[1.5px] w-4 bg-black" />
-              <span className="h-[1.5px] w-4 bg-black" />
+            <span className="flex w-[46px] flex-col items-center justify-center gap-[4px] border-l border-current">
+              <span className="h-[1.5px] w-4 bg-current" />
+              <span className="h-[1.5px] w-4 bg-current" />
+              <span className="h-[1.5px] w-4 bg-current" />
             </span>
           </button>
         </div>
@@ -71,19 +76,20 @@ export function Navbar10({ scrollContainerRef }: NavbarProps) {
         {/* Mobile Menu block below 768px */}
         <button
           type="button"
+          data-fm-pill-badge=""
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Toggle GreenShift menu"
           aria-expanded={menuOpen}
-          className={`relative z-10 flex h-[40px] items-stretch border border-black md:hidden ${
+          className={`relative z-10 flex h-[40px] items-stretch border border-black text-black md:hidden ${
             scrolled ? "bg-white/80 backdrop-blur-sm" : "bg-transparent"
           }`}
         >
-          <span className="flex items-center px-3 text-[12px] font-medium text-black">
+          <span className="flex items-center px-3 text-[12px] font-medium">
             Menu
           </span>
-          <span className="flex w-[40px] flex-col items-center justify-center gap-[4px] border-l border-black">
-            <span className="h-[1.5px] w-4 bg-black" />
-            <span className="h-[1.5px] w-4 bg-black" />
+          <span className="flex w-[40px] flex-col items-center justify-center gap-[4px] border-l border-current">
+            <span className="h-[1.5px] w-4 bg-current" />
+            <span className="h-[1.5px] w-4 bg-current" />
           </span>
         </button>
       </div>
@@ -95,6 +101,7 @@ export function Navbar10({ scrollContainerRef }: NavbarProps) {
               <a
                 key={item}
                 href={`#greenshift-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMenuOpen(false)}
                 className="border-b border-black/20 pb-2 text-[13px] font-semibold text-black hover:underline"
               >

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const NAV_LINKS = [
   "HOME",
@@ -12,8 +13,10 @@ const NAV_LINKS = [
   "CONTACT",
 ] as const;
 
-export function Navbar14() {
+export function Navbar14({ brandName, ctaLabel }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? brandName.toUpperCase() : "AGEL";
+  const actionText = ctaLabel ? ctaLabel.toUpperCase() : "TEMPLATE";
 
   return (
     <header
@@ -22,16 +25,22 @@ export function Navbar14() {
     >
       <div className="flex w-full items-center justify-between px-5 md:px-[32px]">
         {/* Left: orange abstract A mark + AGEL white bold uppercase */}
-        <a href="#agel-top" className="flex shrink-0 items-center gap-2">
-          <svg viewBox="0 0 24 24" fill="none" className="h-[22px] w-[22px]" aria-hidden="true">
+        <a href="#agel-top" data-fm-brand="" className="flex shrink-0 items-center gap-2">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            data-fm-accent-text=""
+            className="h-[22px] w-[22px] text-[#FF5A1F]"
+            aria-hidden="true"
+          >
             <path
               d="M12 3L4 21H8.4L12 12.2L15.6 21H20L12 3Z"
-              fill="#FF5A1F"
+              fill="currentColor"
             />
-            <rect x="8.5" y="14.5" width="7" height="2.4" fill="#FF5A1F" />
+            <rect x="8.5" y="14.5" width="7" height="2.4" fill="currentColor" />
           </svg>
           <span className="font-[family-name:var(--font-inter)] text-[16px] font-bold uppercase tracking-[0.04em] text-white">
-            AGEL
+            {logoText}
           </span>
         </a>
 
@@ -46,6 +55,8 @@ export function Navbar14() {
               <a
                 key={label}
                 href={`#agel-${label.toLowerCase()}`}
+                data-fm-link=""
+                data-fm-active={isHome ? "true" : undefined}
                 className={`whitespace-nowrap rounded-full font-[family-name:var(--font-inter)] text-[11px] font-bold uppercase tracking-[0.05em] transition-colors ${
                   isHome
                     ? "bg-[#2A2A2E] px-4 py-2 text-[#FF5A1F]"
@@ -62,13 +73,15 @@ export function Navbar14() {
         <div className="flex shrink-0 items-center gap-3">
           <a
             href="#agel-template"
+            data-fm-cta=""
             className="hidden h-[44px] items-center justify-center rounded-full bg-[#FF5A1F] px-6 font-[family-name:var(--font-inter)] text-[11px] font-bold uppercase tracking-[0.06em] text-black transition-colors hover:bg-[#EB4D14] md:inline-flex"
           >
-            TEMPLATE
+            {actionText}
           </a>
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Agel menu"
             aria-expanded={mobileOpen}
@@ -88,6 +101,7 @@ export function Navbar14() {
               <a
                 key={label}
                 href={`#agel-${label.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className={`rounded-full px-3.5 py-2 font-[family-name:var(--font-inter)] text-[11px] font-bold uppercase tracking-[0.05em] ${
                   label === "HOME" ? "bg-[#2A2A2E] text-[#FF5A1F]" : "text-white"
@@ -98,10 +112,11 @@ export function Navbar14() {
             ))}
             <a
               href="#agel-template"
+              data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[44px] items-center justify-center rounded-full bg-[#FF5A1F] px-6 text-[11px] font-bold uppercase tracking-[0.06em] text-black"
             >
-              TEMPLATE
+              {actionText}
             </a>
           </nav>
         </div>

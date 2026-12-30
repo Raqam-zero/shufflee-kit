@@ -3,6 +3,8 @@
 import React from "react";
 import { ArrowUpRight, Globe, Menu } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSiteConfig } from "@/context/SiteConfigContext";
+import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { StrongXLogo } from "./StrongXLogo";
 
 const NAV_LINKS = [
@@ -16,6 +18,9 @@ const NAV_LINKS = [
 
 export function StrongXHeader({ compact = false }: { compact?: boolean }) {
   const { isAr, toggleLang, t } = useLanguage();
+  const { content } = useSiteConfig();
+  const customBrand =
+    content.siteName && content.siteName.trim() !== "" && content.siteName !== "StrongX";
 
   return (
     <header
@@ -33,7 +38,23 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
         style={{ maxWidth: "var(--container-max, 1200px)" }}
       >
         <div className="flex shrink-0 items-center">
-          <StrongXLogo compact={compact} />
+          {customBrand ? (
+            <span
+              className="inline-flex items-center gap-2 text-[20px] font-bold uppercase tracking-[-0.02em]"
+              style={{
+                fontFamily: "var(--font-heading), sans-serif",
+                color: "var(--color-text, #ffffff)",
+              }}
+            >
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: "var(--color-accent, #efd915)" }}
+              />
+              <AnimatedWords text={content.siteName} startDelay={20} stepMs={35} />
+            </span>
+          ) : (
+            <StrongXLogo compact={compact} />
+          )}
         </div>
 
         {!compact && (
@@ -79,15 +100,16 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
             </span>
           ) : (
             <span
+              data-sk-btn="primary"
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold uppercase tracking-wide"
               style={{
                 backgroundColor: "var(--color-btn-bg, var(--color-yellow, #efd915))",
                 color: "var(--color-btn-text, var(--color-accent-contrast, #000000))",
-                borderRadius: "var(--radius-pill, 40px)",
+                borderRadius: "var(--btn-radius, 40px)",
                 fontFamily: "var(--font-display)",
               }}
             >
-              <span>{t("اشترك الآن", "Join Now")}</span>
+              <span>{content.headerCtaLabel || t("اشترك الآن", "Join Now")}</span>
               <ArrowUpRight size={14} />
             </span>
           )}

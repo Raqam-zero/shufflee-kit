@@ -1,6 +1,8 @@
 import { FONT_PAIRINGS, DEFAULT_SITE_CONTENT, DEFAULT_SITE_SETTINGS } from "@/lib/tokens";
 import { SECTION_REGISTRY } from "@/registry/sectionRegistry";
 import {
+  ButtonShapeId,
+  ButtonVariantId,
   CustomThemeColors,
   FontPairingId,
   PageSectionInstance,
@@ -496,10 +498,20 @@ export function generateDistinctWebsites(
   const validSpecs = specs.filter((s) => s.name.trim().length > 0);
   if (validSpecs.length === 0) return [];
 
+  const buttonCombos: readonly { variant: ButtonVariantId; shape: ButtonShapeId }[] = [
+    { variant: "primary", shape: "pill" },
+    { variant: "primary", shape: "rounded" },
+    { variant: "primary", shape: "sharp" },
+    { variant: "secondary", shape: "pill" },
+    { variant: "secondary", shape: "rounded" },
+    { variant: "tertiary", shape: "rounded" },
+  ];
+
   const rng = createRng(startingSeed);
   const palettes = shuffleArray(GENERATED_PALETTES, rng);
   const fonts = shuffleArray(FONT_PAIRINGS, rng);
   const anims = shuffleArray(ANIMATION_COMBOS, rng);
+  const buttons = shuffleArray(buttonCombos, rng);
 
   const usageCount = new Map<string, number>();
   const priorSignatures = new Set<string>();
@@ -509,6 +521,7 @@ export function generateDistinctWebsites(
     const palette = palettes[idx % palettes.length];
     const font = fonts[idx % fonts.length];
     const anim = anims[idx % anims.length];
+    const btnCombo = buttons[idx % buttons.length];
 
     const orderedCategories = buildCategoryOrder(
       categories,
@@ -529,6 +542,8 @@ export function generateDistinctWebsites(
       themeId: palette.baseThemeId,
       customTheme: { ...palette.customTheme },
       fontPairingId: font.id,
+      buttonVariant: btnCombo.variant,
+      buttonShape: btnCombo.shape,
       textAnimation: anim.textAnimation,
       elementsAnimation: anim.elementsAnimation,
       sectionAnimation: anim.sectionAnimation,

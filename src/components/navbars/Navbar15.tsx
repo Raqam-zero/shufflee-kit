@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const MENU_LINKS = ["Projects", "Architecture", "Practice", "Journal", "Contact"] as const;
 
-export function Navbar15() {
+export function Navbar15({ brandName }: NavbarProps = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -14,7 +15,12 @@ export function Navbar15() {
     >
       <div className="flex items-center justify-between px-6 py-[26px] md:px-[48px]">
         {/* Left: double-wave line logo mark ONLY (64x28px), no wordmark text */}
-        <a href="#norda-top" aria-label="Nord-Å Home" className="block shrink-0 text-white">
+        <a
+          href="#norda-top"
+          data-fm-brand=""
+          aria-label={`${brandName || "Nord-Å"} Home`}
+          className="block shrink-0 text-white"
+        >
           <svg
             viewBox="0 0 64 28"
             fill="none"
@@ -41,6 +47,7 @@ export function Navbar15() {
         {/* Right: single text item MENU only — no links, no CTA, no hamburger icon */}
         <button
           type="button"
+          data-fm-link=""
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
           className="border-0 bg-transparent p-0 font-[family-name:var(--font-inter)] text-[11px] font-bold uppercase tracking-[0.18em] text-white transition-opacity hover:opacity-70 focus:outline-none"
@@ -56,6 +63,7 @@ export function Navbar15() {
               <a
                 key={item}
                 href={`#norda-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMenuOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[12px] font-semibold uppercase tracking-[0.16em] text-white hover:opacity-70"
               >

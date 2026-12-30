@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
+import type { NavbarProps } from "./types";
 
 const NAV_LINKS = ["Home", "Articles", "Categories", "About", "Contact"] as const;
 
-export function Navbar11() {
+export function Navbar11({ brandName, ctaLabel }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const logoText = brandName ? brandName.toUpperCase() : "EDITORA";
+  const actionText = ctaLabel ? ctaLabel.toUpperCase() : "SUBSCRIBE";
 
   return (
     <header
@@ -14,12 +17,18 @@ export function Navbar11() {
     >
       <div className="flex h-full w-full items-center justify-between px-5 md:px-[32px]">
         {/* Left: small black diamond mark + EDITORA uppercase */}
-        <a href="#editora-top" className="flex items-center gap-2.5 text-[#111111]">
-          <svg viewBox="0 0 14 14" fill="currentColor" className="h-[11px] w-[11px]" aria-hidden="true">
+        <a href="#editora-top" data-fm-brand="" className="flex items-center gap-2.5 text-[#111111]">
+          <svg
+            viewBox="0 0 14 14"
+            fill="currentColor"
+            data-fm-accent-text=""
+            className="h-[11px] w-[11px]"
+            aria-hidden="true"
+          >
             <path d="M7 0L14 7L7 14L0 7L7 0Z" />
           </svg>
           <span className="font-[family-name:var(--font-inter)] text-[15px] font-bold uppercase tracking-[0.18em]">
-            EDITORA
+            {logoText}
           </span>
         </a>
 
@@ -34,6 +43,8 @@ export function Navbar11() {
               <a
                 key={item}
                 href={`#editora-${item.toLowerCase()}`}
+                data-fm-link=""
+                data-fm-accent-text={isHome ? "" : undefined}
                 className={`font-[family-name:var(--font-inter)] text-[12.5px] font-medium transition-colors ${
                   isHome
                     ? "text-[#111111] underline decoration-[1.5px] underline-offset-[5px]"
@@ -50,14 +61,16 @@ export function Navbar11() {
         <div className="flex items-center gap-3">
           <a
             href="#editora-subscribe"
-            className="hidden h-[44px] w-[128px] items-center justify-center gap-2 rounded-none bg-black font-[family-name:var(--font-inter)] text-[10px] font-semibold uppercase tracking-[0.14em] text-white transition-opacity hover:opacity-85 md:inline-flex"
+            data-fm-cta=""
+            className="hidden h-[44px] min-w-[128px] items-center justify-center gap-2 rounded-none bg-black px-4 font-[family-name:var(--font-inter)] text-[10px] font-semibold uppercase tracking-[0.14em] text-white transition-opacity hover:opacity-85 md:inline-flex"
           >
-            <span className="inline-block h-[6px] w-[6px] bg-white" aria-hidden="true" />
-            <span>SUBSCRIBE</span>
+            <span className="inline-block h-[6px] w-[6px] bg-current" aria-hidden="true" />
+            <span>{actionText}</span>
           </a>
 
           <button
             type="button"
+            data-fm-hamburger=""
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle EDITORA menu"
             aria-expanded={mobileOpen}
@@ -77,6 +90,7 @@ export function Navbar11() {
               <a
                 key={item}
                 href={`#editora-${item.toLowerCase()}`}
+                data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className={`font-[family-name:var(--font-inter)] text-[13px] font-medium ${
                   item === "Home" ? "text-[#111111] underline underline-offset-4" : "text-[#6E6E6E]"
@@ -87,11 +101,12 @@ export function Navbar11() {
             ))}
             <a
               href="#editora-subscribe"
+              data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[44px] w-[128px] items-center justify-center gap-2 rounded-none bg-black text-[10px] font-semibold uppercase tracking-[0.14em] text-white"
             >
-              <span className="inline-block h-[6px] w-[6px] bg-white" aria-hidden="true" />
-              <span>SUBSCRIBE</span>
+              <span className="inline-block h-[6px] w-[6px] bg-current" aria-hidden="true" />
+              <span>{actionText}</span>
             </a>
           </nav>
         </div>

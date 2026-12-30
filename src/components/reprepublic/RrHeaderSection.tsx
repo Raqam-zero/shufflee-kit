@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { BrandMarkSmallIcon, PlusCloseIcon } from "./RepRepublicIcons";
 import { RrRollingButton, RrRollingNavLink } from "./RepRepublicPrimitives";
+import { useSiteConfig } from "@/context/SiteConfigContext";
 import styles from "./RepRepublic.module.css";
 
 const NAV_LINKS = [
@@ -15,13 +16,18 @@ const NAV_LINKS = [
 
 export function RrHeaderSection() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { content } = useSiteConfig();
+  const brandLabel =
+    content.siteName && content.siteName !== "StrongX"
+      ? content.siteName.toUpperCase()
+      : "REP REPUBLIC";
 
   return (
     <header className={`${styles.rrRoot} ${styles.rrHeader}`}>
       <div className={`${styles.rrContainerWide} ${styles.rrHeaderInner}`}>
         <a
           href="#top"
-          aria-label="Rep Republic Home"
+          aria-label={`${brandLabel} Home`}
           className="inline-flex items-center gap-2 shrink-0"
           style={{ color: "var(--color-accent, #fff569)" }}
         >
@@ -30,7 +36,7 @@ export function RrHeaderSection() {
             className={`${styles.rrDisplay} text-[16px] font-bold uppercase tracking-[-0.03em]`}
             style={{ color: "var(--color-text, #f5f5f0)" }}
           >
-            REP REPUBLIC
+            {brandLabel}
           </span>
         </a>
 
@@ -47,7 +53,7 @@ export function RrHeaderSection() {
 
         <div className={styles.rrDesktopNav}>
           <RrRollingButton variant="primary" className="h-10 px-5 text-[14px]">
-            Join Today
+            {content.headerCtaLabel || "Join Today"}
           </RrRollingButton>
         </div>
 

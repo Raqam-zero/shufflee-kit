@@ -102,10 +102,15 @@ export interface CustomThemeColors {
   button?: string;
 }
 
+export type ButtonVariantId = "primary" | "secondary" | "tertiary";
+export type ButtonShapeId = "pill" | "rounded" | "sharp";
+
 export interface SiteSettings {
   themeId: ThemePresetId;
   customTheme?: CustomThemeColors;
   fontPairingId: FontPairingId;
+  buttonVariant?: ButtonVariantId;
+  buttonShape?: ButtonShapeId;
   radius: number;
   containerWidth: number;
   sectionPadding: number;

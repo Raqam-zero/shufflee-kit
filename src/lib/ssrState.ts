@@ -54,6 +54,16 @@ export function sanitizeSiteConfig(
       fontPairingId: getFontPairing(
         rawConfig.settings?.fontPairingId ?? DEFAULT_SITE_SETTINGS.fontPairingId
       ).id,
+      buttonVariant:
+        rawConfig.settings?.buttonVariant === "secondary" ||
+        rawConfig.settings?.buttonVariant === "tertiary"
+          ? rawConfig.settings.buttonVariant
+          : "primary",
+      buttonShape:
+        rawConfig.settings?.buttonShape === "rounded" ||
+        rawConfig.settings?.buttonShape === "sharp"
+          ? rawConfig.settings.buttonShape
+          : "pill",
       textAnimation: getStrongXAnimation(
         rawConfig.settings?.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
       ),
@@ -82,6 +92,8 @@ export function serializeSnapshotForCookie(snap: InitialEditorSnapshot): string 
       themeId: snap.config.settings.themeId,
       customTheme: snap.config.settings.customTheme,
       fontPairingId: snap.config.settings.fontPairingId,
+      buttonVariant: snap.config.settings.buttonVariant,
+      buttonShape: snap.config.settings.buttonShape,
       textAnimation: snap.config.settings.textAnimation,
       elementsAnimation: snap.config.settings.elementsAnimation,
       sectionAnimation: snap.config.settings.sectionAnimation,
