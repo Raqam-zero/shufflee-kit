@@ -54,36 +54,42 @@ const EXPORT_FORMATS = [
     label: "Next.js (TSX)",
     description: "React components in TypeScript",
     Icon: NextJsFormatIcon,
+    available: true,
   },
   {
     id: "jsx",
     label: "Next.js (JSX)",
     description: "React components in JavaScript",
     Icon: JsxFormatIcon,
+    available: false,
   },
   {
     id: "html",
     label: "HTML",
     description: "Static files ready for web deployment",
     Icon: HtmlFormatIcon,
+    available: false,
   },
   {
     id: "pug",
     label: "Pug",
     description: "Clean, indented templates",
     Icon: PugFormatIcon,
+    available: false,
   },
   {
     id: "laravel",
     label: "Laravel",
     description: "PHP project with Blade templates",
     Icon: LaravelFormatIcon,
+    available: false,
   },
   {
     id: "symfony",
     label: "Symfony",
     description: "PHP project with Twig templates",
     Icon: SymfonyFormatIcon,
+    available: false,
   },
 ] as const;
 
@@ -93,30 +99,35 @@ const EXPORT_DESTINATIONS = [
     label: "ZIP archive",
     description: "Download all files to your device",
     Icon: ZipProviderIcon,
+    available: true,
   },
   {
     id: "git",
     label: "Git repository",
     description: "Push code to your connected repo",
     Icon: GitProviderIcon,
+    available: false,
   },
   {
     id: "ssh",
     label: "SSH server",
     description: "Deploy directly to your own server",
     Icon: SshProviderIcon,
+    available: false,
   },
   {
     id: "hosting",
     label: "Shuffle hosting",
     description: "Publish instantly with a public URL",
     Icon: HostingProviderIcon,
+    available: false,
   },
   {
     id: "figma",
     label: "Figma",
     description: "Send your pages to Figma",
     Icon: FigmaProviderIcon,
+    available: false,
   },
 ] as const;
 
@@ -633,23 +644,26 @@ export function TopToolbar({
                     EXPORT FORMAT
                   </div>
 
-                  {EXPORT_FORMATS.map(({ id, label, description, Icon }) => {
+                  {EXPORT_FORMATS.map(({ id, label, description, Icon, available }) => {
                     const isSelected = selectedFormat === id;
                     return (
                       <DropdownMenu.Item
                         key={id}
+                        disabled={!available}
                         onSelect={(e) => {
                           e.preventDefault();
-                          setSelectedFormat(id);
+                          if (available) setSelectedFormat(id);
                         }}
-                        className={`flex cursor-pointer items-center gap-3 rounded-[11px] px-2.5 py-2 outline-none transition-colors ${
-                          isSelected
-                            ? isDark
-                              ? "bg-[#525252]"
-                              : "bg-[#EEF2FF]"
-                            : isDark
-                              ? "hover:bg-[#323232]"
-                              : "hover:bg-[#F8FAFC]"
+                        className={`flex items-center gap-3 rounded-[11px] px-2.5 py-2 outline-none transition-colors ${
+                          !available
+                            ? "cursor-not-allowed opacity-45"
+                            : isSelected
+                              ? isDark
+                                ? "cursor-pointer bg-[#525252]"
+                                : "cursor-pointer bg-[#EEF2FF]"
+                              : isDark
+                                ? "cursor-pointer hover:bg-[#323232]"
+                                : "cursor-pointer hover:bg-[#F8FAFC]"
                         }`}
                       >
                         <span
@@ -665,9 +679,20 @@ export function TopToolbar({
                         >
                           <Icon width={19} height={19} />
                         </span>
-                        <div className="min-w-0">
-                          <div className="text-[14px] font-semibold leading-tight">
-                            {label}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[14px] font-semibold leading-tight">
+                              {label}
+                            </span>
+                            {available ? (
+                              <span className="rounded bg-[#10B981]/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[#10B981]">
+                                Active
+                              </span>
+                            ) : (
+                              <span className="rounded bg-black/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase opacity-70 dark:bg-white/10">
+                                Soon
+                              </span>
+                            )}
                           </div>
                           <div
                             className={`mt-0.5 text-[12px] leading-snug ${
@@ -725,23 +750,26 @@ export function TopToolbar({
                     DESTINATION
                   </div>
 
-                  {EXPORT_DESTINATIONS.map(({ id, label, description, Icon }) => {
+                  {EXPORT_DESTINATIONS.map(({ id, label, description, Icon, available }) => {
                     const isSelected = selectedDestination === id;
                     return (
                       <DropdownMenu.Item
                         key={id}
+                        disabled={!available}
                         onSelect={(e) => {
                           e.preventDefault();
-                          setSelectedDestination(id);
+                          if (available) setSelectedDestination(id);
                         }}
-                        className={`flex cursor-pointer items-center gap-3 rounded-[11px] px-2.5 py-2 outline-none transition-colors ${
-                          isSelected
-                            ? isDark
-                              ? "bg-[#525252]"
-                              : "bg-[#EEF2FF]"
-                            : isDark
-                              ? "hover:bg-[#323232]"
-                              : "hover:bg-[#F8FAFC]"
+                        className={`flex items-center gap-3 rounded-[11px] px-2.5 py-2 outline-none transition-colors ${
+                          !available
+                            ? "cursor-not-allowed opacity-45"
+                            : isSelected
+                              ? isDark
+                                ? "cursor-pointer bg-[#525252]"
+                                : "cursor-pointer bg-[#EEF2FF]"
+                              : isDark
+                                ? "cursor-pointer hover:bg-[#323232]"
+                                : "cursor-pointer hover:bg-[#F8FAFC]"
                         }`}
                       >
                         <span
@@ -757,9 +785,20 @@ export function TopToolbar({
                         >
                           <Icon width={17} height={17} />
                         </span>
-                        <div className="min-w-0">
-                          <div className="text-[14px] font-semibold leading-tight">
-                            {label}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[14px] font-semibold leading-tight">
+                              {label}
+                            </span>
+                            {available ? (
+                              <span className="rounded bg-[#10B981]/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[#10B981]">
+                                Active
+                              </span>
+                            ) : (
+                              <span className="rounded bg-black/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase opacity-70 dark:bg-white/10">
+                                Soon
+                              </span>
+                            )}
                           </div>
                           <div
                             className={`mt-0.5 text-[12px] leading-snug ${

@@ -1001,9 +1001,12 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           theme={activeEditorTheme}
           open={exportModalOpen}
           config={activeConfig}
+          projectName={activeProject?.name}
+          initialFormat="tsx"
           onClose={() => setExportModalOpen(false)}
           onImportConfig={handleImportConfig}
           onClearCanvas={handleClearCanvas}
+          onNotify={showToast}
         />
 
         {/* New / Edit Project Details Modal */}
