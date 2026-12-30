@@ -903,6 +903,10 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
                   isDraggingFromLibrary={activeDragEntry !== null}
                   onChangeDevice={setDevice}
                   onSelectSection={setSelectedSectionUid}
+                  onSelectAndScrollSection={(uid) => {
+                    setSelectedSectionUid(uid);
+                    triggerFlashUid(uid);
+                  }}
                   onShuffleSection={handleShuffleSection}
                   onMoveSection={handleMoveSection}
                   onDuplicateSection={handleDuplicateSection}

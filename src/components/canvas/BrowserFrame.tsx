@@ -23,7 +23,7 @@ import {
 import { SortableCanvasSection } from "./SortableCanvasSection";
 import { CanvasScrollProvider } from "./CanvasScrollContext";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
-import { PagesPopover } from "@/components/editor/PagesPopover";
+import { PageStructurePopover } from "@/components/editor/PageStructurePopover";
 import { SitePage } from "@/types/shufflekit";
 
 interface BrowserFrameProps {
@@ -50,6 +50,7 @@ interface BrowserFrameProps {
   isDraggingFromLibrary: boolean;
   onChangeDevice: (device: DevicePreset) => void;
   onSelectSection: (uid: string | null) => void;
+  onSelectAndScrollSection?: (uid: string) => void;
   onShuffleSection: (uid: string) => void;
   onMoveSection: (uid: string, dir: -1 | 1) => void;
   onDuplicateSection: (uid: string) => void;
@@ -77,11 +78,11 @@ export function BrowserFrame({
   activePageId,
   pagesPopoverOpen,
   onPagesPopoverOpenChange,
-  onSwitchPage,
-  onAddPage,
-  onDuplicatePage,
-  onRenamePage,
-  onDeletePage,
+  onSwitchPage: _onSwitchPage,
+  onAddPage: _onAddPage,
+  onDuplicatePage: _onDuplicatePage,
+  onRenamePage: _onRenamePage,
+  onDeletePage: _onDeletePage,
   selectedSectionUid,
   justAddedUid = null,
   dropIndicator,
@@ -93,6 +94,7 @@ export function BrowserFrame({
   isDraggingFromLibrary,
   onChangeDevice,
   onSelectSection,
+  onSelectAndScrollSection,
   onShuffleSection,
   onMoveSection,
   onDuplicateSection,
@@ -104,6 +106,13 @@ export function BrowserFrame({
   onOpenGenerate,
   onOpenLibrary,
 }: BrowserFrameProps) {
+  void _onSwitchPage;
+  void _onAddPage;
+  void _onDuplicatePage;
+  void _onRenamePage;
+  void _onDeletePage;
+  const activeFilename =
+    (pages.find((p) => p.id === activePageId) ?? pages[0])?.filename ?? "index.html";
   const isDark = theme === "dark";
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -209,19 +218,73 @@ export function BrowserFrame({
               <span className="h-[10px] w-[10px] rounded-full bg-[#27C93F]" />
             </div>
 
-            {/* Centered Pages Switcher Tab (index.html + hover gear/duplicate + Add a page) */}
+            {/* Centered Sections Switcher Tab (index.html + sections list with hover actions + Add section) */}
             <div className="justify-self-center">
-              <PagesPopover
+              <PageStructurePopover
                 theme={theme}
-                pages={pages}
-                activePageId={activePageId}
+                sections={sections}
+                selectedSectionUid={selectedSectionUid}
+                dropIndicator={dropIndicator}
                 open={pagesPopoverOpen}
                 onOpenChange={onPagesPopoverOpenChange}
-                onSwitchPage={onSwitchPage}
-                onAddPage={onAddPage}
-                onDuplicatePage={onDuplicatePage}
-                onRenamePage={onRenamePage}
-                onDeletePage={onDeletePage}
+                onSelectAndScroll={(uid) => {
+                  if (onSelectAndScrollSection) {
+                    onSelectAndScrollSection(uid);
+                  } else {
+                    onSelectSection(uid);
+                  }
+                }}
+                onMoveSection={onMoveSection}
+                onShuffleSection={onShuffleSection}
+                onDuplicateSection={onDuplicateSection}
+                onRemoveSection={onRemoveSection}
+                onShowAllSections={onShowAllSections}
+                onOpenLibrary={onOpenLibrary}
+                side="bottom"
+                align="center"
+                trigger={
+                  <button
+                    type="button"
+                    data-testid="page-layout-popover-trigger"
+                    data-keep-selection="true"
+                    title="Page sections"
+                    className={`relative flex h-[36px] w-[220px] sm:w-[290px] lg:w-[340px] xl:w-[376px] items-center justify-center rounded-[8px] border px-3 text-[13px] font-medium focus:outline-none ${
+                      isDark
+                        ? "border-[#303030] bg-[#1B1B1B] text-[#E5E5E5] shadow-[0_1px_6px_rgba(0,0,0,0.4)]"
+                        : "border-[#ECEFF4] bg-white text-[#161E2E] shadow-[0_1px_5px_rgba(15,23,42,0.07)]"
+                    }`}
+                  >
+                    <span className="truncate px-10 font-medium tracking-[-0.005em]">
+                      {activeFilename}
+                    </span>
+                    <span
+                      className={`absolute right-1.5 top-1/2 inline-flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-[6px] border ${
+                        isDark
+                          ? "border-[#363636] bg-[#262626] text-[#A3A3A3]"
+                          : "border-[#E2E8F0]/80 bg-[#F4F6FA] text-[#536387]"
+                      }`}
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                        className={`transition-transform duration-150 ${
+                          pagesPopoverOpen ? "rotate-180" : ""
+                        }`}
+                      >
+                        <path
+                          d="M6 9l6 6 6-6"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </span>
+                  </button>
+                }
               />
             </div>
 

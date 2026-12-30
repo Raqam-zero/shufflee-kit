@@ -38,55 +38,24 @@ interface PageStructurePopoverProps {
   align?: "start" | "center" | "end";
 }
 
-function LockIcon({ locked }: { locked: boolean }) {
+/** List-plus glyph matching Shuffle's footer row icon */
+function AddSectionListIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
-      <rect
-        x="2.75"
-        y="6.25"
-        width="8.5"
-        height="5.75"
-        rx="1.5"
-        stroke="currentColor"
-        strokeWidth="1.35"
-      />
-      {locked ? (
-        <path
-          d="M4.75 6.25V4.5a2.25 2.25 0 0 1 4.5 0v1.75"
-          stroke="currentColor"
-          strokeWidth="1.35"
-          strokeLinecap="round"
-        />
-      ) : (
-        <path
-          d="M4.75 6.25V4.5a2.25 2.25 0 0 1 4.35-.75"
-          stroke="currentColor"
-          strokeWidth="1.35"
-          strokeLinecap="round"
-        />
-      )}
-    </svg>
-  );
-}
-
-function EyeIcon({ hidden }: { hidden: boolean }) {
-  return (
-    <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
       <path
-        d="M1.5 7s2-3.5 5.5-3.5S12.5 7 12.5 7s-2 3.5-5.5 3.5S1.5 7 1.5 7Z"
+        d="M2.5 4.25H8.5M2.5 8H7.5M2.5 11.75H7.5M12 5.5V10.5M9.5 8H14.5"
         stroke="currentColor"
-        strokeWidth="1.3"
+        strokeWidth="1.5"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="7" cy="7" r="1.4" stroke="currentColor" strokeWidth="1.3" />
-      {hidden && (
-        <path
-          d="M2.2 11.8 11.8 2.2"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-        />
-      )}
     </svg>
   );
 }
@@ -103,8 +72,6 @@ function SortableStructureRow({
   onShuffle,
   onDuplicate,
   onRemove,
-  onToggleLock,
-  onToggleHide,
 }: {
   sec: PageSectionInstance;
   index: number;
@@ -117,8 +84,6 @@ function SortableStructureRow({
   onShuffle: () => void;
   onDuplicate: () => void;
   onRemove: () => void;
-  onToggleLock?: () => void;
-  onToggleHide?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({
@@ -135,7 +100,7 @@ function SortableStructureRow({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        opacity: isDragging ? 0.45 : sec.hidden ? 0.58 : 1,
+        opacity: isDragging ? 0.45 : sec.hidden ? 0.55 : 1,
       }}
       data-testid={`structure-row-${sec.uid}`}
       className="relative"
@@ -143,7 +108,7 @@ function SortableStructureRow({
       {dropPosition === "above" && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-[4px] inset-x-0 z-20 flex items-center"
+          className="pointer-events-none absolute -top-[3px] inset-x-0 z-20 flex items-center"
         >
           <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#3758F9] ring-2 ring-[#3758F9]/30" />
           <div className="h-[3px] flex-1 bg-[#3758F9]" />
@@ -153,7 +118,7 @@ function SortableStructureRow({
       {dropPosition === "below" && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-[4px] inset-x-0 z-20 flex items-center"
+          className="pointer-events-none absolute -bottom-[3px] inset-x-0 z-20 flex items-center"
         >
           <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#3758F9] ring-2 ring-[#3758F9]/30" />
           <div className="h-[3px] flex-1 bg-[#3758F9]" />
@@ -163,16 +128,18 @@ function SortableStructureRow({
 
       <div
         onClick={onSelect}
-        className={`group flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-2 transition-colors ${
+        className={`group/sec-row flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-[7px] px-2.5 py-1.5 transition-colors ${
           isSelected
-            ? "border-[#3758F9] bg-[#3758F9]/12"
+            ? isDark
+              ? "bg-[#2A2A2A]"
+              : "bg-[#F4F6FA]"
             : isDark
-              ? "border-[#2F2F2F] bg-[#242424] hover:border-[#444] hover:bg-[#2B2B2B]"
-              : "border-[#E4EAEE] bg-[#F8FAFC] hover:border-[#CBD5E1] hover:bg-white"
+              ? "hover:bg-[#2A2A2A]"
+              : "hover:bg-[#F4F6FA]"
         }`}
       >
-        {/* Left: Drag Handle + Index + Category & Name */}
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        {/* Left: Drag Handle + Index + Category & Variant Name */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
             {...attributes}
@@ -180,10 +147,10 @@ function SortableStructureRow({
             onClick={(e) => e.stopPropagation()}
             aria-label={`Drag ${CATEGORY_LABELS[entry.category]}`}
             title="Drag to reorder"
-            className={`flex h-6 w-5 shrink-0 cursor-grab items-center justify-center rounded active:cursor-grabbing ${
+            className={`flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded focus:outline-none active:cursor-grabbing ${
               isDark
-                ? "text-[#7A7A7A] hover:bg-white/10 hover:text-white"
-                : "text-[#94A3B8] hover:bg-black/5 hover:text-[#161E2E]"
+                ? "text-[#6E6E6E] hover:text-white"
+                : "text-[#94A3B8] hover:text-[#161E2E]"
             }`}
           >
             <i className="icon-sidebar-drag-handler text-[11px]" />
@@ -194,8 +161,8 @@ function SortableStructureRow({
               isSelected
                 ? "bg-[#3758F9] text-white"
                 : isDark
-                  ? "bg-[#323232] text-[#A3A3A3]"
-                  : "bg-[#E2E8F0] text-[#475569]"
+                  ? "bg-[#2E2E2E] text-[#A3A3A3]"
+                  : "bg-[#E9EDF4] text-[#475569]"
             }`}
           >
             {index + 1}
@@ -204,9 +171,9 @@ function SortableStructureRow({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span
-                className={`truncate text-[12px] font-bold ${
-                  isDark ? "text-[#F3F4F6]" : "text-[#161E2E]"
-                }`}
+                className={`truncate text-[13px] leading-tight ${
+                  isSelected ? "font-semibold" : "font-medium"
+                } ${isDark ? "text-[#F3F4F6]" : "text-[#161E2E]"}`}
               >
                 {CATEGORY_LABELS[entry.category]}
               </span>
@@ -215,15 +182,10 @@ function SortableStructureRow({
                   Hidden
                 </span>
               )}
-              {sec.locked && (
-                <span className="shrink-0 rounded bg-[#3758F9]/15 px-1 py-0.5 text-[9px] font-bold uppercase text-[#3758F9]">
-                  Locked
-                </span>
-              )}
             </div>
             <p
-              className={`truncate text-[10.5px] ${
-                isDark ? "text-[#9CA3AF]" : "text-[#64748B]"
+              className={`truncate text-[10.5px] leading-tight ${
+                isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
               }`}
             >
               {entry.name}
@@ -231,46 +193,11 @@ function SortableStructureRow({
           </div>
         </div>
 
-        {/* Right: Quick Actions (Lock, Hide, Up, Down, Shuffle, Duplicate, Delete) */}
+        {/* Right Hover Action Icons: Up, Down, Shuffle, Duplicate, Delete */}
         <div
           onClick={(e) => e.stopPropagation()}
-          className="flex shrink-0 items-center gap-0.5"
+          className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover/sec-row:opacity-100 focus-within:opacity-100"
         >
-          {onToggleLock && (
-            <button
-              type="button"
-              onClick={onToggleLock}
-              aria-label={sec.locked ? "Unlock section" : "Lock section"}
-              title={sec.locked ? "Unlock (allow Shuffle All)" : "Lock (exclude from Shuffle All)"}
-              className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
-                sec.locked
-                  ? "bg-[#3758F9]/15 text-[#3758F9]"
-                  : isDark
-                    ? "text-[#9CA3AF] hover:bg-white/10 hover:text-white"
-                    : "text-[#64748B] hover:bg-black/5 hover:text-[#161E2E]"
-              }`}
-            >
-              <LockIcon locked={sec.locked} />
-            </button>
-          )}
-
-          {onToggleHide && (
-            <button
-              type="button"
-              onClick={onToggleHide}
-              aria-label={sec.hidden ? "Show section" : "Hide section"}
-              title={sec.hidden ? "Show on canvas" : "Hide from canvas"}
-              className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
-                sec.hidden
-                  ? "bg-amber-500/20 text-amber-500"
-                  : isDark
-                    ? "text-[#9CA3AF] hover:bg-white/10 hover:text-white"
-                    : "text-[#64748B] hover:bg-black/5 hover:text-[#161E2E]"
-              }`}
-            >
-              <EyeIcon hidden={sec.hidden} />
-            </button>
-          )}
 
           <button
             type="button"
@@ -392,7 +319,6 @@ export function PageStructurePopover({
   onShuffleSection,
   onDuplicateSection,
   onRemoveSection,
-  onToggleLock,
   onToggleHide,
   onShowAllSections,
   onOpenLibrary,
@@ -411,7 +337,7 @@ export function PageStructurePopover({
             type="button"
             data-testid="page-layout-popover-trigger"
             data-keep-selection="true"
-            title="Open Page Sections Layout"
+            title="Open Page Sections"
             className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors ${
               open
                 ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
@@ -454,54 +380,26 @@ export function PageStructurePopover({
         <Popover.Content
           side={side}
           align={align}
-          sideOffset={8}
+          sideOffset={6}
+          onOpenAutoFocus={(e) => e.preventDefault()}
           data-keep-selection="true"
-          className={`z-[110] w-[410px] max-w-[94vw] rounded-xl border p-3 shadow-2xl outline-none ${
+          data-testid="sections-dropdown-popover"
+          className={`z-[110] w-[300px] sm:w-[340px] xl:w-[376px] max-w-[94vw] overflow-hidden rounded-[10px] border p-0 outline-none ${
             isDark
-              ? "border-[#323232] bg-[#1E1E1E] text-[#F3F4F6]"
-              : "border-[#E4EAEE] bg-white text-[#161E2E]"
+              ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5] shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+              : "border-[#EAEEF2] bg-white text-[#161E2E] shadow-[0_10px_30px_rgba(15,23,42,0.10)]"
           }`}
         >
-          <div
-            className={`mb-2.5 flex items-center justify-between gap-2 border-b pb-2 ${
-              isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
-            }`}
-          >
-            <div>
-              <h3 className="text-[12.5px] font-bold">Page Sections Layout</h3>
-              <p className="text-[10.5px] opacity-65">
-                Drag, lock, hide, jump to, or delete any section
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {hiddenCount > 0 && onShowAllSections && (
-                <button
-                  type="button"
-                  onClick={onShowAllSections}
-                  className="rounded-md bg-amber-500/15 px-2 py-1 text-[10.5px] font-semibold text-amber-500 hover:bg-amber-500/25"
-                >
-                  Show {hiddenCount}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  onOpenChange(false);
-                  onOpenLibrary();
-                }}
-                className="rounded-md bg-[#3758F9] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#2847E0]"
-              >
-                + Add
-              </button>
-            </div>
-          </div>
-
           {sections.length === 0 ? (
-            <div className="py-6 text-center text-[12px] opacity-65">
-              No sections added yet. Drag or click from the sidebar to add sections.
+            <div
+              className={`px-4 py-5 text-center text-[12.5px] ${
+                isDark ? "text-[#9CA3AF]" : "text-[#64748B]"
+              }`}
+            >
+              No sections added yet
             </div>
           ) : (
-            <div className="shuffle-scroll max-h-[400px] space-y-1.5 overflow-y-auto pr-0.5">
+            <div className="shuffle-scroll max-h-[300px] space-y-0.5 overflow-y-auto p-1.5">
               <SortableContext
                 items={sections.map((s) => `struct::${s.uid}`)}
                 strategy={verticalListSortingStrategy}
@@ -528,13 +426,44 @@ export function PageStructurePopover({
                     onShuffle={() => onShuffleSection(sec.uid)}
                     onDuplicate={() => onDuplicateSection(sec.uid)}
                     onRemove={() => onRemoveSection(sec.uid)}
-                    onToggleLock={onToggleLock ? () => onToggleLock(sec.uid) : undefined}
-                    onToggleHide={onToggleHide ? () => onToggleHide(sec.uid) : undefined}
                   />
                 ))}
               </SortableContext>
+
+              {hiddenCount > 0 && onShowAllSections && (
+                <div className="px-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={onShowAllSections}
+                    className="w-full rounded-md bg-amber-500/12 py-1 text-[11px] font-semibold text-amber-500 hover:bg-amber-500/20"
+                  >
+                    Show {hiddenCount} hidden section{hiddenCount > 1 ? "s" : ""}
+                  </button>
+                </div>
+              )}
             </div>
           )}
+
+          {/* Hairline Divider */}
+          <div className={`h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`} />
+
+          {/* Centered Add section Footer Button */}
+          <button
+            type="button"
+            data-testid="add-section-popover-btn"
+            onClick={() => {
+              onOpenChange(false);
+              onOpenLibrary();
+            }}
+            className={`flex h-[46px] w-full items-center justify-center gap-2 text-[13.5px] font-medium transition-colors ${
+              isDark
+                ? "text-[#E5E5E5] hover:bg-[#262626]"
+                : "text-[#161E2E] hover:bg-[#F8FAFC]"
+            }`}
+          >
+            <AddSectionListIcon />
+            <span>Add section</span>
+          </button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
