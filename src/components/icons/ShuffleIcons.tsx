@@ -29,12 +29,19 @@ export function GridViewIcon({ className, width = 16, height = 16 }: IconProps) 
 }
 
 /** Exact inline SVG from .show-ai-agent (Tools button) */
-export function ToolsAgentIcon({ className, width = 24, height = 24 }: IconProps) {
+export function ToolsAgentIcon({
+  className,
+  width = 24,
+  height = 24,
+  tone = "light",
+}: IconProps & { tone?: "light" | "dark" }) {
+  const strokeColor = tone === "dark" ? "#D4D4D4" : "#3758F9";
+  const sparkColor = tone === "dark" ? "#C4C4C4" : "#9AABFF";
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <path d="M13 6H6a3.5 3.5 0 0 0-3.5 3.5v6A3.5 3.5 0 0 0 6 19h8.5a3.5 3.5 0 0 0 3.5-3.5V11" stroke="#3758F9" strokeWidth="1.75" strokeLinecap="round" />
-      <path d="M6.5 10.5 9 12.5l-2.5 2M11 15h3" stroke="#3758F9" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 1.5c.3 2.1 1.4 3.2 3.5 3.5-2.1.3-3.2 1.4-3.5 3.5-.3-2.1-1.4-3.2-3.5-3.5 2.1-.3 3.2-1.4 3.5-3.5Z" fill="#9AABFF" />
+      <path d="M13 6H6a3.5 3.5 0 0 0-3.5 3.5v6A3.5 3.5 0 0 0 6 19h8.5a3.5 3.5 0 0 0 3.5-3.5V11" stroke={strokeColor} strokeWidth="1.75" strokeLinecap="round" />
+      <path d="M6.5 10.5 9 12.5l-2.5 2M11 15h3" stroke={strokeColor} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19 1.5c.3 2.1 1.4 3.2 3.5 3.5-2.1.3-3.2 1.4-3.5 3.5-.3-2.1-1.4-3.2-3.5-3.5 2.1-.3 3.2-1.4 3.5-3.5Z" fill={sparkColor} />
     </svg>
   );
 }

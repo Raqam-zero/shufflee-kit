@@ -175,19 +175,19 @@ export function TopToolbar({
     EXPORT_DESTINATIONS[0];
 
   const pillSurfaceCls = isDark
-    ? "border border-[#2E2E2E] bg-[#242424] shadow-[0_2px_6px_rgba(0,0,0,0.3)]"
+    ? "border border-[#2B2B2B] bg-[#212121] shadow-[0_2px_6px_rgba(0,0,0,0.32)]"
     : "border border-[#EAEEF2]/90 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.06)]";
 
   const segmentBtnActiveCls = isDark
-    ? "bg-[#383838] text-[#60A5FA]"
+    ? "bg-[#525252] text-[#E5E5E5]"
     : "bg-[#F4F6FA] text-[#3758F9]";
 
   const segmentBtnIdleCls = isDark
-    ? "text-[#8C8C8C] hover:text-white"
+    ? "text-[#5E5E5E] hover:text-[#D4D4D4]"
     : "text-[#64748B] hover:text-[#161E2E]";
 
   const exportSubTriggerCls = isDark
-    ? "border border-[#333333] bg-[#1E1E1E] text-[#DFDFDF] hover:bg-[#2C2C2C]"
+    ? "border border-[#2E2E2E] bg-[#191919] text-[#B5B5B5] hover:bg-[#262626]"
     : "border border-[#ECEFF4] bg-[#FAFBFD] text-[#475569] hover:bg-[#F1F5F9]";
 
   return (
@@ -328,11 +328,21 @@ export function TopToolbar({
                     type="button"
                     data-testid="tools-menu-trigger"
                     aria-label="Tools and quick actions"
-                    className={`flex h-[40px] w-[42px] shrink-0 items-center justify-center rounded-[11px] transition-colors ${pillSurfaceCls} ${
-                      isDark ? "hover:bg-[#2B2B2B]" : "hover:bg-[#F8FAFC]"
+                    className={`flex h-[40px] w-[42px] shrink-0 items-center justify-center rounded-[11px] p-[4px] transition-colors ${pillSurfaceCls} ${
+                      isDark ? "hover:bg-[#2A2A2A]" : "hover:bg-[#F8FAFC]"
                     }`}
                   >
-                    <ToolsAgentIcon width={21} height={21} />
+                    <span
+                      className={`flex h-full w-full items-center justify-center rounded-[7px] transition-colors ${
+                        isDark ? "bg-[#525252]" : ""
+                      }`}
+                    >
+                      <ToolsAgentIcon
+                        width={20}
+                        height={20}
+                        tone={isDark ? "dark" : "light"}
+                      />
+                    </span>
                   </button>
                 </DropdownMenu.Trigger>
               </Tooltip.Trigger>
@@ -562,7 +572,7 @@ export function TopToolbar({
             aria-label="Preview in new tab"
             className={`inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-medium transition-colors ${
               isDark
-                ? "text-[#60A5FA] hover:text-[#93C5FD]"
+                ? "text-[#F3F4F6] hover:text-white"
                 : "text-[#3758F9] hover:text-[#2847E0]"
             }`}
           >
@@ -591,14 +601,20 @@ export function TopToolbar({
                   type="button"
                   data-testid="export-format-trigger"
                   aria-label="Export format"
-                  className={`inline-flex h-[32px] items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-semibold transition-colors ${exportSubTriggerCls}`}
+                  className={`inline-flex h-[32px] items-center gap-1.5 rounded-[7px] transition-colors ${
+                    isDark ? "pl-1 pr-2" : "px-2"
+                  } text-[12px] font-semibold ${exportSubTriggerCls}`}
                 >
-                  <activeFormatMeta.Icon
-                    width={17}
-                    height={17}
-                    className="text-[#3758F9]"
-                  />
-                  <ChevronDown className="opacity-75" />
+                  <span
+                    className={
+                      isDark
+                        ? "flex h-[24px] w-[24px] items-center justify-center rounded-[6px] bg-[#525252] text-[#E5E5E5]"
+                        : "inline-flex items-center justify-center text-[#3758F9]"
+                    }
+                  >
+                    <activeFormatMeta.Icon width={isDark ? 15 : 17} height={isDark ? 15 : 17} />
+                  </span>
+                  <ChevronDown className={isDark ? "text-[#A3A3A3]" : "opacity-75"} />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
@@ -673,14 +689,20 @@ export function TopToolbar({
                   type="button"
                   data-testid="export-destination-trigger"
                   aria-label="Export destination"
-                  className={`inline-flex h-[32px] items-center gap-1.5 rounded-[7px] px-2 text-[12px] font-semibold transition-colors ${exportSubTriggerCls}`}
+                  className={`inline-flex h-[32px] items-center gap-1.5 rounded-[7px] transition-colors ${
+                    isDark ? "pl-1 pr-2" : "px-2"
+                  } text-[12px] font-semibold ${exportSubTriggerCls}`}
                 >
-                  <activeDestMeta.Icon
-                    width={16}
-                    height={16}
-                    className="text-[#3758F9]"
-                  />
-                  <ChevronDown className="opacity-75" />
+                  <span
+                    className={
+                      isDark
+                        ? "flex h-[24px] w-[24px] items-center justify-center rounded-[6px] bg-[#525252] text-[#E5E5E5]"
+                        : "inline-flex items-center justify-center text-[#3758F9]"
+                    }
+                  >
+                    <activeDestMeta.Icon width={isDark ? 14 : 16} height={isDark ? 14 : 16} />
+                  </span>
+                  <ChevronDown className={isDark ? "text-[#A3A3A3]" : "opacity-75"} />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
