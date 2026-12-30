@@ -64,7 +64,7 @@ export function StrongXQuickPillsHeader({
         <div className={styles.actionsWrap}>
           <a
             href="#pricing"
-            data-sk-btn="primary"
+            data-sk-btn="header"
             className={styles.ctaBtn}
             style={{
               backgroundColor: "var(--btn-primary-bg, var(--color-accent, #efd915))",

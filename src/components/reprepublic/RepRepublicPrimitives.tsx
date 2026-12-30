@@ -16,6 +16,7 @@ import styles from "./RepRepublic.module.css";
 interface RrRollingButtonProps {
   children: React.ReactNode;
   variant?: "primary" | "secondary" | "dark";
+  role?: "primary" | "secondary" | "tertiary" | "header";
   className?: string;
   onClick?: () => void;
 }
@@ -23,6 +24,7 @@ interface RrRollingButtonProps {
 export function RrRollingButton({
   children,
   variant = "primary",
+  role,
   className = "",
   onClick,
 }: RrRollingButtonProps) {
@@ -48,7 +50,7 @@ export function RrRollingButton({
     };
   }
 
-  const btnRole = variant === "primary" ? "primary" : "secondary";
+  const btnRole = role ?? (variant === "primary" ? "primary" : "secondary");
 
   return (
     <button

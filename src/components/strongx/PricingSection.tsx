@@ -313,6 +313,8 @@ export function PricingSection() {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  data-sk-btn="pill"
+                  data-sk-active={isActive ? "true" : "false"}
                   className={`${styles.filterTab} ${
                     isActive ? styles.filterTabActive : ""
                   }`}
@@ -338,6 +340,8 @@ export function PricingSection() {
                     key={opt.key}
                     type="button"
                     aria-pressed={isActive}
+                    data-sk-btn="pill"
+                    data-sk-active={isActive ? "true" : "false"}
                     className={`${styles.durationBtn} ${
                       isActive ? styles.durationBtnActive : ""
                     }`}

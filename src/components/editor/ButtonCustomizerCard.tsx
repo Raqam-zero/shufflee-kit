@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as Select from "@radix-ui/react-select";
+import * as Switch from "@radix-ui/react-switch";
 import {
   ColorPicker,
   ColorPickerContent,
@@ -10,8 +11,11 @@ import {
 import { PopoverTrigger } from "@/components/ui/popover";
 import {
   BUTTON_HOVER_ANIMS,
+  BUTTON_SHADOWS,
   BUTTON_SHAPES,
+  BUTTON_TEXT_CASES,
   BUTTON_VARIANTS,
+  BUTTON_WEIGHTS,
   buildTokenStyle,
   computeContrastColor,
   ensureContrastColor,
@@ -22,8 +26,11 @@ import {
 } from "@/lib/tokens";
 import {
   ButtonHoverAnimId,
+  ButtonShadowId,
   ButtonShapeId,
+  ButtonTextCaseId,
   ButtonVariantId,
+  ButtonWeightId,
   EditorThemeMode,
   SingleButtonStyle,
   SiteSettings,
@@ -59,6 +66,8 @@ export function ButtonCustomizerCard({
 
   const buttonSystem = useMemo(() => resolveButtonSystem(settings), [settings]);
   const roleStyle = buttonSystem[activeRole];
+  const activeRoleMeta =
+    BUTTON_VARIANTS.find((v) => v.id === activeRole) ?? BUTTON_VARIANTS[0];
   const activeTheme = useMemo(() => resolveActiveTheme(settings), [settings]);
   const tokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
   const animAttrs = useMemo(() => getCanvasButtonDataAttrs(settings), [settings]);
@@ -94,7 +103,7 @@ export function ButtonCustomizerCard({
     onUpdateSettings({ buttonSystem: nextSystem });
   };
 
-  const labelCls = `mb-2 block text-[12px] font-semibold ${
+  const labelCls = `mb-1.5 block text-[11.5px] font-semibold ${
     isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"
   }`;
 
@@ -112,11 +121,19 @@ export function ButtonCustomizerCard({
       ? "Primary Action"
       : activeRole === "secondary"
       ? "Secondary CTA"
-      : "Tertiary Link";
+      : activeRole === "tertiary"
+      ? "Tertiary Link"
+      : activeRole === "header"
+      ? "Join Today"
+      : activeRole === "pill"
+      ? "Strength Training"
+      : "";
+
+  const isUnified = roleStyle.enabled !== false;
 
   return (
     <div className="space-y-3">
-      {/* 3-Role Tabs: Primary / Secondary / Tertiary */}
+      {/* 6-Role Button Type Selector (3x2 grid) */}
       <div
         className={`grid grid-cols-3 gap-1 rounded-lg p-1 ${
           isDark ? "bg-[#141414] border border-[#2C2C2C]" : "bg-[#F1F5F9]"
@@ -124,6 +141,7 @@ export function ButtonCustomizerCard({
       >
         {BUTTON_VARIANTS.map((v) => {
           const selected = activeRole === v.id;
+          const roleUnified = buttonSystem[v.id].enabled !== false;
           return (
             <button
               key={v.id}
@@ -133,7 +151,7 @@ export function ButtonCustomizerCard({
                 setActiveRole(v.id);
                 setOpenColorKey(null);
               }}
-              className={`h-[27px] rounded-md text-[11px] font-semibold transition-colors ${
+              className={`flex h-[28px] items-center justify-center gap-1.5 rounded-md px-1.5 text-[11px] font-semibold transition-colors ${
                 selected
                   ? isDark
                     ? "bg-[#3758F9] text-white shadow-sm"
@@ -143,10 +161,88 @@ export function ButtonCustomizerCard({
                   : "text-[#64748B] hover:text-[#161E2E]"
               }`}
             >
-              {v.label}
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  roleUnified
+                    ? selected && isDark
+                      ? "bg-emerald-300"
+                      : "bg-emerald-500"
+                    : "bg-slate-400/50"
+                }`}
+                title={roleUnified ? "Unified across site" : "Not unified"}
+              />
+              <span className="truncate">{v.shortLabel}</span>
             </button>
           );
         })}
+      </div>
+
+      {/* Unify Across Site Toggle + Section Coverage */}
+      <div
+        className={`rounded-lg border p-2.5 ${
+          isDark
+            ? "border-[#2D2D2D] bg-[#1A1A1A]"
+            : "border-[#E4EAEE] bg-[#F8FAFC]"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`text-[12px] font-semibold ${
+                  isDark ? "text-white" : "text-[#161E2E]"
+                }`}
+              >
+                {activeRoleMeta.label}
+              </span>
+            </div>
+            <p
+              className={`mt-0.5 text-[10.5px] leading-snug ${
+                isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+              }`}
+            >
+              {activeRoleMeta.desc}
+            </p>
+          </div>
+          <Switch.Root
+            checked={isUnified}
+            onCheckedChange={(checked) => updateRole({ enabled: checked })}
+            aria-label={`Unify ${activeRoleMeta.label} across site`}
+            data-testid={`btn-unify-toggle-${activeRole}`}
+            className={`relative h-[20px] w-[36px] shrink-0 cursor-pointer rounded-full transition-colors ${
+              isUnified
+                ? "bg-[#3758F9]"
+                : isDark
+                ? "bg-[#333333]"
+                : "bg-[#CBD5E1]"
+            }`}
+          >
+            <Switch.Thumb className="block h-[16px] w-[16px] translate-x-[2px] rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[18px]" />
+          </Switch.Root>
+        </div>
+
+        {/* Section coverage pills */}
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          <span
+            className={`text-[9.5px] font-semibold uppercase tracking-wider ${
+              isDark ? "text-[#737373]" : "text-[#94A3B8]"
+            }`}
+          >
+            Sections:
+          </span>
+          {activeRoleMeta.usedIn.map((sec) => (
+            <span
+              key={sec}
+              className={`rounded px-1.5 py-0.5 text-[9.5px] font-medium ${
+                isDark
+                  ? "bg-[#262626] text-[#A3A3A3]"
+                  : "bg-white text-[#475569] border border-[#E2E8F0]"
+              }`}
+            >
+              {sec}
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Interactive Live Hover Preview Box */}
@@ -169,44 +265,72 @@ export function ButtonCustomizerCard({
         >
           {buttonContrastRatio.toFixed(1)}:1 {buttonContrastRatio >= 4.5 ? "AA" : "UI"}
         </span>
-        <button
-          type="button"
-          data-sk-btn={activeRole}
-          data-testid={`btn-live-preview-${activeRole}`}
-          className="inline-flex items-center gap-2 px-4 py-2 text-[12px] font-semibold cursor-pointer"
-        >
-          <span>{previewLabel}</span>
-          {roleStyle.hoverAnim === "circle-badge" ? (
-            <span
-              data-sk-btn-badge=""
-              style={{
-                backgroundColor: roleStyle.text,
-                color: roleStyle.bg === "transparent" ? "var(--color-bg)" : roleStyle.bg,
-              }}
-              className="inline-flex h-5 w-5 items-center justify-center text-[10px]"
-            >
-              <svg viewBox="0 0 14 14" fill="none" className="h-3 w-3" aria-hidden="true">
-                <path
-                  d="M3 11L11 3M11 3H5.5M11 3V8.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-          ) : (
-            <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+        {activeRole === "icon" ? (
+          <button
+            type="button"
+            data-sk-btn="icon"
+            data-testid={`btn-live-preview-${activeRole}`}
+            aria-label="Preview icon button"
+            className="inline-flex h-10 w-10 items-center justify-center cursor-pointer"
+          >
+            <svg viewBox="0 0 16 16" fill="none" className="h-4 w-4" aria-hidden="true">
               <path
-                d="M2.5 7H11.5M11.5 7L7.5 3M11.5 7L7.5 11"
+                d="M3 8H13M13 8L8.5 3.5M13 8L8.5 12.5"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="1.7"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
-          )}
-        </button>
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-sk-btn={activeRole}
+            data-testid={`btn-live-preview-${activeRole}`}
+            className={`inline-flex items-center gap-2 cursor-pointer ${
+              activeRole === "pill"
+                ? "px-3.5 py-1.5 text-[11.5px]"
+                : activeRole === "header"
+                ? "px-3.5 py-1.5 text-[12px]"
+                : "px-4 py-2 text-[12px]"
+            }`}
+          >
+            <span>{previewLabel}</span>
+            {activeRole !== "pill" &&
+              (roleStyle.hoverAnim === "circle-badge" ? (
+                <span
+                  data-sk-btn-badge=""
+                  style={{
+                    backgroundColor: roleStyle.text,
+                    color:
+                      roleStyle.bg === "transparent" ? "var(--color-bg)" : roleStyle.bg,
+                  }}
+                  className="inline-flex h-5 w-5 items-center justify-center text-[10px]"
+                >
+                  <svg viewBox="0 0 14 14" fill="none" className="h-3 w-3" aria-hidden="true">
+                    <path
+                      d="M3 11L11 3M11 3H5.5M11 3V8.5"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              ) : (
+                <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                  <path
+                    d="M2.5 7H11.5M11.5 7L7.5 3M11.5 7L7.5 11"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ))}
+          </button>
+        )}
       </div>
 
       {/* Fill, Text & Border Color Pickers */}
@@ -325,6 +449,62 @@ export function ButtonCustomizerCard({
               className={pillGroupBtn(roleStyle.borderWidth === bw)}
             >
               {bw === 0 ? "None" : `${bw}px`}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Typography: Weight & Text Case (hidden for icon-only buttons) */}
+      {activeRole !== "icon" && (
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <span className={labelCls}>Weight</span>
+            <div className="grid grid-cols-3 gap-1">
+              {BUTTON_WEIGHTS.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  data-testid={`btn-weight-${w.id}`}
+                  onClick={() => updateRole({ fontWeight: w.id as ButtonWeightId })}
+                  className={pillGroupBtn((roleStyle.fontWeight ?? "600") === w.id)}
+                >
+                  {w.id}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className={labelCls}>Text Case</span>
+            <div className="grid grid-cols-2 gap-1">
+              {BUTTON_TEXT_CASES.map((tc) => (
+                <button
+                  key={tc.id}
+                  type="button"
+                  data-testid={`btn-case-${tc.id}`}
+                  onClick={() => updateRole({ textCase: tc.id as ButtonTextCaseId })}
+                  className={pillGroupBtn((roleStyle.textCase ?? "normal") === tc.id)}
+                >
+                  {tc.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shadow / Elevation */}
+      <div>
+        <span className={labelCls}>Shadow</span>
+        <div className="grid grid-cols-4 gap-1">
+          {BUTTON_SHADOWS.map((sh) => (
+            <button
+              key={sh.id}
+              type="button"
+              data-testid={`btn-shadow-${sh.id}`}
+              onClick={() => updateRole({ shadow: sh.id as ButtonShadowId })}
+              className={pillGroupBtn((roleStyle.shadow ?? "none") === sh.id)}
+            >
+              {sh.label}
             </button>
           ))}
         </div>

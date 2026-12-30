@@ -90,6 +90,7 @@ export function HeavysetHeader() {
           </span>
           <HsPillButton
             variant="volt"
+            role="header"
             style={{ "--sk-elem-delay": "180ms" } as React.CSSProperties}
           >
             {content.headerCtaLabel || "Start free trial"}

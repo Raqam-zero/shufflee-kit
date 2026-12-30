@@ -176,6 +176,7 @@ export function ShiftTimetableSection() {
                   <Dialog.Close asChild>
                     <button
                       type="button"
+                      data-sk-btn="icon"
                       aria-label="Close modal"
                       style={{ borderColor: "var(--color-border, rgba(246,246,243,0.2))" }}
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border cursor-pointer"
@@ -206,6 +207,7 @@ export function ShiftTimetableSection() {
                     </p>
                     <button
                       type="button"
+                      data-sk-btn="primary"
                       onClick={() => handleOpenChange(false)}
                       style={{
                         backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
@@ -256,6 +258,7 @@ export function ShiftTimetableSection() {
                     </div>
                     <button
                       type="submit"
+                      data-sk-btn="primary"
                       style={{
                         backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
                         color: "var(--color-btn-text, #0d0f0f)",

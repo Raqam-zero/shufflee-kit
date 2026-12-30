@@ -9,6 +9,7 @@ import {
   FONT_PAIRINGS,
   HEADER_OVERLAY_PRESETS,
   STRONGX_ANIMATIONS,
+  resolveButtonSystem,
 } from "@/lib/tokens";
 import {
   EditorThemeMode,
@@ -706,21 +707,42 @@ function InspectorBody({
           </div>
         </Tabs.Content>
 
-        {/* TAB 3: BUTTONS (3 ROLES) */}
+        {/* TAB 3: BUTTONS (6 SITE-WIDE ROLES) */}
         <Tabs.Content value="buttons" className="space-y-4 outline-none">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className={`text-[12px] font-semibold ${isDark ? "text-[#E5E5E5]" : "text-[#161E2E]"}`}>
-              Button Roles
+              Site-Wide Buttons
             </span>
-            {settings.buttonSystem && (
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => onUpdateSettings({ buttonSystem: undefined })}
-                className="text-[10.5px] font-semibold text-[#3758F9] hover:underline"
+                onClick={() => {
+                  const resolved = resolveButtonSystem(settings);
+                  onUpdateSettings({
+                    buttonSystem: {
+                      primary: { ...resolved.primary, enabled: true },
+                      secondary: { ...resolved.secondary, enabled: true },
+                      tertiary: { ...resolved.tertiary, enabled: true },
+                      header: { ...resolved.header, enabled: true },
+                      pill: { ...resolved.pill, enabled: true },
+                      icon: { ...resolved.icon, enabled: true },
+                    },
+                  });
+                }}
+                className="text-[10.5px] font-semibold text-emerald-500 hover:underline"
               >
-                Reset
+                Unify All
               </button>
-            )}
+              {settings.buttonSystem && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ buttonSystem: undefined })}
+                  className="text-[10.5px] font-semibold text-[#3758F9] hover:underline"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
           <ButtonCustomizerCard
             editorTheme={theme}

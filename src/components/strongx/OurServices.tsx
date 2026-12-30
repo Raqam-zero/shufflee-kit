@@ -455,6 +455,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
         <div className={styles.arrowsLayer}>
           <button
             type="button"
+            data-sk-btn="icon"
             onClick={handlePrev}
             className={styles.arrowBtn}
             aria-label={t("الخدمات السابقة", "Previous services")}
@@ -467,6 +468,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
           </button>
           <button
             type="button"
+            data-sk-btn="icon"
             onClick={handleNext}
             className={styles.arrowBtn}
             aria-label={t("الخدمات التالية", "Next services")}
@@ -491,6 +493,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
         <div className={styles.mobileArrowGroup}>
           <button
             type="button"
+            data-sk-btn="icon"
             onClick={() => scrollMobileByCard(-1)}
             className={styles.mobileArrowBtn}
             aria-label={t("الخدمة السابقة", "Previous service")}
@@ -503,6 +506,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
           </button>
           <button
             type="button"
+            data-sk-btn="icon"
             onClick={() => scrollMobileByCard(1)}
             className={styles.mobileArrowBtn}
             aria-label={t("الخدمة التالية", "Next service")}

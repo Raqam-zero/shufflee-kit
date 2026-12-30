@@ -513,6 +513,8 @@ export function ExpertTrainersSection({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  data-sk-btn="pill"
+                  data-sk-active={isActive ? "true" : "false"}
                   className={`${styles.filterPill} ${
                     isActive ? styles.filterPillActive : ""
                   }`}

@@ -102,8 +102,18 @@ export interface CustomThemeColors {
   button?: string;
 }
 
-export type ButtonVariantId = "primary" | "secondary" | "tertiary";
+export type ButtonVariantId =
+  | "primary"
+  | "secondary"
+  | "tertiary"
+  | "header"
+  | "pill"
+  | "icon";
 export type ButtonShapeId = "pill" | "rounded" | "sharp";
+export type ButtonSizeId = "sm" | "md" | "lg";
+export type ButtonWeightId = "500" | "600" | "700";
+export type ButtonTextCaseId = "normal" | "uppercase";
+export type ButtonShadowId = "none" | "soft" | "medium" | "glow";
 export type ButtonHoverAnimId =
   | "none"
   | "slide-arrow"
@@ -113,18 +123,26 @@ export type ButtonHoverAnimId =
   | "fill-sweep";
 
 export interface SingleButtonStyle {
+  enabled?: boolean;
   bg: string;
   text: string;
   border: string;
   borderWidth: 0 | 1 | 1.5 | 2;
   shape: ButtonShapeId;
   hoverAnim: ButtonHoverAnimId;
+  size?: ButtonSizeId;
+  fontWeight?: ButtonWeightId;
+  textCase?: ButtonTextCaseId;
+  shadow?: ButtonShadowId;
 }
 
 export interface ButtonSystemConfig {
   primary: SingleButtonStyle;
   secondary: SingleButtonStyle;
   tertiary: SingleButtonStyle;
+  header: SingleButtonStyle;
+  pill: SingleButtonStyle;
+  icon: SingleButtonStyle;
 }
 
 export type HeaderOverlayStyleId =

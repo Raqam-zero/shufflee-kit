@@ -86,6 +86,7 @@ export function HeavysetFooterSection() {
                     <Dialog.Close asChild>
                       <button
                         type="button"
+                        data-sk-btn="icon"
                         aria-label="Close modal"
                         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border cursor-pointer"
                         style={{ borderColor: "var(--color-border, rgba(245,245,240,0.18))" }}
@@ -142,6 +143,7 @@ export function HeavysetFooterSection() {
                       />
                       <button
                         type="submit"
+                        data-sk-btn="primary"
                         className="mt-2 w-full rounded-full py-3.5 text-[15px] font-semibold transition-colors cursor-pointer"
                         style={{
                           backgroundColor: "var(--color-btn-bg, var(--color-accent, #c6ff00))",

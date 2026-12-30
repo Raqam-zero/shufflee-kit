@@ -1,8 +1,13 @@
 import type React from "react";
 import {
   ButtonHoverAnimId,
+  ButtonShadowId,
   ButtonShapeId,
+  ButtonSizeId,
   ButtonSystemConfig,
+  ButtonTextCaseId,
+  ButtonVariantId,
+  ButtonWeightId,
   FontPairingDefinition,
   FontPairingId,
   SingleButtonStyle,
@@ -385,16 +390,105 @@ export function resolveActiveTheme(settings: SiteSettings) {
   };
 }
 
-export const BUTTON_VARIANTS = [
-  { id: "primary", label: "Primary", desc: "Main CTA fill" },
-  { id: "secondary", label: "Secondary", desc: "Outlined / surface CTA" },
-  { id: "tertiary", label: "Tertiary", desc: "Minimal ghost link" },
+export const BUTTON_VARIANTS: readonly {
+  id: ButtonVariantId;
+  label: string;
+  shortLabel: string;
+  desc: string;
+  usedIn: readonly string[];
+}[] = [
+  {
+    id: "primary",
+    label: "Primary CTA",
+    shortLabel: "Primary",
+    desc: "Hero, Trial, Form & Featured Plan CTAs",
+    usedIn: ["Hero", "Pricing", "Trial CTA", "Footer"],
+  },
+  {
+    id: "secondary",
+    label: "Secondary CTA",
+    shortLabel: "Secondary",
+    desc: "Outlined & section header CTAs",
+    usedIn: ["Hero", "Services", "Trainers", "Pricing", "Footer"],
+  },
+  {
+    id: "tertiary",
+    label: "Tertiary / Ghost",
+    shortLabel: "Tertiary",
+    desc: "Minimal text & view-all links",
+    usedIn: ["Header", "Services", "Trainers"],
+  },
+  {
+    id: "header",
+    label: "Header CTA",
+    shortLabel: "Header",
+    desc: "Top navbar CTA across all 20 headers",
+    usedIn: ["Header (20 variants)"],
+  },
+  {
+    id: "pill",
+    label: "Filter & Tab Pills",
+    shortLabel: "Pills",
+    desc: "Category filters & billing toggles",
+    usedIn: ["Trainers", "Pricing"],
+  },
+  {
+    id: "icon",
+    label: "Icon & Arrows",
+    shortLabel: "Icons",
+    desc: "Carousel arrows & modal close buttons",
+    usedIn: ["Services", "Before & After", "Footer"],
+  },
 ] as const;
 
 export const BUTTON_SHAPES = [
   { id: "pill", label: "Pill", radius: "9999px" },
   { id: "rounded", label: "Rounded", radius: "8px" },
   { id: "sharp", label: "Sharp", radius: "0px" },
+] as const;
+
+export const BUTTON_SIZES: readonly {
+  id: ButtonSizeId;
+  label: string;
+  padY: string;
+  padX: string;
+  fontSize: string;
+}[] = [
+  { id: "sm", label: "Compact", padY: "7px", padX: "14px", fontSize: "12.5px" },
+  { id: "md", label: "Default", padY: "11px", padX: "22px", fontSize: "14px" },
+  { id: "lg", label: "Large", padY: "14px", padX: "28px", fontSize: "15.5px" },
+] as const;
+
+export const BUTTON_WEIGHTS: readonly {
+  id: ButtonWeightId;
+  label: string;
+}[] = [
+  { id: "500", label: "Medium" },
+  { id: "600", label: "Semibold" },
+  { id: "700", label: "Bold" },
+] as const;
+
+export const BUTTON_TEXT_CASES: readonly {
+  id: ButtonTextCaseId;
+  label: string;
+}[] = [
+  { id: "normal", label: "Normal" },
+  { id: "uppercase", label: "UPPER" },
+] as const;
+
+export const BUTTON_SHADOWS: readonly {
+  id: ButtonShadowId;
+  label: string;
+  css: string;
+}[] = [
+  { id: "none", label: "None", css: "none" },
+  { id: "soft", label: "Soft", css: "0 4px 12px rgba(0, 0, 0, 0.16)" },
+  { id: "medium", label: "Medium", css: "0 8px 22px rgba(0, 0, 0, 0.28)" },
+  {
+    id: "glow",
+    label: "Glow",
+    css: "0 6px 22px color-mix(in srgb, var(--color-accent, #3758f9) 45%, transparent)",
+  },
 ] as const;
 
 export const BUTTON_HOVER_ANIMS: readonly {
@@ -416,6 +510,14 @@ function shapeToRadius(shape: ButtonShapeId): string {
   return "9999px";
 }
 
+function sizeToTokens(size?: ButtonSizeId) {
+  return BUTTON_SIZES.find((s) => s.id === size) ?? BUTTON_SIZES[1];
+}
+
+function shadowToCss(shadow?: ButtonShadowId): string {
+  return (BUTTON_SHADOWS.find((s) => s.id === shadow) ?? BUTTON_SHADOWS[0]).css;
+}
+
 export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig {
   const { tokens: activeTokens } = resolveActiveTheme(settings);
   const fallbackShape: ButtonShapeId = settings.buttonShape ?? "pill";
@@ -427,30 +529,86 @@ export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig 
     3.0
   );
 
+  const primaryDefault: SingleButtonStyle = {
+    enabled: true,
+    bg: activeTokens.button,
+    text: computeContrastColor(activeTokens.button),
+    border: activeTokens.button,
+    borderWidth: 0,
+    shape: fallbackShape,
+    hoverAnim: "slide-arrow",
+    size: "md",
+    fontWeight: "600",
+    textCase: "normal",
+    shadow: "none",
+  };
+
   const defaults: ButtonSystemConfig = {
-    primary: {
-      bg: activeTokens.button,
-      text: computeContrastColor(activeTokens.button),
-      border: activeTokens.button,
-      borderWidth: 0,
-      shape: fallbackShape,
-      hoverAnim: "slide-arrow",
-    },
+    primary: primaryDefault,
     secondary: {
+      enabled: true,
       bg: activeTokens.surface,
       text: surfaceText,
       border: surfaceAccentBorder,
       borderWidth: 1.5,
       shape: fallbackShape,
       hoverAnim: "rolling-text",
+      size: "md",
+      fontWeight: "600",
+      textCase: "normal",
+      shadow: "none",
     },
     tertiary: {
+      enabled: true,
       bg: "transparent",
       text: activeTokens.text,
       border: activeTokens.border,
       borderWidth: 1,
       shape: fallbackShape,
       hoverAnim: "lift-glow",
+      size: "sm",
+      fontWeight: "600",
+      textCase: "normal",
+      shadow: "none",
+    },
+    header: {
+      enabled: true,
+      bg: activeTokens.button,
+      text: computeContrastColor(activeTokens.button),
+      border: activeTokens.button,
+      borderWidth: 0,
+      shape: fallbackShape,
+      hoverAnim: "slide-arrow",
+      size: "sm",
+      fontWeight: "600",
+      textCase: "normal",
+      shadow: "none",
+    },
+    pill: {
+      enabled: true,
+      bg: activeTokens.surface,
+      text: surfaceText,
+      border: activeTokens.border,
+      borderWidth: 1,
+      shape: "pill",
+      hoverAnim: "none",
+      size: "sm",
+      fontWeight: "500",
+      textCase: "normal",
+      shadow: "none",
+    },
+    icon: {
+      enabled: true,
+      bg: activeTokens.surface,
+      text: surfaceText,
+      border: activeTokens.border,
+      borderWidth: 1,
+      shape: "pill",
+      hoverAnim: "lift-glow",
+      size: "sm",
+      fontWeight: "600",
+      textCase: "normal",
+      shadow: "none",
     },
   };
 
@@ -474,12 +632,17 @@ export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig 
         : candidateBorder;
 
     return {
+      enabled: override?.enabled ?? base.enabled ?? true,
       bg: resolvedBg,
       text: safeText,
       border: safeBorder,
       borderWidth: bw,
       shape: override?.shape ?? base.shape,
       hoverAnim: override?.hoverAnim ?? base.hoverAnim,
+      size: override?.size ?? base.size ?? "md",
+      fontWeight: override?.fontWeight ?? base.fontWeight ?? "600",
+      textCase: override?.textCase ?? base.textCase ?? "normal",
+      shadow: override?.shadow ?? base.shadow ?? "none",
     };
   };
 
@@ -487,6 +650,9 @@ export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig 
     primary: mergeRole(defaults.primary, settings.buttonSystem?.primary),
     secondary: mergeRole(defaults.secondary, settings.buttonSystem?.secondary),
     tertiary: mergeRole(defaults.tertiary, settings.buttonSystem?.tertiary),
+    header: mergeRole(defaults.header, settings.buttonSystem?.header),
+    pill: mergeRole(defaults.pill, settings.buttonSystem?.pill),
+    icon: mergeRole(defaults.icon, settings.buttonSystem?.icon),
   };
 }
 
@@ -494,12 +660,30 @@ export function getCanvasButtonDataAttrs(settings: SiteSettings): {
   "data-btn-primary-anim": ButtonHoverAnimId;
   "data-btn-secondary-anim": ButtonHoverAnimId;
   "data-btn-tertiary-anim": ButtonHoverAnimId;
+  "data-btn-header-anim": ButtonHoverAnimId;
+  "data-btn-pill-anim": ButtonHoverAnimId;
+  "data-btn-icon-anim": ButtonHoverAnimId;
+  "data-btn-unify-primary": "true" | "false";
+  "data-btn-unify-secondary": "true" | "false";
+  "data-btn-unify-tertiary": "true" | "false";
+  "data-btn-unify-header": "true" | "false";
+  "data-btn-unify-pill": "true" | "false";
+  "data-btn-unify-icon": "true" | "false";
 } {
   const sys = resolveButtonSystem(settings);
   return {
     "data-btn-primary-anim": sys.primary.hoverAnim,
     "data-btn-secondary-anim": sys.secondary.hoverAnim,
     "data-btn-tertiary-anim": sys.tertiary.hoverAnim,
+    "data-btn-header-anim": sys.header.hoverAnim,
+    "data-btn-pill-anim": sys.pill.hoverAnim,
+    "data-btn-icon-anim": sys.icon.hoverAnim,
+    "data-btn-unify-primary": sys.primary.enabled !== false ? "true" : "false",
+    "data-btn-unify-secondary": sys.secondary.enabled !== false ? "true" : "false",
+    "data-btn-unify-tertiary": sys.tertiary.enabled !== false ? "true" : "false",
+    "data-btn-unify-header": sys.header.enabled !== false ? "true" : "false",
+    "data-btn-unify-pill": sys.pill.enabled !== false ? "true" : "false",
+    "data-btn-unify-icon": sys.icon.enabled !== false ? "true" : "false",
   };
 }
 
@@ -510,8 +694,6 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
   const btnSys = resolveButtonSystem(settings);
 
   const primaryRadius = shapeToRadius(btnSys.primary.shape);
-  const secondaryRadius = shapeToRadius(btnSys.secondary.shape);
-  const tertiaryRadius = shapeToRadius(btnSys.tertiary.shape);
 
   // Context-aware WCAG contrast tokens for every foreground/background pairing
   const textOnSurface = ensureContrastColor(activeTokens.text, activeTokens.surface, 4.5);
@@ -557,6 +739,26 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
   const btnOnDarkBg = btnClashesWithDark ? "#ffffff" : btnSys.primary.bg;
   const btnOnDarkText = btnClashesWithDark ? "#0a0a0a" : btnSys.primary.text;
 
+  const buildRoleCssVars = (roleName: ButtonVariantId, s: SingleButtonStyle) => {
+    const r = shapeToRadius(s.shape);
+    const sz = sizeToTokens(s.size);
+    const sh = shadowToCss(s.shadow);
+    return {
+      [`--btn-${roleName}-bg`]: s.bg,
+      [`--btn-${roleName}-text`]: s.text,
+      [`--btn-${roleName}-border-color`]: s.border,
+      [`--btn-${roleName}-border-width`]: `${s.borderWidth}px`,
+      [`--btn-${roleName}-border`]: `${s.borderWidth}px solid ${s.border}`,
+      [`--btn-${roleName}-radius`]: r,
+      [`--btn-${roleName}-font-weight`]: s.fontWeight ?? "600",
+      [`--btn-${roleName}-text-transform`]: s.textCase ?? "normal",
+      [`--btn-${roleName}-shadow`]: sh,
+      [`--btn-${roleName}-pad-y`]: sz.padY,
+      [`--btn-${roleName}-pad-x`]: sz.padX,
+      [`--btn-${roleName}-font-size`]: sz.fontSize,
+    };
+  };
+
   return {
     // Core ShuffleKit Global Design Tokens
     "--color-bg": activeTokens.bg,
@@ -593,28 +795,14 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--site-padding-x": `${Math.max(0, Math.min(140, settings.horizontalPadding ?? 32))}px`,
     "--sk-pad-x": `${Math.max(0, Math.min(140, settings.horizontalPadding ?? 32))}px`,
 
-    // Unified Independent 3-Role Button System (Primary / Secondary / Tertiary)
+    // Unified 6-Role Button System (Primary / Secondary / Tertiary / Header / Pill / Icon)
     "--btn-radius": primaryRadius,
-    "--btn-primary-bg": btnSys.primary.bg,
-    "--btn-primary-text": btnSys.primary.text,
-    "--btn-primary-border-color": btnSys.primary.border,
-    "--btn-primary-border-width": `${btnSys.primary.borderWidth}px`,
-    "--btn-primary-border": `${btnSys.primary.borderWidth}px solid ${btnSys.primary.border}`,
-    "--btn-primary-radius": primaryRadius,
-
-    "--btn-secondary-bg": btnSys.secondary.bg,
-    "--btn-secondary-text": btnSys.secondary.text,
-    "--btn-secondary-border-color": btnSys.secondary.border,
-    "--btn-secondary-border-width": `${btnSys.secondary.borderWidth}px`,
-    "--btn-secondary-border": `${btnSys.secondary.borderWidth}px solid ${btnSys.secondary.border}`,
-    "--btn-secondary-radius": secondaryRadius,
-
-    "--btn-tertiary-bg": btnSys.tertiary.bg,
-    "--btn-tertiary-text": btnSys.tertiary.text,
-    "--btn-tertiary-border-color": btnSys.tertiary.border,
-    "--btn-tertiary-border-width": `${btnSys.tertiary.borderWidth}px`,
-    "--btn-tertiary-border": `${btnSys.tertiary.borderWidth}px solid ${btnSys.tertiary.border}`,
-    "--btn-tertiary-radius": tertiaryRadius,
+    ...buildRoleCssVars("primary", btnSys.primary),
+    ...buildRoleCssVars("secondary", btnSys.secondary),
+    ...buildRoleCssVars("tertiary", btnSys.tertiary),
+    ...buildRoleCssVars("header", btnSys.header),
+    ...buildRoleCssVars("pill", btnSys.pill),
+    ...buildRoleCssVars("icon", btnSys.icon),
 
     // Bridge StrongX CSS Module tokens to contrast-verified ShuffleKit global tokens
     "--color-yellow": accentOnBg,
