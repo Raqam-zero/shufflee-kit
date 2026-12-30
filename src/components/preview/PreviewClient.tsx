@@ -109,7 +109,39 @@ export function PreviewClient({
       : 1;
 
   const scaledWidth = presetWidth !== null ? Math.round(targetVirtualWidth * scale) : undefined;
-  const unzoomedStageHeight = Math.max(480, Math.round(viewportHeight / Math.max(0.25, scale)));
+  const rawStageHeight = Math.max(480, Math.round(viewportHeight / Math.max(0.25, scale)));
+  const unzoomedStageHeight =
+    device === "mobile"
+      ? Math.min(844, Math.max(667, rawStageHeight))
+      : rawStageHeight;
+  const heroHeaderOffset = useMemo(() => {
+    const firstHeroIdx = visibleSections.findIndex((s) => s.sectionId.includes("hero"));
+    if (firstHeroIdx <= 0) return 0;
+    const heights: Record<string, number> = {
+      "strongx-header-1": targetVirtualWidth < 900 ? 64 : 72,
+      "hs-header-1": 72,
+      "rr-header-1": 64,
+      "sh-header-1": targetVirtualWidth < 1024 ? 76 : 84,
+      "fm-header-01": 84,
+      "fm-header-02": 64,
+      "fm-header-03": 64,
+      "fm-header-04": 72,
+      "fm-header-05": 76,
+      "fm-header-06": 64,
+      "fm-header-07": 50,
+      "fm-header-08": 70,
+      "fm-header-09": 72,
+      "fm-header-10": 82,
+      "fm-header-11": 65,
+      "fm-header-12": 76,
+      "fm-header-13": 36,
+      "fm-header-14": 68,
+      "fm-header-15": 80,
+    };
+    return visibleSections
+      .slice(0, firstHeroIdx)
+      .reduce((sum, s) => sum + (heights[s.sectionId] ?? 0), 0);
+  }, [visibleSections, targetVirtualWidth]);
 
   const effectiveWidth = presetWidth ?? viewportWidth;
   const isMobile = device === "mobile" || effectiveWidth < 640;
@@ -332,6 +364,7 @@ export function PreviewClient({
               {
                 width: scaledWidth ? `${scaledWidth}px` : "100%",
                 "--sk-stage-h": `${unzoomedStageHeight}px`,
+                "--sk-header-h": `${heroHeaderOffset}px`,
                 ...tokenStyle,
               } as React.CSSProperties
             }

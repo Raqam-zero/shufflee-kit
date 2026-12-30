@@ -100,8 +100,8 @@
   .fmHeaderStage :global(.md\:px-\[32px\]),
   .fmHeaderStage :global(.md\:px-\[24px\]),
   .fmHeaderStage :global(.md\:px-\[20px\]) {
-    padding-left: 16px !important;
-    padding-right: 16px !important;
+    padding-left: var(--sk-pad-x, 16px) !important;
+    padding-right: var(--sk-pad-x, 16px) !important;
   }
 }
 
@@ -121,4 +121,17 @@
   .fmHeaderStage :global(.md\:hidden) {
     display: none !important;
   }
+}
+
+.skUnifiedHeader > header > div,
+.skUnifiedHeader [data-navbar] > header > div {
+  padding-inline: var(--sk-pad-x, 32px) !important;
+}
+
+.skUnifiedHeader [data-navbar="finvero"] {
+  padding-inline: var(--sk-pad-x, 32px) !important;
+}
+
+.skUnifiedHeader [data-navbar="finvero"] > header {
+  padding-inline: 20px !important;
 }

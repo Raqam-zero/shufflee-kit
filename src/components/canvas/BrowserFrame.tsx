@@ -112,7 +112,40 @@ export function BrowserFrame({
   }, [baseTokenStyle, device]);
 
   const scaledWidth = Math.round(targetVirtualWidth * scale);
-  const unzoomedStageHeight = Math.max(520, Math.round(viewportHeight / Math.max(0.2, scale)));
+  const rawStageHeight = Math.max(520, Math.round(viewportHeight / Math.max(0.2, scale)));
+  const unzoomedStageHeight =
+    device === "mobile"
+      ? Math.min(844, Math.max(667, rawStageHeight))
+      : device === "tablet"
+        ? Math.min(1024, Math.max(700, rawStageHeight))
+        : rawStageHeight;
+  const heroHeaderOffset = useMemo(() => {
+    const visible = sections.filter((s) => !s.hidden);
+    const firstHeroIdx = visible.findIndex((s) => s.sectionId.includes("hero"));
+    if (firstHeroIdx <= 0) return 0;
+    const heights: Record<string, number> = {
+      "strongx-header-1": targetVirtualWidth < 900 ? 64 : 72,
+      "hs-header-1": 72,
+      "rr-header-1": 64,
+      "sh-header-1": targetVirtualWidth < 1024 ? 76 : 84,
+      "fm-header-01": 84,
+      "fm-header-02": 64,
+      "fm-header-03": 64,
+      "fm-header-04": 72,
+      "fm-header-05": 76,
+      "fm-header-06": 64,
+      "fm-header-07": 50,
+      "fm-header-08": 70,
+      "fm-header-09": 72,
+      "fm-header-10": 82,
+      "fm-header-11": 65,
+      "fm-header-12": 76,
+      "fm-header-13": 36,
+      "fm-header-14": 68,
+      "fm-header-15": 80,
+    };
+    return visible.slice(0, firstHeroIdx).reduce((sum, s) => sum + (heights[s.sectionId] ?? 0), 0);
+  }, [sections, targetVirtualWidth]);
 
   return (
     <Tooltip.Provider delayDuration={200}>
@@ -265,6 +298,7 @@ export function BrowserFrame({
                 style={{
                   width: `${scaledWidth}px`,
                   "--sk-stage-h": `${unzoomedStageHeight}px`,
+                  "--sk-header-h": `${heroHeaderOffset}px`,
                   ...tokenStyle,
                 } as React.CSSProperties}
                 className={`sk-canvas relative shrink-0 overflow-clip transition-[width,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${

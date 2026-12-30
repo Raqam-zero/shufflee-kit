@@ -24,9 +24,6 @@ export function RrHeroSection() {
         ref={heroRef}
         id="rr-hero"
         className={styles.rrHero}
-        style={{
-          minHeight: "min(760px, calc(var(--sk-stage-h, 88vh) - 64px))",
-        }}
       >
         {/* Full-bleed Hero Background Image with subtle scroll parallax */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -138,7 +135,7 @@ export function RrHeroSection() {
         </div>
 
         {/* Bottom Lead Copy, CTAs & Scroll Cue */}
-        <div className={`${styles.rrContainerWide} relative z-10 pt-10 pb-8`}>
+        <div className={`${styles.rrContainerWide} relative z-10 pt-6 pb-8`}>
           <div className={styles.rrHeroBottomInner}>
             <p
               className={`${styles.rrDisplay} text-[clamp(19px,2.1cqw,26px)] font-semibold leading-[1.24] tracking-[-0.02em]`}

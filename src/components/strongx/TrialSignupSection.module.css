@@ -1,7 +1,7 @@
 .section {
   position: relative;
   width: 100%;
-  padding: 112px 40px;
+  padding: 112px var(--sk-pad-x, 40px);
   overflow: hidden;
   background-color: #0d0d0d;
 }
@@ -265,7 +265,7 @@
 
 @container sk-viewport (max-width: 1199px) {
   .section {
-    padding: 80px 32px;
+    padding: 80px var(--sk-pad-x, 32px);
   }
 
   .panel {
@@ -276,7 +276,7 @@
 
 @container sk-viewport (max-width: 809px) {
   .section {
-    padding: 72px 24px;
+    padding: 72px var(--sk-pad-x, 24px);
   }
 
   .panel {

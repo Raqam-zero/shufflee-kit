@@ -44,7 +44,7 @@ export function ShiftHeroSection() {
         />
       </div>
 
-      <div className={`${styles.shContainer} relative z-10 pt-28 pb-12`}>
+      <div className={`${styles.shContainer} relative z-10 pt-10 pb-10 lg:pt-16 lg:pb-12`}>
         {/* Stacked 3-Line Display Headline */}
         <div className="mb-10 space-y-2">
           <h1

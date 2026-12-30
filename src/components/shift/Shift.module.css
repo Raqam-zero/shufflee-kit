@@ -20,7 +20,7 @@
   width: 100%;
   max-width: var(--container-max, 1440px);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-inline: var(--sk-pad-x, 20px);
 }
 
 .shEyebrow {
@@ -74,7 +74,8 @@
 /* Hero Section */
 .shHero {
   position: relative;
-  min-height: min(760px, var(--sk-stage-h, 88vh));
+  height: auto;
+  min-height: max(540px, calc(var(--sk-stage-h, 100svh) - var(--sk-header-h, 0px)));
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -186,7 +187,7 @@
 
 @container sk-viewport (min-width: 810px) {
   .shContainer {
-    padding-inline: 28px;
+    padding-inline: var(--sk-pad-x, 28px);
   }
 
   .shZonesGrid {
@@ -196,7 +197,7 @@
 
 @container sk-viewport (min-width: 1024px) {
   .shContainer {
-    padding-inline: 40px;
+    padding-inline: var(--sk-pad-x, 40px);
   }
 
   .shHeaderInner {

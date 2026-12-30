@@ -18,14 +18,14 @@
   width: 100%;
   max-width: var(--container-max, 1280px);
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: var(--sk-pad-x, 16px);
 }
 
 .rrContainerWide {
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: var(--sk-pad-x, 16px);
 }
 
 /* Header */
@@ -70,7 +70,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 620px;
+  height: auto;
+  min-height: max(540px, calc(var(--sk-stage-h, 100svh) - var(--sk-header-h, 0px)));
   width: 100%;
   overflow: hidden;
   background-color: #090909;
@@ -217,7 +218,7 @@
 @container sk-viewport (min-width: 640px) {
   .rrContainer,
   .rrContainerWide {
-    padding-inline: 28px;
+    padding-inline: var(--sk-pad-x, 28px);
   }
 
   .rrHeroCtaRow {
@@ -252,7 +253,7 @@
 @container sk-viewport (min-width: 1024px) {
   .rrContainer,
   .rrContainerWide {
-    padding-inline: 36px;
+    padding-inline: var(--sk-pad-x, 36px);
   }
 
   .rrDesktopNav {

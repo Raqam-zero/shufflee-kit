@@ -137,6 +137,7 @@ export interface SiteSettings {
   radius: number;
   containerWidth: number;
   sectionPadding: number;
+  horizontalPadding?: number;
   textAnimation: StrongXAnimationId;
   elementsAnimation: StrongXAnimationId;
   sectionAnimation: StrongXAnimationId;

@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   gap: 56px;
-  padding: 112px 0 112px;
+  padding: 112px var(--sk-pad-x, 32px) 112px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
@@ -190,7 +190,7 @@
 @container sk-viewport (max-width: 1199px) and (min-width: 810px) {
   .section {
     gap: 32px;
-    padding: 56px 0 64px;
+    padding: 56px var(--sk-pad-x, 24px) 64px;
   }
 }
 
@@ -198,7 +198,7 @@
 @container sk-viewport (max-width: 809px) {
   .section {
     gap: 36px;
-    padding: 72px 0;
+    padding: 72px var(--sk-pad-x, 24px);
   }
 
   .heading {

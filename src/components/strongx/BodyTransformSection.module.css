@@ -29,6 +29,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-inline: var(--sk-pad-x, 32px);
 }
 
 .spotlightBeam {
@@ -288,7 +289,7 @@
   flex-direction: column;
   align-items: center;
   gap: 36px;
-  padding: 72px 24px;
+  padding: 72px var(--sk-pad-x, 24px);
   overflow: hidden;
 }
 
@@ -347,7 +348,7 @@
     flex-direction: column;
     align-items: center;
     gap: 36px;
-    padding: 72px 24px;
+    padding: 72px var(--sk-pad-x, 24px);
     overflow: hidden;
   }
 

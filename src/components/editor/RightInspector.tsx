@@ -3,6 +3,7 @@
 import React from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import * as Select from "@radix-ui/react-select";
+import * as Slider from "@radix-ui/react-slider";
 import {
   FONT_PAIRINGS,
   STRONGX_ANIMATIONS,
@@ -47,7 +48,7 @@ export function RightInspector({
       <div className="shuffle-scroll flex-1 overflow-y-auto px-4 py-4">
         <Accordion.Root
           type="multiple"
-          defaultValue={["color-theme", "buttons", "animations"]}
+          defaultValue={["color-theme", "layout", "buttons", "animations"]}
           className="space-y-4"
         >
           {/* Accordion 1: Custom Color Theme (Primary, Buttons, Background, Surface, Text) */}
@@ -155,6 +156,84 @@ export function RightInspector({
               </Select.Portal>
             </Select.Root>
           </div>
+
+          {/* Accordion 1.5: Site-Wide Horizontal Padding (Left & Right) */}
+          <Accordion.Item value="layout">
+            <Accordion.Header>
+              <Accordion.Trigger className="group flex w-full items-center justify-between py-1 text-left outline-none focus:outline-none focus-visible:outline-none">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+                  Site Padding (L / R)
+                </span>
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${
+                      isDark ? "bg-[#262626] text-[#DFDFDF]" : "bg-[#EEF1F4] text-[#161E2E]"
+                    }`}
+                  >
+                    {settings.horizontalPadding ?? 32}px
+                  </span>
+                  <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B] transition-transform duration-200 group-data-[state=open]:rotate-0" />
+                </span>
+              </Accordion.Trigger>
+            </Accordion.Header>
+            <Accordion.Content className="space-y-2.5 pt-2">
+              <div className="flex items-center justify-between">
+                <span className={labelCls}>Horizontal Margin</span>
+                {(settings.horizontalPadding ?? 32) !== 32 && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ horizontalPadding: 32 })}
+                    className="text-[10.5px] font-semibold text-[#3758F9] hover:underline"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <Slider.Root
+                value={[settings.horizontalPadding ?? 32]}
+                min={0}
+                max={120}
+                step={4}
+                aria-label="Site horizontal padding"
+                onValueChange={([val]) =>
+                  onUpdateSettings({ horizontalPadding: val })
+                }
+                className="relative flex h-5 w-full touch-none select-none items-center"
+              >
+                <Slider.Track
+                  className={`relative h-[5px] grow rounded-full ${
+                    isDark ? "bg-[#333333]" : "bg-[#E2E8F0]"
+                  }`}
+                >
+                  <Slider.Range className="absolute h-full rounded-full bg-[#3758F9]" />
+                </Slider.Track>
+                <Slider.Thumb
+                  className="block h-4 w-4 rounded-full border-2 border-[#3758F9] bg-white shadow focus:outline-none focus:ring-2 focus:ring-[#3758F9]/30"
+                />
+              </Slider.Root>
+              <div className="grid grid-cols-5 gap-1">
+                {[0, 24, 48, 80, 120].map((preset) => {
+                  const active = (settings.horizontalPadding ?? 32) === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => onUpdateSettings({ horizontalPadding: preset })}
+                      className={`h-[26px] rounded-md border text-[10.5px] font-semibold tabular-nums transition-colors ${
+                        active
+                          ? "border-[#3758F9] bg-[#3758F9]/15 text-[#3758F9]"
+                          : isDark
+                            ? "border-[#333333] bg-[#262626] text-[#A3A3A3] hover:text-white"
+                            : "border-[#E4EAEE] bg-[#F8FAFC] text-[#536387] hover:text-[#161E2E]"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
+            </Accordion.Content>
+          </Accordion.Item>
 
           {/* Accordion 2: Independent 3-Role Button Customizer */}
           <Accordion.Item value="buttons">

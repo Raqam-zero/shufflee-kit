@@ -14,7 +14,7 @@
   width: 100%;
   max-width: var(--container-max, 1440px);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-inline: var(--sk-pad-x, 20px);
 }
 
 .hsMonoLabel {
@@ -74,15 +74,15 @@
 /* Hero Section */
 .hsHero {
   position: relative;
-  min-height: 620px;
-  height: min(860px, var(--sk-stage-h, 92vh));
+  height: auto;
+  min-height: max(540px, calc(var(--sk-stage-h, 100svh) - var(--sk-header-h, 0px)));
   width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
-  padding-top: 84px;
-  padding-bottom: 44px;
+  padding-top: clamp(32px, 5vh, 84px);
+  padding-bottom: clamp(28px, 4.5vh, 56px);
 }
 
 .hsHeroTitle {
@@ -396,7 +396,7 @@
 /* Container Breakpoints for Tablet (810px+), Medium (1024px+), and Desktop (1200px+) */
 @container sk-viewport (min-width: 810px) {
   .hsContainer {
-    padding-inline: 24px;
+    padding-inline: var(--sk-pad-x, 24px);
   }
 
   .hsNav {
@@ -541,7 +541,7 @@
 
 @container sk-viewport (min-width: 1200px) {
   .hsContainer {
-    padding-inline: 32px;
+    padding-inline: var(--sk-pad-x, 32px);
   }
 
   .hsHeaderHours {

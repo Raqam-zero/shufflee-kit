@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   gap: 72px;
-  padding: 112px 40px 112px;
+  padding: 112px var(--sk-pad-x, 40px) 112px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }
@@ -292,7 +292,7 @@
 /* Tablet breakpoint matching Framer (810px - 1199px) */
 @container sk-viewport (max-width: 1199px) and (min-width: 810px) {
   .section {
-    padding: 48px 32px;
+    padding: 48px var(--sk-pad-x, 32px);
   }
 
   .grid {
@@ -366,7 +366,7 @@
 @container sk-viewport (max-width: 809px) {
   .section {
     gap: 36px;
-    padding: 72px 24px;
+    padding: 72px var(--sk-pad-x, 24px);
   }
 
   .headerBlock {

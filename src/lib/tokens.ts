@@ -367,6 +367,7 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--radius": `${settings.radius}px`,
     "--container-width": `${settings.containerWidth}px`,
     "--section-padding": `${settings.sectionPadding}px`,
+    "--site-padding-x": `${Math.max(0, Math.min(140, settings.horizontalPadding ?? 32))}px`,
 
     // Unified Independent 3-Role Button System (Primary / Secondary / Tertiary)
     "--btn-radius": primaryRadius,
@@ -504,6 +505,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   radius: 8,
   containerWidth: 1200,
   sectionPadding: 72,
+  horizontalPadding: 32,
   textAnimation: "spring-lift",
   elementsAnimation: "smooth-ease",
   sectionAnimation: "snappy-slide",
@@ -515,3 +517,39 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   settings: DEFAULT_SITE_SETTINGS,
   content: DEFAULT_SITE_CONTENT,
 };
+
+const HEADER_HEIGHT_MAP: Record<string, number> = {
+  "strongx-header-1": 72,
+  "hs-header-1": 72,
+  "rr-header-1": 64,
+  "sh-header-1": 84,
+  "fm-header-01": 84,
+  "fm-header-02": 64,
+  "fm-header-03": 64,
+  "fm-header-04": 72,
+  "fm-header-05": 76,
+  "fm-header-06": 64,
+  "fm-header-07": 50,
+  "fm-header-08": 70,
+  "fm-header-09": 72,
+  "fm-header-10": 82,
+  "fm-header-11": 65,
+  "fm-header-12": 76,
+  "fm-header-13": 36,
+  "fm-header-14": 68,
+  "fm-header-15": 80,
+};
+
+export function computeHeroHeaderOffset(
+  sections: { sectionId: string; hidden?: boolean }[],
+  viewportWidth: number
+): number {
+  const visible = sections.filter((s) => !s.hidden);
+  const firstHeroIdx = visible.findIndex((s) => s.sectionId.includes("hero"));
+  if (firstHeroIdx <= 0) return 0;
+  return visible.slice(0, firstHeroIdx).reduce((sum, s) => {
+    if (s.sectionId === "sh-header-1" && viewportWidth < 1024) return sum + 76;
+    if (s.sectionId === "strongx-header-1" && viewportWidth < 900) return sum + 64;
+    return sum + (HEADER_HEIGHT_MAP[s.sectionId] ?? 0);
+  }, 0);
+}

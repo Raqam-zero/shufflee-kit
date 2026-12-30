@@ -73,6 +73,11 @@ export function sanitizeSiteConfig(
       sectionAnimation: getStrongXAnimation(
         rawConfig.settings?.sectionAnimation ?? DEFAULT_SITE_SETTINGS.sectionAnimation
       ),
+      horizontalPadding:
+        typeof rawConfig.settings?.horizontalPadding === "number" &&
+        Number.isFinite(rawConfig.settings.horizontalPadding)
+          ? Math.max(0, Math.min(140, Math.round(rawConfig.settings.horizontalPadding)))
+          : DEFAULT_SITE_SETTINGS.horizontalPadding,
     },
   };
 }
@@ -95,6 +100,7 @@ export function serializeSnapshotForCookie(snap: InitialEditorSnapshot): string 
       buttonVariant: snap.config.settings.buttonVariant,
       buttonShape: snap.config.settings.buttonShape,
       buttonSystem: snap.config.settings.buttonSystem,
+      horizontalPadding: snap.config.settings.horizontalPadding,
       textAnimation: snap.config.settings.textAnimation,
       elementsAnimation: snap.config.settings.elementsAnimation,
       sectionAnimation: snap.config.settings.sectionAnimation,

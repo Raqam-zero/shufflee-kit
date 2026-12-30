@@ -1,7 +1,7 @@
 .section {
   width: 100%;
   background-color: var(--color-black);
-  padding: 112px 0 112px;
+  padding: 112px var(--sk-pad-x, 32px) 112px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   scroll-margin-top: 64px;
   display: flex;
@@ -197,7 +197,7 @@
 /* Tablet (810px - 1199px) */
 @container sk-viewport (max-width: 1199px) {
   .section {
-    padding: 80px 0 80px;
+    padding: 80px var(--sk-pad-x, 24px) 80px;
   }
 
   .statsRow {
@@ -222,13 +222,13 @@
 /* Mobile (<= 809px) */
 @container sk-viewport (max-width: 809px) {
   .section {
-    padding: 72px 0 72px;
+    padding: 72px var(--sk-pad-x, 24px) 72px;
     gap: 36px;
     overflow: hidden;
   }
 
   .headerBlock {
-    padding: 0 24px;
+    padding: 0;
   }
 
   .heading {

@@ -34,8 +34,11 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
       }}
     >
       <div
-        className={`mx-auto flex items-center justify-between gap-4 ${compact ? "px-4 py-3" : "px-8 py-4"}`}
-        style={{ maxWidth: "var(--container-max, 1200px)" }}
+        className={`mx-auto flex items-center justify-between gap-4 ${compact ? "py-3" : "py-4"}`}
+        style={{
+          maxWidth: "var(--container-max, 1200px)",
+          paddingInline: "var(--sk-pad-x, 32px)",
+        }}
       >
         <div className="flex shrink-0 items-center">
           {customBrand ? (
