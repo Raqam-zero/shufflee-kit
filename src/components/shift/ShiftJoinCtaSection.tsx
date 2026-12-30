@@ -106,7 +106,6 @@ export function ShiftJoinCtaSection() {
               </p>
               <button
                 type="button"
-                data-sk-btn="primary"
                 onClick={() => setSubmitted(false)}
                 style={{
                   backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",

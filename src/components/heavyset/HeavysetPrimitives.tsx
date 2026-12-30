@@ -9,7 +9,6 @@ export type HsPillVariant = "volt" | "outline-dark" | "orange" | "dark" | "bone"
 interface HsPillButtonProps {
   children: React.ReactNode;
   variant?: HsPillVariant;
-  role?: "primary" | "secondary" | "tertiary" | "header";
   className?: string;
   style?: React.CSSProperties;
   fullWidth?: boolean;
@@ -19,7 +18,6 @@ interface HsPillButtonProps {
 export function HsPillButton({
   children,
   variant = "volt",
-  role,
   className = "",
   style,
   fullWidth = false,
@@ -81,12 +79,11 @@ export function HsPillButton({
   }
 
   const btnRole =
-    role ??
-    (variant === "volt" || variant === "orange"
+    variant === "volt" || variant === "orange"
       ? "primary"
       : variant === "tertiary"
       ? "tertiary"
-      : "secondary");
+      : "secondary";
 
   return (
     <button

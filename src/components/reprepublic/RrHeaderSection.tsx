@@ -52,7 +52,7 @@ export function RrHeaderSection() {
         </nav>
 
         <div className={styles.rrDesktopNav}>
-          <RrRollingButton variant="primary" role="header" className="h-10 px-5 text-[14px]">
+          <RrRollingButton variant="primary" className="h-10 px-5 text-[14px]">
             {content.headerCtaLabel || "Join Today"}
           </RrRollingButton>
         </div>

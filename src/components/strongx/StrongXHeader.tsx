@@ -103,7 +103,7 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
             </span>
           ) : (
             <span
-              data-sk-btn="header"
+              data-sk-btn="primary"
               className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-bold uppercase tracking-wide"
               style={{
                 backgroundColor: "var(--color-btn-bg, var(--color-yellow, #efd915))",

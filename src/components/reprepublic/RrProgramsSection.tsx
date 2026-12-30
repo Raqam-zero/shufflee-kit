@@ -188,9 +188,8 @@ export function RrProgramsSection() {
                     <Dialog.Trigger asChild>
                       <button
                         type="button"
-                        data-sk-btn="tertiary"
                         style={{ color: "var(--color-text, #f5f5f0)" }}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 text-[14px] font-medium underline opacity-80 underline-offset-4 transition-opacity hover:opacity-100 cursor-pointer"
+                        className="inline-flex items-center gap-2 text-[14px] font-medium underline opacity-80 underline-offset-4 transition-opacity hover:opacity-100 cursor-pointer"
                       >
                         Customize &amp; reorder your training stack
                       </button>
@@ -217,7 +216,6 @@ export function RrProgramsSection() {
                           <Dialog.Close asChild>
                             <button
                               type="button"
-                              data-sk-btn="icon"
                               aria-label="Close program planner"
                               className="flex h-9 w-9 items-center justify-center rounded-[6px] opacity-80 hover:opacity-100"
                             >
