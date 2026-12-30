@@ -91,51 +91,32 @@ export function PagesPopover({
               : "border-[#ECEFF4] bg-white text-[#161E2E] shadow-[0_1px_5px_rgba(15,23,42,0.07)]"
           }`}
         >
-          <span className="truncate px-14 font-medium tracking-[-0.005em]">
+          <span className="truncate px-10 font-medium tracking-[-0.005em]">
             {activeFilename}
           </span>
-          <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
-            {!open && (
-              <span
-                className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] ${
-                  isDark
-                    ? "bg-[#2A2A2A] text-[#A3A3A3]"
-                    : "bg-[#EEF1F5] text-[#536387]"
-                }`}
-              >
-                <PageSettingsGearIcon width={14} height={14} />
-              </span>
-            )}
-            <span
-              className={`inline-flex h-[26px] ${
-                open ? "w-[26px] rounded-[6px]" : "w-[20px]"
-              } items-center justify-center transition-transform duration-150 ${
-                open
-                  ? isDark
-                    ? "bg-[#2A2A2A] text-[#E5E5E5]"
-                    : "bg-[#EEF1F5] text-[#475569]"
-                  : isDark
-                    ? "text-[#A3A3A3]"
-                    : "text-[#536387]"
-              }`}
+          <span
+            className={`absolute right-1.5 top-1/2 inline-flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-[6px] border ${
+              isDark
+                ? "border-[#363636] bg-[#262626] text-[#A3A3A3]"
+                : "border-[#E2E8F0]/80 bg-[#F4F6FA] text-[#536387]"
+            }`}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
             >
-              <svg
-                width="11"
-                height="11"
-                viewBox="0 0 12 12"
-                fill="none"
-                aria-hidden="true"
-                className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
-              >
-                <path
-                  d="M3 4.5L6 7.5L9 4.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+              <path
+                d="M6 9l6 6 6-6"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
         </button>
       </Popover.Trigger>
