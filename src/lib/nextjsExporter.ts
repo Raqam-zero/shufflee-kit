@@ -1,13 +1,15 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { sanitizeSiteConfig } from "@/lib/ssrState";
+import { getFontPairing } from "@/lib/tokens";
 import { SiteConfig, SitePage } from "@/types/shufflekit";
 
 interface SectionMeta {
   importPath: string;
   exportName: string;
   category: string;
-  propsMode: "none" | "compact";
+  propsMode: "none" | "compact" | "fm-header";
+  extraStagePaddingBottom?: string;
 }
 
 export const EXPORT_SECTION_META: Record<string, SectionMeta> = {
@@ -43,94 +45,96 @@ export const EXPORT_SECTION_META: Record<string, SectionMeta> = {
     propsMode: "none",
   },
   "fm-header-01": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmCintraHeader",
+    importPath: "@/components/navbars/Navbar01",
+    exportName: "Navbar01",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-02": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmPlatformHeader",
+    importPath: "@/components/navbars/Navbar02",
+    exportName: "Navbar02",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-03": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmAiventraHeader",
+    importPath: "@/components/navbars/Navbar03",
+    exportName: "Navbar03",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-04": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmSorbetHeader",
+    importPath: "@/components/navbars/Navbar04",
+    exportName: "Navbar04",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-05": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmMorelleHeader",
+    importPath: "@/components/navbars/Navbar05",
+    exportName: "Navbar05",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-06": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmVeliaHeader",
+    importPath: "@/components/navbars/Navbar06",
+    exportName: "Navbar06",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-07": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmSpectorHeader",
+    importPath: "@/components/navbars/Navbar07",
+    exportName: "Navbar07",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-08": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmFinveroHeader",
+    importPath: "@/components/navbars/Navbar08",
+    exportName: "Navbar08",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
+    extraStagePaddingBottom: "14px",
   },
   "fm-header-09": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmKidoliaHeader",
+    importPath: "@/components/navbars/Navbar09",
+    exportName: "Navbar09",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-10": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmGreenShiftHeader",
+    importPath: "@/components/navbars/Navbar10",
+    exportName: "Navbar10",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-11": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmEditoraHeader",
+    importPath: "@/components/navbars/Navbar11",
+    exportName: "Navbar11",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-12": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmSabiHeader",
+    importPath: "@/components/navbars/Navbar12",
+    exportName: "Navbar12",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
+    extraStagePaddingBottom: "8px",
   },
   "fm-header-13": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmShadeHeader",
+    importPath: "@/components/navbars/Navbar13",
+    exportName: "Navbar13",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-14": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmAgelHeader",
+    importPath: "@/components/navbars/Navbar14",
+    exportName: "Navbar14",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
   "fm-header-15": {
-    importPath: "@/components/navbars/HeaderRegistryWrappers",
-    exportName: "FmNordAHeader",
+    importPath: "@/components/navbars/Navbar15",
+    exportName: "Navbar15",
     category: "header",
-    propsMode: "none",
+    propsMode: "fm-header",
   },
 
   // Heroes
@@ -421,21 +425,30 @@ export const EXPORT_SECTION_META: Record<string, SectionMeta> = {
 };
 
 function resolvePagesForExport(config: SiteConfig): SitePage[] {
-  if (config.pages && config.pages.length > 0) {
-    const activePageId = config.pages.some((p) => p.id === config.activePageId)
-      ? (config.activePageId as string)
-      : config.pages[0].id;
-    return config.pages.map((p) =>
-      p.id === activePageId ? { ...p, sections: config.sections } : p
-    );
-  }
-  return [
-    {
-      id: "page_index",
-      filename: "index",
-      sections: config.sections,
-    },
-  ];
+  const sourcePages =
+    config.pages && config.pages.length > 0
+      ? (() => {
+          const activePageId = config.pages.some((p) => p.id === config.activePageId)
+            ? (config.activePageId as string)
+            : config.pages[0].id;
+          return config.pages.map((p) =>
+            p.id === activePageId ? { ...p, sections: config.sections } : p
+          );
+        })()
+      : [
+          {
+            id: "page_index",
+            filename: "index",
+            sections: config.sections,
+          },
+        ];
+
+  // Keep only visible sections in exported pages
+  return sourcePages.map((p) => ({
+    ...p,
+    filename: p.filename.trim().replace(/\.html?$/i, "") || "index",
+    sections: p.sections.filter((s) => !s.hidden),
+  }));
 }
 
 function pageFilenameToRouteSegments(filename: string): string[] {
@@ -502,6 +515,242 @@ function extractLocalSpecifiers(source: string): string[] {
   return Array.from(specifiers);
 }
 
+function extractNamedImportsForModule(
+  source: string,
+  moduleBasename: string
+): Set<string> {
+  const symbols = new Set<string>();
+  const re = new RegExp(
+    `import\\s*\\{([^}]+)\\}\\s*from\\s*["'][^"']*${moduleBasename}["']`,
+    "g"
+  );
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(source)) !== null) {
+    const parts = m[1].split(",");
+    for (const part of parts) {
+      const clean = part
+        .trim()
+        .replace(/^type\s+/, "")
+        .split(/\s+as\s+/)[0]
+        .trim();
+      if (clean) symbols.add(clean);
+    }
+  }
+  return symbols;
+}
+
+/**
+ * Splits a TypeScript data module into top-level export blocks by tracking
+ * braces/brackets/parens/strings/comments accurately, and retains only
+ * interfaces/types plus `export const` blocks that are actually imported.
+ */
+function pruneDataModuleSource(
+  rawSource: string,
+  usedSymbols: Set<string>,
+  usedAssetsSubkeys?: Set<string>
+): string {
+  const blocks: {
+    kind: "interface" | "type" | "const" | "other";
+    name: string;
+    text: string;
+  }[] = [];
+
+  const len = rawSource.length;
+  let i = 0;
+
+  while (i < len) {
+    // Skip leading whitespace
+    const start = i;
+    while (i < len && /\s/.test(rawSource[i])) i++;
+    if (i >= len) break;
+
+    const rest = rawSource.slice(i);
+    const constMatch = rest.match(/^export\s+const\s+([A-Za-z0-9_]+)/);
+    const ifaceMatch = rest.match(/^export\s+interface\s+([A-Za-z0-9_]+)/);
+    const typeMatch = rest.match(/^export\s+type\s+([A-Za-z0-9_]+)/);
+
+    let depthBrace = 0;
+    let depthBracket = 0;
+    let depthParen = 0;
+    let inString: string | null = null;
+    let inLineComment = false;
+    let inBlockComment = false;
+    let sawEquals = false;
+
+    while (i < len) {
+      const ch = rawSource[i];
+      const next = rawSource[i + 1];
+
+      if (inLineComment) {
+        if (ch === "\n") inLineComment = false;
+        i++;
+        continue;
+      }
+      if (inBlockComment) {
+        if (ch === "*" && next === "/") {
+          inBlockComment = false;
+          i += 2;
+          continue;
+        }
+        i++;
+        continue;
+      }
+      if (inString) {
+        if (ch === "\\") {
+          i += 2;
+          continue;
+        }
+        if (ch === inString) inString = null;
+        i++;
+        continue;
+      }
+
+      if (ch === "/" && next === "/") {
+        inLineComment = true;
+        i += 2;
+        continue;
+      }
+      if (ch === "/" && next === "*") {
+        inBlockComment = true;
+        i += 2;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === "`") {
+        inString = ch;
+        i++;
+        continue;
+      }
+
+      if (ch === "=" && depthBrace === 0 && depthBracket === 0 && depthParen === 0) {
+        sawEquals = true;
+      }
+      if (ch === "{") depthBrace++;
+      else if (ch === "}") {
+        depthBrace--;
+        if (ifaceMatch && depthBrace === 0) {
+          i++;
+          break;
+        }
+      } else if (ch === "[") depthBracket++;
+      else if (ch === "]") depthBracket--;
+      else if (ch === "(") depthParen++;
+      else if (ch === ")") depthParen--;
+      else if (
+        ch === ";" &&
+        depthBrace === 0 &&
+        depthBracket === 0 &&
+        depthParen === 0 &&
+        (sawEquals || typeMatch || (!ifaceMatch && !constMatch))
+      ) {
+        i++;
+        break;
+      }
+      i++;
+    }
+
+    const blockText = rawSource.slice(start, i);
+    if (constMatch) {
+      blocks.push({ kind: "const", name: constMatch[1], text: blockText });
+    } else if (ifaceMatch) {
+      blocks.push({ kind: "interface", name: ifaceMatch[1], text: blockText });
+    } else if (typeMatch) {
+      blocks.push({ kind: "type", name: typeMatch[1], text: blockText });
+    } else {
+      blocks.push({ kind: "other", name: "", text: blockText });
+    }
+  }
+
+  // If a kept const (like STATS_MARQUEE_ITEMS) references ASSETS.<subkey>, ensure ASSETS and those subkeys are kept
+  const effectiveSymbols = new Set(usedSymbols);
+  const effectiveAssetKeys = new Set(usedAssetsSubkeys ?? []);
+
+  for (const b of blocks) {
+    if (b.kind === "const" && effectiveSymbols.has(b.name) && b.name !== "ASSETS") {
+      const assetRefRe = /\bASSETS\.([A-Za-z0-9_]+)/g;
+      let m: RegExpExecArray | null;
+      while ((m = assetRefRe.exec(b.text)) !== null) {
+        effectiveSymbols.add("ASSETS");
+        effectiveAssetKeys.add(m[1]);
+      }
+    }
+  }
+
+  const keptParts: string[] = [];
+  for (const b of blocks) {
+    if (b.kind !== "const") {
+      keptParts.push(b.text);
+      continue;
+    }
+    if (!effectiveSymbols.has(b.name)) continue;
+
+    if (b.name === "ASSETS" && usedAssetsSubkeys) {
+      keptParts.push(pruneRepRepublicAssetsBlock(b.text, effectiveAssetKeys));
+    } else {
+      keptParts.push(b.text);
+    }
+  }
+
+  return `${keptParts.join("\n").trim()}\n`;
+}
+
+function pruneRepRepublicAssetsBlock(
+  assetsBlock: string,
+  usedKeys: Set<string>
+): string {
+  // Parse top-level entries inside `export const ASSETS = { ... } as const;`
+  const openBrace = assetsBlock.indexOf("{");
+  const closeBrace = assetsBlock.lastIndexOf("}");
+  if (openBrace === -1 || closeBrace === -1) return assetsBlock;
+
+  const prefix = assetsBlock.slice(0, openBrace + 1);
+  const inner = assetsBlock.slice(openBrace + 1, closeBrace);
+  const suffix = assetsBlock.slice(closeBrace);
+
+  const entries: { key: string; text: string }[] = [];
+  let idx = 0;
+  while (idx < inner.length) {
+    while (idx < inner.length && /[\s,]/.test(inner[idx])) idx++;
+    if (idx >= inner.length) break;
+    const keyMatch = inner.slice(idx).match(/^([A-Za-z0-9_]+)\s*:/);
+    if (!keyMatch) break;
+    const entryStart = idx;
+    const key = keyMatch[1];
+    idx += keyMatch[0].length;
+    while (idx < inner.length && /\s/.test(inner[idx])) idx++;
+
+    if (inner[idx] === "{") {
+      let depth = 0;
+      let inStr: string | null = null;
+      while (idx < inner.length) {
+        const ch = inner[idx];
+        if (inStr) {
+          if (ch === "\\") {
+            idx += 2;
+            continue;
+          }
+          if (ch === inStr) inStr = null;
+        } else {
+          if (ch === '"' || ch === "'" || ch === "`") inStr = ch;
+          else if (ch === "{") depth++;
+          else if (ch === "}") {
+            depth--;
+            if (depth === 0) {
+              idx++;
+              break;
+            }
+          }
+        }
+        idx++;
+      }
+    }
+    if (inner[idx] === ",") idx++;
+    entries.push({ key, text: inner.slice(entryStart, idx) });
+  }
+
+  const kept = entries.filter((e) => usedKeys.has(e.key)).map((e) => `  ${e.text.trim()}`);
+  return `${prefix}\n${kept.join("\n")}\n${suffix}`;
+}
+
 function extractExternalPackages(source: string): string[] {
   const pkgs = new Set<string>();
   const importRe = /(?:import|export)\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']/g;
@@ -544,12 +793,347 @@ function extractPublicAssetPaths(text: string): string[] {
   return Array.from(found);
 }
 
+function extractFontVarsFromSource(text: string): Set<string> {
+  const vars = new Set<string>();
+  const re = /var\((--font-[a-z0-9-]+)\)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    vars.add(m[1]);
+  }
+  return vars;
+}
+
+function generateCleanGlobalsCss(rawGlobalsCss: string): string {
+  const marker = "/* ==========================================================================\n   StrongX 3-Layer Animation System";
+  const idx = rawGlobalsCss.indexOf(marker);
+  const siteCssBody =
+    idx >= 0 ? rawGlobalsCss.slice(idx) : rawGlobalsCss;
+
+  return `@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+${siteCssBody}`;
+}
+
+interface FontDefEntry {
+  cssVar: string;
+  constName: string;
+  kind: "local" | "google";
+  googleImport?: string;
+  code: string;
+}
+
+const FONT_DEFINITIONS: readonly FontDefEntry[] = [
+  {
+    cssVar: "--font-basier",
+    constName: "basierCircle",
+    kind: "local",
+    code: `const basierCircle = localFont({
+  src: [
+    { path: "../../public/fonts/basiercircle-regular-webfont.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/basiercircle-medium-webfont.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/basiercircle-semibold-webfont.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/basiercircle-bold-webfont.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-basier",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-unbounded",
+    constName: "unbounded",
+    kind: "google",
+    googleImport: "Unbounded",
+    code: `const unbounded = Unbounded({
+  subsets: ["latin"],
+  variable: "--font-unbounded",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-geist",
+    constName: "geist",
+    kind: "local",
+    code: `const geist = localFont({
+  src: [
+    { path: "../../public/fonts/geist-400.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/geist-500.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/geist-600.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/geist-700.woff2", weight: "700", style: "normal" },
+    { path: "../../public/fonts/geist-900.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-geist",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-jetbrains-mono",
+    constName: "jetbrainsMono",
+    kind: "local",
+    code: `const jetbrainsMono = localFont({
+  src: [
+    { path: "../../public/fonts/jetbrains-mono-500.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/jetbrains-mono-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-clash-grotesk",
+    constName: "clashGrotesk",
+    kind: "local",
+    code: `const clashGrotesk = localFont({
+  src: [
+    { path: "../../public/fonts/clash-grotesk-600.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/clash-grotesk-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-clash-grotesk",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-inter-display",
+    constName: "interDisplay",
+    kind: "local",
+    code: `const interDisplay = localFont({
+  src: [
+    { path: "../../public/fonts/inter-display-400.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/inter-display-500.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/inter-display-600.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/inter-display-700.woff2", weight: "700", style: "normal" },
+    { path: "../../public/fonts/inter-display-800.woff2", weight: "800", style: "normal" },
+    { path: "../../public/fonts/inter-display-900.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-inter-display",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-roboto",
+    constName: "roboto",
+    kind: "google",
+    googleImport: "Roboto",
+    code: `const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-roboto",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-cairo",
+    constName: "cairo",
+    kind: "google",
+    googleImport: "Cairo",
+    code: `const cairo = Cairo({
+  subsets: ["arabic", "latin"],
+  variable: "--font-cairo",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-ibm-arabic",
+    constName: "ibmArabic",
+    kind: "google",
+    googleImport: "IBM_Plex_Sans_Arabic",
+    code: `const ibmArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-arabic",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-oswald",
+    constName: "oswald",
+    kind: "google",
+    googleImport: "Oswald",
+    code: `const oswald = Oswald({
+  subsets: ["latin"],
+  variable: "--font-oswald",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-inter",
+    constName: "inter",
+    kind: "google",
+    googleImport: "Inter",
+    code: `const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-space-grotesk",
+    constName: "spaceGrotesk",
+    kind: "google",
+    googleImport: "Space_Grotesk",
+    code: `const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-dm-sans",
+    constName: "dmSans",
+    kind: "google",
+    googleImport: "DM_Sans",
+    code: `const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-playfair",
+    constName: "playfair",
+    kind: "google",
+    googleImport: "Playfair_Display",
+    code: `const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-playfair",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-jakarta",
+    constName: "plusJakarta",
+    kind: "google",
+    googleImport: "Plus_Jakarta_Sans",
+    code: `const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-syne",
+    constName: "syne",
+    kind: "google",
+    googleImport: "Syne",
+    code: `const syne = Syne({
+  subsets: ["latin"],
+  variable: "--font-syne",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-poppins",
+    constName: "poppins",
+    kind: "google",
+    googleImport: "Poppins",
+    code: `const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-poppins",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-tektur",
+    constName: "tektur",
+    kind: "google",
+    googleImport: "Tektur",
+    code: `const tektur = Tektur({
+  subsets: ["latin"],
+  variable: "--font-tektur",
+  display: "swap",
+});`,
+  },
+  {
+    cssVar: "--font-zilla-slab",
+    constName: "zillaSlab",
+    kind: "google",
+    googleImport: "Zilla_Slab",
+    code: `const zillaSlab = Zilla_Slab({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-zilla-slab",
+  display: "swap",
+});`,
+  },
+];
+
+function generatePrunedLayoutSource(
+  usedFontVars: Set<string>,
+  siteName: string,
+  tagline: string
+): string {
+  const activeDefs = FONT_DEFINITIONS.filter((f) => usedFontVars.has(f.cssVar));
+  const hasLocal = activeDefs.some((f) => f.kind === "local");
+  const googleNames = activeDefs
+    .filter((f) => f.kind === "google" && f.googleImport)
+    .map((f) => f.googleImport as string);
+
+  const importLines: string[] = [`import type { Metadata } from "next";`];
+  if (hasLocal) {
+    importLines.push(`import localFont from "next/font/local";`);
+  }
+  if (googleNames.length > 0) {
+    importLines.push(
+      `import {\n  ${googleNames.join(",\n  ")},\n} from "next/font/google";`
+    );
+  }
+  importLines.push(`import { LanguageProvider } from "@/context/LanguageContext";`);
+  importLines.push(`import "./globals.css";`);
+
+  const fontBlocks = activeDefs.map((f) => f.code).join("\n\n");
+  const classList = activeDefs.map((f) => `${f.constName}.variable`).join(",\n    ");
+
+  const safeTitle = JSON.stringify(siteName || "Next.js Site");
+  const safeDesc = JSON.stringify(tagline || "Built with ShuffleKit");
+
+  return `${importLines.join("\n")}
+
+${fontBlocks}
+
+export const metadata: Metadata = {
+  title: ${safeTitle},
+  description: ${safeDesc},
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const fontClasses = [${classList ? `\n    ${classList},\n  ` : ""}].join(" ");
+
+  return (
+    <html lang="en"${classList ? " className={fontClasses}" : ""}>
+      <body className="antialiased overflow-x-hidden">
+        <LanguageProvider initialLang="en">{children}</LanguageProvider>
+      </body>
+    </html>
+  );
+}
+`;
+}
+
 function generateExportedSectionRegistry(usedSectionIds: string[]): string {
   const uniqueIds = Array.from(new Set(usedSectionIds)).filter(
     (id) => Boolean(EXPORT_SECTION_META[id])
   );
 
-  // Group imports by importPath
+  const usesFmHeader = uniqueIds.some(
+    (id) => EXPORT_SECTION_META[id].propsMode === "fm-header"
+  );
+
   const importsByPath = new Map<string, Set<string>>();
   for (const id of uniqueIds) {
     const meta = EXPORT_SECTION_META[id];
@@ -559,18 +1143,55 @@ function generateExportedSectionRegistry(usedSectionIds: string[]): string {
   }
 
   const importLines: string[] = [];
+  if (usesFmHeader) {
+    importLines.push(`import { useSiteConfig } from "@/context/SiteConfigContext";`);
+    importLines.push(`import headerStyles from "@/components/navbars/HeaderWrapper.module.css";`);
+  }
   for (const [impPath, names] of importsByPath.entries()) {
     importLines.push(
       `import { ${Array.from(names).sort().join(", ")} } from "${impPath}";`
     );
   }
 
+  const fmHelper = usesFmHeader
+    ? `
+function FmHeaderStage({
+  Component,
+  paddingBottom,
+}: {
+  Component: React.ComponentType<{ brandName?: string; ctaLabel?: string; unified?: boolean }>;
+  paddingBottom?: string;
+}) {
+  const { content } = useSiteConfig();
+  return React.createElement(
+    "div",
+    {
+      className: \`\${headerStyles.fmHeaderStage} \${headerStyles.skUnifiedHeader}\`,
+      style: paddingBottom ? { paddingBottom } : undefined,
+    },
+    React.createElement(Component, {
+      brandName: content.siteName || "StrongX",
+      ctaLabel: content.headerCtaLabel || "Join Now",
+      unified: true,
+    })
+  );
+}
+`
+    : "";
+
   const entryLines = uniqueIds.map((id) => {
     const meta = EXPORT_SECTION_META[id];
-    const renderBody =
-      meta.propsMode === "compact"
-        ? `({ compact }) => React.createElement(${meta.exportName}, { compact })`
-        : `() => React.createElement(${meta.exportName})`;
+    let renderBody: string;
+    if (meta.propsMode === "compact") {
+      renderBody = `({ compact }) => React.createElement(${meta.exportName}, { compact })`;
+    } else if (meta.propsMode === "fm-header") {
+      const pbArg = meta.extraStagePaddingBottom
+        ? `, paddingBottom: ${JSON.stringify(meta.extraStagePaddingBottom)}`
+        : "";
+      renderBody = `() => React.createElement(FmHeaderStage, { Component: ${meta.exportName}${pbArg} })`;
+    } else {
+      renderBody = `() => React.createElement(${meta.exportName})`;
+    }
     return `  "${id}": {
     id: "${id}",
     category: "${meta.category}",
@@ -589,7 +1210,7 @@ export interface ExportedSectionEntry {
   category: SectionCategory;
   component: React.ComponentType<SectionComponentProps>;
 }
-
+${fmHelper}
 const SECTION_MAP: Record<string, ExportedSectionEntry> = {
 ${entryLines.join("\n")}
 };
@@ -874,23 +1495,19 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
 `;
 }
 
-function generateLayoutSource(
-  rawLayout: string,
-  siteName: string,
-  tagline: string
-): string {
-  const safeTitle = JSON.stringify(siteName || "ShuffleKit Next.js Site");
-  const safeDesc = JSON.stringify(
-    tagline || "Exported Next.js TypeScript website built with ShuffleKit."
-  );
+function generateCleanTailwindConfig(): string {
+  return `import type { Config } from "tailwindcss";
 
-  return rawLayout.replace(
-    /export const metadata: Metadata = \{[\s\S]*?\};/,
-    `export const metadata: Metadata = {
-  title: ${safeTitle},
-  description: ${safeDesc},
-};`
-  );
+const config: Config = {
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+};
+
+export default config;
+`;
 }
 
 function generatePackageJson(
@@ -954,13 +1571,13 @@ function generateReadme(siteName: string, pages: SitePage[]): string {
     .map((p) => {
       const segs = pageFilenameToRouteSegments(p.filename);
       const route = segs.length === 0 ? "/" : `/${segs.join("/")}`;
-      return `- \`${route}\` (${p.sections.filter((s) => !s.hidden).length} sections)`;
+      return `- \`${route}\` (${p.sections.length} sections)`;
     })
     .join("\n");
 
   return `# ${siteName}
 
-Exported **Next.js (App Router + TypeScript TSX)** project generated by ShuffleKit.
+Next.js (App Router + TypeScript TSX) project exported from canvas.
 
 ## Pages Included
 ${pageList}
@@ -1002,9 +1619,7 @@ export async function buildNextJsExportBundle(
   const pages = resolvePagesForExport(sanitized);
 
   const usedSectionIds = Array.from(
-    new Set(
-      pages.flatMap((p) => p.sections.filter((s) => !s.hidden).map((s) => s.sectionId))
-    )
+    new Set(pages.flatMap((p) => p.sections.map((s) => s.sectionId)))
   ).filter((id) => Boolean(EXPORT_SECTION_META[id]));
 
   if (usedSectionIds.length === 0) {
@@ -1012,32 +1627,39 @@ export async function buildNextJsExportBundle(
   }
 
   const files: Record<string, string> = {};
-  const effectiveName = (projectName || sanitized.content.siteName || "shufflekit-site").trim();
+  const effectiveName = (
+    projectName ||
+    sanitized.content.siteName ||
+    "nextjs-site"
+  ).trim();
   const projectSlug = slugifyProjectName(effectiveName);
 
-  // Seed files that must be traced for local imports & assets
+  // Seed ONLY the runtime files & used section components
   const seedFiles = new Set<string>([
     "src/types/shufflekit.ts",
     "src/lib/tokens.ts",
     "src/context/LanguageContext.tsx",
     "src/context/SiteConfigContext.tsx",
     "src/components/canvas/CanvasScrollContext.tsx",
-    "src/components/sections/AnimatedWords.tsx",
     "src/components/sections/MotionWrapper.tsx",
   ]);
 
+  let usesFmHeader = false;
   for (const id of usedSectionIds) {
     const meta = EXPORT_SECTION_META[id];
+    if (meta.propsMode === "fm-header") usesFmHeader = true;
     const rel = meta.importPath.replace(/^@\//, "src/");
     const resolved = await resolveExistingSourceFile(rootDir, rel);
     if (resolved) seedFiles.add(resolved);
   }
+  if (usesFmHeader) {
+    seedFiles.add("src/components/navbars/HeaderWrapper.module.css");
+  }
 
-  // BFS transitive closure of all local imports
+  // BFS transitive closure of local imports from ONLY the canvas sections
   const visitedFiles = new Map<string, string>();
   const queue = Array.from(seedFiles);
   const externalPackages = new Set<string>();
-  const publicAssets = new Set<string>(["/favicon.ico"]);
 
   while (queue.length > 0) {
     const relPath = queue.shift()!;
@@ -1055,9 +1677,6 @@ export async function buildNextJsExportBundle(
 
     for (const pkg of extractExternalPackages(content)) {
       externalPackages.add(pkg);
-    }
-    for (const asset of extractPublicAssetPaths(content)) {
-      publicAssets.add(asset);
     }
 
     if (!relPath.endsWith(".css")) {
@@ -1078,13 +1697,79 @@ export async function buildNextJsExportBundle(
     }
   }
 
-  // Scan siteConfig JSON for any custom /images /videos /icons /assets URLs
-  const configJson = JSON.stringify(sanitized);
-  for (const asset of extractPublicAssetPaths(configJson)) {
+  // Prune shared *Data.ts files so ONLY data/assets for used canvas sections remain
+  const nonDataSources = Array.from(visitedFiles.entries())
+    .filter(
+      ([p]) =>
+        !p.endsWith("heavysetData.ts") &&
+        !p.endsWith("repRepublicData.ts") &&
+        !p.endsWith("shiftData.ts")
+    )
+    .map(([, c]) => c)
+    .join("\n");
+
+  for (const dataRelPath of [
+    "src/components/heavyset/heavysetData.ts",
+    "src/components/shift/shiftData.ts",
+    "src/components/reprepublic/repRepublicData.ts",
+  ]) {
+    const rawData = visitedFiles.get(dataRelPath);
+    if (!rawData) continue;
+
+    const baseName = path.basename(dataRelPath, ".ts");
+    const usedSymbols = extractNamedImportsForModule(nonDataSources, baseName);
+
+    let usedAssetSubkeys: Set<string> | undefined;
+    if (baseName === "repRepublicData") {
+      usedAssetSubkeys = new Set<string>();
+      const assetRe = /\bASSETS\.([A-Za-z0-9_]+)/g;
+      let m: RegExpExecArray | null;
+      while ((m = assetRe.exec(nonDataSources)) !== null) {
+        usedAssetSubkeys.add(m[1]);
+      }
+    }
+
+    visitedFiles.set(
+      dataRelPath,
+      pruneDataModuleSource(rawData, usedSymbols, usedAssetSubkeys)
+    );
+  }
+
+  // Collect public assets ONLY from the pruned visitedFiles + exported siteConfig
+  const publicAssets = new Set<string>();
+  for (const [relPath, content] of visitedFiles.entries()) {
+    if (relPath === "src/lib/tokens.ts") continue;
+    for (const asset of extractPublicAssetPaths(content)) {
+      publicAssets.add(asset);
+    }
+  }
+
+  // Baked siteConfig.ts with ONLY active pages & visible sections
+  const cleanedContent = {
+    ...sanitized.content,
+    heroImage:
+      sanitized.content.heroImage === "/images/powergym/carousel/slide-1.jpg"
+        ? ""
+        : sanitized.content.heroImage,
+  };
+  const normalizedExportConfig: SiteConfig = {
+    version: 1,
+    sections: pages[0]?.sections ?? [],
+    pages: pages.map((p) => ({
+      id: p.id,
+      filename: p.filename,
+      sections: p.sections,
+    })),
+    activePageId: pages[0]?.id,
+    settings: sanitized.settings,
+    content: cleanedContent,
+  };
+
+  for (const asset of extractPublicAssetPaths(JSON.stringify(normalizedExportConfig))) {
     publicAssets.add(asset);
   }
 
-  // Write all traced source files
+  // Write all traced (and pruned) source files
   for (const [relPath, content] of visitedFiles.entries()) {
     files[relPath] = content;
   }
@@ -1094,12 +1779,6 @@ export async function buildNextJsExportBundle(
     generateExportedSectionRegistry(usedSectionIds);
 
   // Baked siteConfig.ts
-  const normalizedExportConfig: SiteConfig = {
-    ...sanitized,
-    pages,
-    activePageId: pages[0]?.id,
-    sections: pages[0]?.sections ?? sanitized.sections,
-  };
   files["src/data/siteConfig.ts"] =
     `import type { SiteConfig } from "@/types/shufflekit";\n\nexport const siteConfig: SiteConfig = ${JSON.stringify(
       normalizedExportConfig,
@@ -1108,7 +1787,8 @@ export async function buildNextJsExportBundle(
     )};\n`;
 
   // PageRenderer.tsx
-  files["src/components/PageRenderer.tsx"] = generatePageRendererSource();
+  const pageRendererCode = generatePageRendererSource();
+  files["src/components/PageRenderer.tsx"] = pageRendererCode;
 
   // Determine index page & additional pages
   const indexPage =
@@ -1135,25 +1815,44 @@ export async function buildNextJsExportBundle(
       )} />;\n}\n`;
   }
 
-  // Layout & globals.css
-  const rawLayout = await fs.readFile(path.join(rootDir, "src/app/layout.tsx"), "utf8");
-  for (const asset of extractPublicAssetPaths(rawLayout)) {
-    publicAssets.add(asset);
+  // Collect ONLY font CSS variables actually used by active font pairing & exported components
+  const usedFontVars = new Set<string>();
+  const activePairing = getFontPairing(sanitized.settings.fontPairingId);
+  for (const fv of extractFontVarsFromSource(
+    `${activePairing.headingVar} ${activePairing.bodyVar}`
+  )) {
+    usedFontVars.add(fv);
   }
-  files["src/app/layout.tsx"] = generateLayoutSource(
-    rawLayout,
+  for (const [relPath, content] of visitedFiles.entries()) {
+    if (relPath === "src/lib/tokens.ts") continue;
+    for (const fv of extractFontVarsFromSource(content)) {
+      usedFontVars.add(fv);
+    }
+  }
+  // If StrongX sections are used, include Arabic fonts used by language toggle
+  if (usedSectionIds.some((id) => id.startsWith("sx-"))) {
+    usedFontVars.add("--font-cairo");
+    usedFontVars.add("--font-ibm-arabic");
+  }
+
+  const generatedLayout = generatePrunedLayoutSource(
+    usedFontVars,
     effectiveName,
     sanitized.content.tagline
   );
+  files["src/app/layout.tsx"] = generatedLayout;
 
+  // Extract ONLY the .woff2 font files used by the pruned layout.tsx
+  for (const asset of extractPublicAssetPaths(generatedLayout)) {
+    publicAssets.add(asset);
+  }
+
+  // Clean site-only globals.css (no editor UI styles or fontello/sidebar fonts)
   const rawGlobalsCss = await fs.readFile(
     path.join(rootDir, "src/app/globals.css"),
     "utf8"
   );
-  for (const asset of extractPublicAssetPaths(rawGlobalsCss)) {
-    publicAssets.add(asset);
-  }
-  files["src/app/globals.css"] = rawGlobalsCss;
+  files["src/app/globals.css"] = generateCleanGlobalsCss(rawGlobalsCss);
 
   // Config files
   const rootPkgRaw = await fs.readFile(path.join(rootDir, "package.json"), "utf8");
@@ -1179,9 +1878,10 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 `;
 
+  files["tailwind.config.ts"] = generateCleanTailwindConfig();
+
   for (const cfgFile of [
     "tsconfig.json",
-    "tailwind.config.ts",
     "postcss.config.mjs",
     "eslint.config.mjs",
   ]) {
@@ -1196,10 +1896,7 @@ export default nextConfig;
     `# dependencies\n/node_modules\n/.pnp\n.pnp.*\n\n# next.js\n/.next/\n/out/\n\n# production\n/build\n\n# misc\n.DS_Store\n*.pem\nnpm-debug.log*\n.env*.local\n.vercel\n*.tsbuildinfo\nnext-env.d.ts\n`;
   files["README.md"] = generateReadme(effectiveName, pages);
 
-  const totalSections = pages.reduce(
-    (sum, p) => sum + p.sections.filter((s) => !s.hidden).length,
-    0
-  );
+  const totalSections = pages.reduce((sum, p) => sum + p.sections.length, 0);
 
   return {
     filename: `${projectSlug}-nextjs-tsx.zip`,
