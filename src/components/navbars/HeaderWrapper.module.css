@@ -1,0 +1,52 @@
+.fmHeaderStage {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+}
+
+.fmHeaderStage > header,
+.fmHeaderStage > div[data-navbar] {
+  position: relative !important;
+  top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Container-query responsive rules so 390px Mobile & Drawer previews behave accurately inside .sk-canvas */
+@container sk-viewport (max-width: 767px) {
+  .fmHeaderStage :global(.md\:flex),
+  .fmHeaderStage :global(.md\:inline-flex),
+  .fmHeaderStage :global(.md\:block) {
+    display: none !important;
+  }
+
+  .fmHeaderStage :global(.md\:hidden) {
+    display: flex !important;
+  }
+
+  .fmHeaderStage :global(.md\:px-\[48px\]),
+  .fmHeaderStage :global(.md\:px-\[40px\]),
+  .fmHeaderStage :global(.md\:px-\[32px\]),
+  .fmHeaderStage :global(.md\:px-\[24px\]),
+  .fmHeaderStage :global(.md\:px-\[20px\]) {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}
+
+@container sk-viewport (min-width: 768px) {
+  .fmHeaderStage :global(.md\:flex) {
+    display: flex !important;
+  }
+
+  .fmHeaderStage :global(.md\:inline-flex) {
+    display: inline-flex !important;
+  }
+
+  .fmHeaderStage :global(.md\:block) {
+    display: block !important;
+  }
+
+  .fmHeaderStage :global(.md\:hidden) {
+    display: none !important;
+  }
+}

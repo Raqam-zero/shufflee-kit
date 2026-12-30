@@ -55,6 +55,23 @@ import { ShiftPricingSection } from "@/components/shift/ShiftPricingSection";
 import { ShiftFaqSection } from "@/components/shift/ShiftFaqSection";
 import { ShiftJoinCtaSection } from "@/components/shift/ShiftJoinCtaSection";
 import { ShiftFooterSection } from "@/components/shift/ShiftFooterSection";
+import {
+  FmAgelHeader,
+  FmAiventraHeader,
+  FmCintraHeader,
+  FmEditoraHeader,
+  FmFinveroHeader,
+  FmGreenShiftHeader,
+  FmKidoliaHeader,
+  FmMorelleHeader,
+  FmNordAHeader,
+  FmPlatformHeader,
+  FmSabiHeader,
+  FmShadeHeader,
+  FmSorbetHeader,
+  FmSpectorHeader,
+  FmVeliaHeader,
+} from "@/components/navbars/HeaderRegistryWrappers";
 
 export const CATEGORY_LABELS: Record<SectionCategory, string> = {
   header: "Header",
@@ -132,9 +149,25 @@ const ShFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(
 const ShJoinCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftJoinCtaSection);
 const ShFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftFooterSection);
 
+const FmCintraHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmCintraHeader);
+const FmPlatformHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmPlatformHeader);
+const FmAiventraHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmAiventraHeader);
+const FmSorbetHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmSorbetHeader);
+const FmMorelleHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmMorelleHeader);
+const FmVeliaHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmVeliaHeader);
+const FmSpectorHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmSpectorHeader);
+const FmFinveroHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmFinveroHeader);
+const FmKidoliaHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmKidoliaHeader);
+const FmGreenShiftHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmGreenShiftHeader);
+const FmEditoraHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmEditoraHeader);
+const FmSabiHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmSabiHeader);
+const FmShadeHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmShadeHeader);
+const FmAgelHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmAgelHeader);
+const FmNordAHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(FmNordAHeader);
+
 /**
  * Single Source of Truth — Section Registry.
- * Includes StrongX, Heavyset, Rep Republic, and SHIFT Gym section variants across the 12 sidebar categories.
+ * Includes StrongX, Heavyset, Rep Republic, SHIFT Gym, and 15 Framer Marketplace Header variants.
  */
 export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
   {
@@ -172,6 +205,141 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Header — SHIFT Navbar",
     component: ShHeaderAdapter,
+  },
+  {
+    id: "fm-header-01",
+    category: "header",
+    name: "CINTRA Navbar",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Header — CINTRA",
+    component: FmCintraHeaderAdapter,
+  },
+  {
+    id: "fm-header-02",
+    category: "header",
+    name: "Platform Navbar",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Header — plat—form",
+    component: FmPlatformHeaderAdapter,
+  },
+  {
+    id: "fm-header-03",
+    category: "header",
+    name: "Aiventra Navbar",
+    niche: "gym",
+    styleTags: ["light", "minimal"],
+    thumbnailLabel: "Header — Aiventra",
+    component: FmAiventraHeaderAdapter,
+  },
+  {
+    id: "fm-header-04",
+    category: "header",
+    name: "Sorbet Navbar",
+    niche: "gym",
+    styleTags: ["bold"],
+    thumbnailLabel: "Header — Sorbet",
+    component: FmSorbetHeaderAdapter,
+  },
+  {
+    id: "fm-header-05",
+    category: "header",
+    name: "Morelle Navbar",
+    niche: "restaurant",
+    styleTags: ["dark", "luxury"],
+    thumbnailLabel: "Header — Morelle Restaurant",
+    component: FmMorelleHeaderAdapter,
+  },
+  {
+    id: "fm-header-06",
+    category: "header",
+    name: "Velia Navbar",
+    niche: "clinic",
+    styleTags: ["light", "minimal"],
+    thumbnailLabel: "Header — Velia",
+    component: FmVeliaHeaderAdapter,
+  },
+  {
+    id: "fm-header-07",
+    category: "header",
+    name: "Spector Navbar",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Header — SPECTOR*",
+    component: FmSpectorHeaderAdapter,
+  },
+  {
+    id: "fm-header-08",
+    category: "header",
+    name: "Finvero Navbar",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Header — finvero",
+    component: FmFinveroHeaderAdapter,
+  },
+  {
+    id: "fm-header-09",
+    category: "header",
+    name: "KIDOLIA Navbar",
+    niche: "clinic",
+    styleTags: ["light", "bold"],
+    thumbnailLabel: "Header — KIDOLIA",
+    component: FmKidoliaHeaderAdapter,
+  },
+  {
+    id: "fm-header-10",
+    category: "header",
+    name: "GreenShift Navbar",
+    niche: "gym",
+    styleTags: ["bold"],
+    thumbnailLabel: "Header — GreenShift",
+    component: FmGreenShiftHeaderAdapter,
+  },
+  {
+    id: "fm-header-11",
+    category: "header",
+    name: "EDITORA Navbar",
+    niche: "clinic",
+    styleTags: ["light", "minimal"],
+    thumbnailLabel: "Header — EDITORA",
+    component: FmEditoraHeaderAdapter,
+  },
+  {
+    id: "fm-header-12",
+    category: "header",
+    name: "Sabi Navbar",
+    niche: "clinic",
+    styleTags: ["light", "luxury"],
+    thumbnailLabel: "Header — sabi",
+    component: FmSabiHeaderAdapter,
+  },
+  {
+    id: "fm-header-13",
+    category: "header",
+    name: "SHADE Navbar",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Header — SHADE",
+    component: FmShadeHeaderAdapter,
+  },
+  {
+    id: "fm-header-14",
+    category: "header",
+    name: "Agel Navbar",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Header — AGEL",
+    component: FmAgelHeaderAdapter,
+  },
+  {
+    id: "fm-header-15",
+    category: "header",
+    name: "Nord-Å Navbar",
+    niche: "clinic",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Header — Nord-Å",
+    component: FmNordAHeaderAdapter,
   },
   {
     id: "sx-hero-1",
@@ -623,7 +791,8 @@ export function getSectionCurtainMeta(
   if (
     sectionId === "rr-header-1" ||
     sectionId === "hs-header-1" ||
-    sectionId === "sh-header-1"
+    sectionId === "sh-header-1" ||
+    sectionId.startsWith("fm-header-")
   ) {
     return {
       role: "header",
