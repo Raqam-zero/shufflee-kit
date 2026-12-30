@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import * as Popover from "@radix-ui/react-popover";
 import {
   SortableContext,
@@ -36,6 +35,33 @@ interface PageStructurePopoverProps {
   trigger?: React.ReactNode;
   side?: "top" | "bottom";
   align?: "start" | "center" | "end";
+}
+
+/** Exact shuffle.svg paths with currentColor fill so hover turns #3758F9 cleanly */
+function ShuffleGlyph({ className }: { className?: string }) {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M4.40615 3.406C4.14362 3.04975 3.72177 2.84357 3.28118 2.84357H0.468749C0.206218 2.84357 0 3.04979 0 3.31232V5.18725C0 5.44972 0.206218 5.656 0.468749 5.656H2.57806L4.03115 7.59656L5.63424 5.04662L4.40615 3.406Z"
+        fill="currentColor"
+      />
+      <path
+        d="M15.8308 3.88417C15.8214 3.88417 15.8214 3.8748 15.812 3.8748L12.0621 1.06239C11.7405 0.826552 11.3121 1.06705 11.3121 1.43743V2.84364H8.90595C8.05402 2.84364 7.71852 3.51548 7.68724 3.54673C5.43215 7.1257 3.8134 9.68453 3.41237 10.3434H0.468749C0.206218 10.3434 0 10.5496 0 10.8121V12.6871C0 12.9495 0.206218 13.1558 0.468749 13.1558H4.21862C4.6648 13.1558 5.14433 12.9377 5.41861 12.4808C5.42793 12.4714 5.42793 12.4621 5.43733 12.4527C5.45705 12.4214 9.52523 5.96307 9.7122 5.65604H11.3121V7.06226C11.3121 7.43229 11.7404 7.67326 12.0621 7.43723L15.812 4.62483C15.8213 4.62483 15.8213 4.61551 15.8308 4.61551C16.0561 4.42758 16.0567 4.07245 15.8308 3.88417Z"
+        fill="currentColor"
+      />
+      <path
+        d="M15.812 11.3745L12.0903 8.59025L12.0621 8.56209C11.7405 8.32625 11.3122 8.56675 11.3122 8.93712V10.3433H9.60907L8.66223 9.08709L7.0592 11.637L7.78102 12.5932C8.04355 12.9495 8.46539 13.1557 8.90598 13.1557H11.3122V14.5619C11.3122 14.9498 11.7657 15.1675 12.0621 14.9369L15.812 12.1245C16.062 11.9515 16.0626 11.548 15.812 11.3745Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
 }
 
 /** List-plus glyph matching Shuffle's footer row icon */
@@ -198,17 +224,16 @@ function SortableStructureRow({
           onClick={(e) => e.stopPropagation()}
           className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover/sec-row:opacity-100 focus-within:opacity-100"
         >
-
           <button
             type="button"
             disabled={index <= 0}
             onClick={() => onMove(-1)}
             aria-label="Move up"
             title="Move up"
-            className={`flex h-6 w-6 items-center justify-center rounded transition-colors disabled:opacity-30 ${
+            className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none disabled:pointer-events-none disabled:opacity-30 ${
               isDark
-                ? "text-[#9CA3AF] hover:bg-white/10 hover:text-white"
-                : "text-[#64748B] hover:bg-black/5 hover:text-[#161E2E]"
+                ? "text-[#9CA3AF] hover:text-[#3758F9]"
+                : "text-[#64748B] hover:text-[#3758F9]"
             }`}
           >
             <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
@@ -228,10 +253,10 @@ function SortableStructureRow({
             onClick={() => onMove(1)}
             aria-label="Move down"
             title="Move down"
-            className={`flex h-6 w-6 items-center justify-center rounded transition-colors disabled:opacity-30 ${
+            className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none disabled:pointer-events-none disabled:opacity-30 ${
               isDark
-                ? "text-[#9CA3AF] hover:bg-white/10 hover:text-white"
-                : "text-[#64748B] hover:bg-black/5 hover:text-[#161E2E]"
+                ? "text-[#9CA3AF] hover:text-[#3758F9]"
+                : "text-[#64748B] hover:text-[#3758F9]"
             }`}
           >
             <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
@@ -250,20 +275,13 @@ function SortableStructureRow({
             onClick={onShuffle}
             aria-label="Shuffle variant"
             title="Shuffle variant"
-            className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
+            className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none ${
               isDark
-                ? "text-[#9CA3AF] hover:bg-[#3758F9]/20 hover:text-[#60A5FA]"
-                : "text-[#64748B] hover:bg-[#3758F9]/10 hover:text-[#3758F9]"
+                ? "text-[#9CA3AF] hover:text-[#3758F9]"
+                : "text-[#64748B] hover:text-[#3758F9]"
             }`}
           >
-            <Image
-              src="/assets/editor/shuffle.svg"
-              alt=""
-              width={12}
-              height={12}
-              unoptimized
-              className={isDark ? "" : "invert opacity-70"}
-            />
+            <ShuffleGlyph />
           </button>
 
           <button
@@ -271,10 +289,10 @@ function SortableStructureRow({
             onClick={onDuplicate}
             aria-label="Duplicate section"
             title="Duplicate section"
-            className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
+            className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none ${
               isDark
-                ? "text-[#9CA3AF] hover:bg-white/10 hover:text-white"
-                : "text-[#64748B] hover:bg-black/5 hover:text-[#161E2E]"
+                ? "text-[#9CA3AF] hover:text-[#3758F9]"
+                : "text-[#64748B] hover:text-[#3758F9]"
             }`}
           >
             <GridDuplicateIcon width={12} height={12} />
@@ -285,10 +303,10 @@ function SortableStructureRow({
             onClick={onRemove}
             aria-label="Delete section"
             title="Delete section"
-            className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
+            className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none ${
               isDark
-                ? "text-[#9CA3AF] hover:bg-[#EF4444]/20 hover:text-[#F87171]"
-                : "text-[#64748B] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
+                ? "text-[#9CA3AF] hover:text-[#3758F9]"
+                : "text-[#64748B] hover:text-[#3758F9]"
             }`}
           >
             <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
