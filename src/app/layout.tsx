@@ -14,6 +14,7 @@ import {
   Syne,
   Tektur,
   Unbounded,
+  Zilla_Slab,
 } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
 import "./globals.css";
@@ -153,6 +154,13 @@ const tektur = Tektur({
   display: "swap",
 });
 
+const zillaSlab = Zilla_Slab({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-zilla-slab",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "ShuffleKit — StrongX Modular Template Builder",
   description:
@@ -183,6 +191,7 @@ export default function RootLayout({
     plusJakarta.variable,
     syne.variable,
     poppins.variable,
+    zillaSlab.variable,
   ].join(" ");
 
   return (
