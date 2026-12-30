@@ -591,6 +591,7 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--container-width": `${settings.containerWidth}px`,
     "--section-padding": `${settings.sectionPadding}px`,
     "--site-padding-x": `${Math.max(0, Math.min(140, settings.horizontalPadding ?? 32))}px`,
+    "--sk-pad-x": `${Math.max(0, Math.min(140, settings.horizontalPadding ?? 32))}px`,
 
     // Unified Independent 3-Role Button System (Primary / Secondary / Tertiary)
     "--btn-radius": primaryRadius,
@@ -647,7 +648,7 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--radius-sm": `${Math.max(2, Math.round(settings.radius * 0.5))}px`,
     "--radius-md": `${settings.radius}px`,
     "--radius-pill": primaryRadius,
-    "--container-max": `${settings.containerWidth}px`,
+    "--container-max": "100%",
     "--ease-framer": "cubic-bezier(0.44, 0, 0.56, 1)",
   } as React.CSSProperties;
 }

@@ -805,15 +805,9 @@ body {
   --sk-pad-x: var(--site-padding-x, 32px);
 }
 
-@container sk-viewport (max-width: 1023px) {
-  .sk-canvas > div > * {
-    --sk-pad-x: min(var(--site-padding-x, 32px), 48px);
-  }
-}
-
 @container sk-viewport (max-width: 639px) {
   .sk-canvas > div > * {
-    --sk-pad-x: min(var(--site-padding-x, 20px), 24px);
+    --sk-pad-x: min(var(--site-padding-x, 20px), 64px);
   }
 }
 
