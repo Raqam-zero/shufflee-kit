@@ -480,6 +480,10 @@ export function BrowserFrame({
                                     s.sectionId.startsWith("fm-header-")
                                 );
                             const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
+                            const prevSec = idx > 0 ? visibleSections[idx - 1] : null;
+                            const prevIsHeader = prevSec
+                              ? getSectionById(prevSec.sectionId)?.category === "header"
+                              : false;
 
                             return (
                               <SortableCanvasSection
@@ -489,6 +493,8 @@ export function BrowserFrame({
                                 total={visibleSections.length}
                                 stickyHeaderHeight={stickyHeaderHeight}
                                 overlaidRole={overlaidRole}
+                                prevIsHeader={prevIsHeader}
+                                hasAnySelection={Boolean(selectedSectionUid)}
                                 gridPlacementStyle={gridPlacementStyle}
                                 device={device}
                                 isSelected={selectedSectionUid === sec.uid}
