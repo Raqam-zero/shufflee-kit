@@ -57,7 +57,7 @@ export function SortableCanvasSection({
   total,
   stickyHeaderHeight = 0,
   overlaidRole,
-  prevIsHeader = false,
+  prevIsHeader: _prevIsHeader = false,
   allowSectionGap = false,
   headerSticky = false,
   libraryShiftPx = 0,
@@ -82,6 +82,7 @@ export function SortableCanvasSection({
   onCyclePadding,
 }: SortableCanvasSectionProps) {
   void _dropPosition;
+  void _prevIsHeader;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: instance.uid,
   });
@@ -139,17 +140,13 @@ export function SortableCanvasSection({
   const currentDensity = instance.paddingScale ?? "normal";
   const isPaddingAdjustable = !isHeaderSection && entry.category !== "hero";
 
-  // Keep Header's edit bar cleanly tucked BELOW the header so it never covers logos/links/buttons inside Header!
+  // Keep Hero's edit bar below an overlaid Header, otherwise flush at top like normal sections
   const headerTopOffsetClass =
     overlaidRole === "hero"
       ? isMobile
         ? "top-[74px]"
         : "top-[94px]"
-      : prevIsHeader
-        ? isMobile
-          ? "top-[38px]"
-          : "top-[50px]"
-        : "top-2.5";
+      : "top-2.5";
 
   const leftPillBlock = (
     <div className={`pointer-events-auto flex items-center ${compact ? "gap-1.5" : "gap-2"}`}>
@@ -234,7 +231,9 @@ export function SortableCanvasSection({
           data-testid={`add-below-${instance.uid}`}
           onClick={onAddBelow}
           title="Add section below header"
-          className={`inline-flex ${pillH} items-center gap-1 rounded-lg bg-[#3758F9] px-3 ${textSz} font-bold text-white shadow-lg hover:bg-[#2847E0]`}
+          className={`inline-flex ${pillH} items-center gap-1 rounded-lg bg-[#3758F9] ${
+            isMobile ? "px-2" : isTablet ? "px-2.5" : "px-3"
+          } ${textSz} font-bold text-white shadow-lg hover:bg-[#2847E0]`}
         >
           <span>+ Below</span>
         </button>
@@ -323,12 +322,12 @@ export function SortableCanvasSection({
         </div>
       )}
 
-      {/* Header Edit Controls: Always hang BELOW the Header so Logo, Nav Links, and CTA remain 100% unobstructed */}
+      {/* Header Edit Controls: Appear directly ON the Header on hover/select, matching normal sections */}
       {isHeaderSection ? (
         <div
           onClick={(e) => e.stopPropagation()}
           data-testid="section-hover-toolbar"
-          className={`pointer-events-none absolute inset-x-0 top-full z-[80] flex items-center justify-between pt-2 transition-opacity duration-150 ${
+          className={`pointer-events-none absolute inset-0 z-[80] flex items-center justify-between transition-opacity duration-150 ${
             isMobile ? "px-2" : isTablet ? "px-2.5" : "px-3"
           } ${
             isSelected
@@ -352,7 +351,7 @@ export function SortableCanvasSection({
             className={`sticky ${headerTopOffsetClass} flex items-center justify-between ${
               isMobile ? "flex-nowrap gap-1.5" : isTablet ? "flex-nowrap gap-2" : "flex-wrap gap-2"
             } ${
-              prevIsHeader && !isSelected
+              overlaidRole === "hero" && !isSelected
                 ? "opacity-0 group-hover/section:opacity-100 transition-opacity duration-150"
                 : ""
             }`}
@@ -406,10 +405,30 @@ export function SortableCanvasSection({
         </div>
       )}
 
-      {/* Non-interactive Canvas Preview (keeps section content zIndex strictly below sticky Headers while controllers stay at z-[80]) */}
+      {/* Interactive Canvas Preview (elements respond to clicks/hover just like Preview while controllers stay at z-[80]) */}
       <div
         style={isNormalFlow ? { position: "relative", zIndex: baseZ } : undefined}
-        className={`pointer-events-none select-none transition-opacity duration-200 ${
+        onClick={(e) => {
+          const target = e.target as HTMLElement | null;
+          const anchor = target?.closest("a");
+          if (!anchor) return;
+          const href = anchor.getAttribute("href") ?? "";
+          e.preventDefault();
+          if (href.startsWith("#") && href.length > 1) {
+            const rawId = href.slice(1);
+            const escapedId =
+              typeof CSS !== "undefined" && typeof CSS.escape === "function"
+                ? CSS.escape(rawId)
+                : rawId;
+            const dest = e.currentTarget
+              .closest(".sk-canvas")
+              ?.querySelector(`#${escapedId}`);
+            if (dest) {
+              dest.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }
+        }}
+        className={`transition-opacity duration-200 ${
           hasAnySelection && !isSelected && !isAnyDragging
             ? "opacity-60 group-hover/section:opacity-90"
             : "opacity-100"
