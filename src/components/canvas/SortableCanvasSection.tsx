@@ -59,7 +59,7 @@ export function SortableCanvasSection({
   overlaidRole,
   prevIsHeader = false,
   allowSectionGap = false,
-  headerSticky = true,
+  headerSticky = false,
   libraryShiftPx = 0,
   hasAnySelection = false,
   gridPlacementStyle,

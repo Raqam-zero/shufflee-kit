@@ -405,7 +405,7 @@ export function PreviewClient({
           <div
             {...getCanvasButtonDataAttrs(activeConfig.settings)}
             data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
-            data-header-sticky={(activeConfig.settings.headerSticky ?? true) ? "true" : "false"}
+            data-header-sticky={(activeConfig.settings.headerSticky ?? false) ? "true" : "false"}
             data-sk-divider={activeConfig.settings.sectionDivider ?? "none"}
             data-sk-custom-py={activeConfig.settings.sectionPadding !== 88 ? "true" : undefined}
             className={`sk-canvas relative shrink-0 overflow-clip transition-[width,border-radius,box-shadow] duration-200 ${
@@ -431,7 +431,7 @@ export function PreviewClient({
               <SiteConfigProvider content={activeConfig.content} settings={activeConfig.settings}>
                 <CanvasScrollProvider scrollContainerRef={viewportRef} zoomScale={scale}>
                   {(() => {
-                    const headerSticky = activeConfig.settings.headerSticky ?? true;
+                    const headerSticky = activeConfig.settings.headerSticky ?? false;
                     const renderSectionItem = (
                       sec: (typeof visibleSections)[number],
                       idx: number,

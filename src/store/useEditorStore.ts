@@ -709,8 +709,36 @@ export const useEditorStore = create<EditorStoreState>()(
     }),
     {
       name: EDITOR_STORE_KEY,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
+      migrate: (persistedState: unknown, version: number) => {
+        if (!persistedState || typeof persistedState !== "object" || version >= 2) {
+          return persistedState as EditorStoreState;
+        }
+        const s = persistedState as {
+          config?: SiteConfig;
+          projects?: ShuffleProject[];
+        };
+        return {
+          ...s,
+          config: s.config
+            ? {
+                ...s.config,
+                settings: { ...s.config.settings, headerSticky: false },
+              }
+            : s.config,
+          projects: Array.isArray(s.projects)
+            ? s.projects.map((p) => ({
+                ...p,
+                config: {
+                  ...p.config,
+                  settings: { ...p.config.settings, headerSticky: false },
+                },
+              }))
+            : s.projects,
+        };
+      },
       partialize: (state) => ({
         editorTheme: state.editorTheme,
         device: state.device,
@@ -800,6 +828,7 @@ export function hydrateEditorStoreSync(force = false): void {
       return;
     }
     const parsed = JSON.parse(raw) as {
+      version?: number;
       state?: Partial<{
         editorTheme: EditorThemeMode;
         device: DevicePreset;
@@ -814,10 +843,26 @@ export function hydrateEditorStoreSync(force = false): void {
       useEditorStore.setState({ hasHydrated: true });
       return;
     }
-    const sanitizedConfig = saved.config
+    const needsStickyMigration = (parsed.version ?? 0) < 2;
+    const rawSanitizedConfig = saved.config
       ? sanitizeSiteConfig(saved.config, (id) => Boolean(getSectionById(id)))
       : DEFAULT_SITE_CONFIG;
-    const sanitizedProjects = sanitizeProjects(saved.projects);
+    const sanitizedConfig: SiteConfig = needsStickyMigration
+      ? {
+          ...rawSanitizedConfig,
+          settings: { ...rawSanitizedConfig.settings, headerSticky: false },
+        }
+      : rawSanitizedConfig;
+    const rawSanitizedProjects = sanitizeProjects(saved.projects);
+    const sanitizedProjects: ShuffleProject[] = needsStickyMigration
+      ? rawSanitizedProjects.map((p) => ({
+          ...p,
+          config: {
+            ...p.config,
+            settings: { ...p.config.settings, headerSticky: false },
+          },
+        }))
+      : rawSanitizedProjects;
     const activeProjectId =
       saved.activeProjectId &&
       sanitizedProjects.some((p) => p.id === saved.activeProjectId)
@@ -843,6 +888,25 @@ export function hydrateEditorStoreSync(force = false): void {
       hasHydrated: true,
     };
     useEditorStore.setState(nextState);
+    if (needsStickyMigration) {
+      try {
+        window.localStorage.setItem(
+          EDITOR_STORE_KEY,
+          JSON.stringify({
+            state: {
+              editorTheme,
+              device,
+              config: sanitizedConfig,
+              projects: sanitizedProjects,
+              activeProjectId,
+            },
+            version: 2,
+          })
+        );
+      } catch {
+        // Ignore storage write errors
+      }
+    }
     writeSnapshotCookie({
       editorTheme,
       device,

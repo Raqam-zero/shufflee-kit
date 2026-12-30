@@ -445,23 +445,23 @@ function InspectorBody({
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-[11px] font-semibold">Navbar Scroll Behavior</span>
                 <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10.5px] font-bold text-[#3758F9]">
-                  {(settings.headerSticky ?? true) ? "Sticky" : "Scrolls Away"}
+                  {(settings.headerSticky ?? false) ? "Sticky" : "Scrolls Away"}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
                   {
+                    sticky: false,
+                    label: "Scrolls Away",
+                    hint: "Scrolls normally with page",
+                  },
+                  {
                     sticky: true,
                     label: "Sticky (Pinned)",
                     hint: "Follows scroll down the whole page",
                   },
-                  {
-                    sticky: false,
-                    label: "Scrolls Away",
-                    hint: "Stays only at top of page / hero",
-                  },
                 ].map((opt) => {
-                  const active = (settings.headerSticky ?? true) === opt.sticky;
+                  const active = (settings.headerSticky ?? false) === opt.sticky;
                   return (
                     <button
                       key={String(opt.sticky)}

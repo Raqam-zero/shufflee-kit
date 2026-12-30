@@ -1030,7 +1030,8 @@ body {
   padding-top: max(92px, calc(var(--sk-header-safe-top, 76px) + 20px)) !important;
 }
 
-.sk-canvas[data-header-sticky="false"] [data-sk-section-cat="header"] header {
+.sk-canvas[data-header-sticky="false"] [data-sk-section-cat="header"] header,
+.sk-canvas[data-header-sticky="false"] [data-sk-section-cat="header"] [data-navbar] {
   position: relative !important;
   top: auto !important;
 }

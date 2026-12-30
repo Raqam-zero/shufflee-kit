@@ -796,7 +796,7 @@ export function getSectionCurtainMeta(
   sectionId: string,
   index: number,
   stickyHeaderHeight = 0,
-  headerSticky = true
+  headerSticky = false
 ): {
   role: CurtainRole;
   style: React.CSSProperties;

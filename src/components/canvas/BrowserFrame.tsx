@@ -476,7 +476,7 @@ export function BrowserFrame({
                 ref={setDropRef}
                 {...getCanvasButtonDataAttrs(settings)}
                 data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
-                data-header-sticky={(settings.headerSticky ?? true) ? "true" : "false"}
+                data-header-sticky={(settings.headerSticky ?? false) ? "true" : "false"}
                 data-sk-divider={settings.sectionDivider ?? "none"}
                 data-sk-custom-py={settings.sectionPadding !== 88 ? "true" : undefined}
                 style={{
@@ -510,7 +510,7 @@ export function BrowserFrame({
                         strategy={verticalListSortingStrategy}
                       >
                         {(() => {
-                          const headerSticky = settings.headerSticky ?? true;
+                          const headerSticky = settings.headerSticky ?? false;
                           const libraryInsertSlot = (() => {
                             if (!isDraggingFromLibrary || !dropIndicator) return null;
                             const targetIdx = visibleSections.findIndex(

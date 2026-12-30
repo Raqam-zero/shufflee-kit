@@ -745,7 +745,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   buttonVariant: "primary",
   buttonShape: "pill",
   headerOverlay: "stacked",
-  headerSticky: true,
+  headerSticky: false,
   radius: 8,
   containerWidth: 1600,
   sectionPadding: 88,
