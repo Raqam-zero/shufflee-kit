@@ -40,6 +40,7 @@ export type FontPairingId =
   | "strongx-display"
   | "heavyset-volt"
   | "rep-republic"
+  | "shift-tektur"
   | "athletic-impact"
   | "modern-studio"
   | "editorial-luxury"

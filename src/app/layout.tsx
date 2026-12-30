@@ -12,6 +12,7 @@ import {
   Roboto,
   Space_Grotesk,
   Syne,
+  Tektur,
   Unbounded,
 } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
@@ -146,6 +147,12 @@ const poppins = Poppins({
   display: "swap",
 });
 
+const tektur = Tektur({
+  subsets: ["latin"],
+  variable: "--font-tektur",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "ShuffleKit — StrongX Modular Template Builder",
   description:
@@ -164,6 +171,7 @@ export default function RootLayout({
     jetbrainsMono.variable,
     clashGrotesk.variable,
     interDisplay.variable,
+    tektur.variable,
     roboto.variable,
     cairo.variable,
     ibmArabic.variable,

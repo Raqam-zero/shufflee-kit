@@ -1,0 +1,336 @@
+/* SHIFT Gym Sections — Container-Query (@container sk-viewport) Responsive Styles
+   Wired cleanly to ShuffleKit Global CSS Variables (--color-bg, --color-surface, --color-text,
+   --color-muted, --color-accent, --color-accent-contrast, --color-btn-bg, --color-btn-text,
+   --color-border, --font-heading, --font-body, --radius, --container-max) */
+
+.shRoot {
+  width: 100%;
+  background-color: var(--color-bg, #0d0f0f);
+  color: var(--color-text, #f6f6f3);
+  font-family: var(--font-body, var(--font-inter), sans-serif);
+}
+
+.shDisplay {
+  font-family: var(--font-heading, var(--font-tektur), sans-serif);
+  font-feature-settings: "blwf" on, "cv03" on, "cv04" on, "cv09" on, "cv11" on;
+  text-transform: uppercase;
+}
+
+.shContainer {
+  width: 100%;
+  max-width: var(--container-max, 1440px);
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+.shEyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Header */
+.shHeader {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+  background-color: var(--color-bg, #0d0f0f);
+  border-bottom: 1px solid var(--color-border, rgba(246, 246, 243, 0.14));
+}
+
+.shHeaderInner {
+  display: flex;
+  height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.shDesktopNav {
+  display: none;
+  align-items: center;
+  gap: 28px;
+}
+
+.shMobileMenuBtn {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: flex-end;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  padding-inline: 11px;
+  border-radius: 3px;
+  border: 1px solid var(--color-border, rgba(246, 246, 243, 0.18));
+  background-color: var(--color-surface, #171a1a);
+  color: var(--color-text, #f6f6f3);
+  cursor: pointer;
+}
+
+/* Hero Section */
+.shHero {
+  position: relative;
+  min-height: min(760px, var(--sk-stage-h, 88vh));
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background-color: #0d0f0f;
+  color: #f6f6f3;
+}
+
+.shHeroBottom {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.shPillPhoto {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline: 6px;
+  margin-top: -6px;
+  width: 78px;
+  height: 38px;
+  border-radius: 9999px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Split Header Row */
+.shSplitHeader {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 44px;
+}
+
+/* Grids */
+.shClassesGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.shTimetableGrid {
+  border: 1px solid var(--color-border, rgba(246, 246, 243, 0.16));
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.shTogetherBottomGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.shTogetherStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.shTrainersGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.shZonesGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px 24px;
+}
+
+.shPricingGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.shFooterGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px;
+}
+
+/* Container-Query Breakpoints */
+@container sk-viewport (min-width: 640px) {
+  .shClassesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shTimetableGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shFooterGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shPillPhoto {
+    width: 112px;
+    height: 54px;
+    margin-inline: 8px;
+  }
+}
+
+@container sk-viewport (min-width: 810px) {
+  .shContainer {
+    padding-inline: 28px;
+  }
+
+  .shZonesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container sk-viewport (min-width: 1024px) {
+  .shContainer {
+    padding-inline: 40px;
+  }
+
+  .shHeaderInner {
+    height: 84px;
+  }
+
+  .shDesktopNav {
+    display: flex;
+  }
+
+  .shMobileMenuBtn {
+    display: none;
+  }
+
+  .shHeroBottom {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .shPillPhoto {
+    width: 146px;
+    height: 70px;
+    margin-inline: 10px;
+  }
+
+  .shSplitHeader {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .shClassesGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .shTimetableGrid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .shTogetherBottomGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .shTogetherLeadCol {
+    grid-column: span 5 / span 5;
+  }
+
+  .shTogetherStats {
+    grid-column: span 7 / span 7;
+    gap: 28px;
+  }
+
+  .shTrainersGrid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 48px;
+  }
+
+  .shTrainersPortraitCol {
+    grid-column: span 5 / span 5;
+  }
+
+  .shTrainersListCol {
+    grid-column: span 7 / span 7;
+  }
+
+  .shZonesGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .shPricingGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .shFooterGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* SHIFT Native Scoped Keyframes & Accordion Animations */
+@keyframes shHeroZoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.shHeroZoomImg {
+  animation: shHeroZoom 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes shAccordionDown {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes shAccordionUp {
+  from {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+.shAccordionContent[data-state="open"] {
+  animation: shAccordionDown 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shAccordionContent[data-state="closed"] {
+  animation: shAccordionUp 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Global Layer 3 Motion Hooks */
+.shCard,
+.shPanel,
+.shStatCell,
+.shBadge,
+.shPill {
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shHeroZoomImg {
+    animation: none;
+    transform: none;
+  }
+}

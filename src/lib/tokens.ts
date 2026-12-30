@@ -109,6 +109,14 @@ export const FONT_PAIRINGS: readonly FontPairingDefinition[] = [
     bodyVar: "var(--font-inter-display), sans-serif",
   },
   {
+    id: "shift-tektur",
+    name: "Tektur + Inter",
+    headingLabel: "Tektur",
+    bodyLabel: "Inter",
+    headingVar: "var(--font-tektur), sans-serif",
+    bodyVar: "var(--font-inter), sans-serif",
+  },
+  {
     id: "athletic-impact",
     name: "Oswald + Inter",
     headingLabel: "Oswald",

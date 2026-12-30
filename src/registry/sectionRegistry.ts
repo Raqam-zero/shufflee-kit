@@ -41,6 +41,20 @@ import { RrTestimonialsSection } from "@/components/reprepublic/RrTestimonialsSe
 import { RrFaqSection } from "@/components/reprepublic/RrFaqSection";
 import { RrBlogCtaSection } from "@/components/reprepublic/RrBlogCtaSection";
 import { RrFooterSection } from "@/components/reprepublic/RrFooterSection";
+import { ShiftHeaderSection } from "@/components/shift/ShiftHeaderSection";
+import { ShiftHeroSection } from "@/components/shift/ShiftHeroSection";
+import { ShiftManifestoSection } from "@/components/shift/ShiftManifestoSection";
+import { ShiftHoursBannerSection } from "@/components/shift/ShiftHoursBannerSection";
+import { ShiftTogetherSection } from "@/components/shift/ShiftTogetherSection";
+import { ShiftClassesSection } from "@/components/shift/ShiftClassesSection";
+import { ShiftTimetableSection } from "@/components/shift/ShiftTimetableSection";
+import { ShiftTrainersSection } from "@/components/shift/ShiftTrainersSection";
+import { ShiftZonesSection } from "@/components/shift/ShiftZonesSection";
+import { ShiftQuoteSection } from "@/components/shift/ShiftQuoteSection";
+import { ShiftPricingSection } from "@/components/shift/ShiftPricingSection";
+import { ShiftFaqSection } from "@/components/shift/ShiftFaqSection";
+import { ShiftJoinCtaSection } from "@/components/shift/ShiftJoinCtaSection";
+import { ShiftFooterSection } from "@/components/shift/ShiftFooterSection";
 
 export const CATEGORY_LABELS: Record<SectionCategory, string> = {
   header: "Header",
@@ -103,9 +117,24 @@ const RrFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(
 const RrBlogCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrBlogCtaSection);
 const RrFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(RrFooterSection);
 
+const ShHeaderAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftHeaderSection);
+const ShHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftHeroSection);
+const ShManifestoAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftManifestoSection);
+const ShHoursBannerAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftHoursBannerSection);
+const ShTogetherAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftTogetherSection);
+const ShClassesAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftClassesSection);
+const ShTimetableAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftTimetableSection);
+const ShTrainersAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftTrainersSection);
+const ShZonesAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftZonesSection);
+const ShQuoteAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftQuoteSection);
+const ShPricingAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftPricingSection);
+const ShFaqAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftFaqSection);
+const ShJoinCtaAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftJoinCtaSection);
+const ShFooterAdapter: React.FC<SectionComponentProps> = () => React.createElement(ShiftFooterSection);
+
 /**
  * Single Source of Truth — Section Registry.
- * Includes StrongX, Heavyset, and Rep Republic section variants mapped to the 12 sidebar categories.
+ * Includes StrongX, Heavyset, Rep Republic, and SHIFT Gym section variants across the 12 sidebar categories.
  */
 export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
   {
@@ -136,6 +165,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: RrHeaderAdapter,
   },
   {
+    id: "sh-header-1",
+    category: "header",
+    name: "SHIFT Navbar",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Header — SHIFT Navbar",
+    component: ShHeaderAdapter,
+  },
+  {
     id: "sx-hero-1",
     category: "hero",
     name: "StrongX Video Hero",
@@ -163,6 +201,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: RrHeroAdapter,
   },
   {
+    id: "sh-hero-1",
+    category: "hero",
+    name: "SHIFT Tektur Display Hero",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Hero Section — SHIFT Train Hard",
+    component: ShHeroAdapter,
+  },
+  {
     id: "sx-services-1",
     category: "services",
     name: "Our Services (5 Columns)",
@@ -188,6 +235,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Services — Rep Republic 5 Programs",
     component: RrProgramsAdapter,
+  },
+  {
+    id: "sh-services-1",
+    category: "services",
+    name: "SHIFT Group Classes (4 Cards)",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Services — SHIFT 4 Group Classes",
+    component: ShClassesAdapter,
   },
   {
     id: "sx-features-1",
@@ -235,6 +291,33 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: RrStatsAdapter,
   },
   {
+    id: "sh-features-1",
+    category: "features",
+    name: "SHIFT Manifesto Pills",
+    niche: "gym",
+    styleTags: ["light", "bold"],
+    thumbnailLabel: "Overview — SHIFT (01) Pill Manifesto",
+    component: ShManifestoAdapter,
+  },
+  {
+    id: "sh-features-2",
+    category: "features",
+    name: "SHIFT Opening Hours Banner",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Overview — SHIFT 06:00–23:00 Banner",
+    component: ShHoursBannerAdapter,
+  },
+  {
+    id: "sh-features-3",
+    category: "features",
+    name: "SHIFT Together Wordmark & Stats",
+    niche: "gym",
+    styleTags: ["light", "bold"],
+    thumbnailLabel: "Overview — SHIFT Together + Numbers",
+    component: ShTogetherAdapter,
+  },
+  {
     id: "sx-transformations-1",
     category: "transformations",
     name: "Body Transformation Slider",
@@ -251,6 +334,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Before & After — 6-Step Process",
     component: RrProcessAdapter,
+  },
+  {
+    id: "sh-transformations-1",
+    category: "transformations",
+    name: "SHIFT Weekly Timetable",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Before & After — SHIFT Weekly Timetable",
+    component: ShTimetableAdapter,
   },
   {
     id: "sx-trainers-1",
@@ -271,6 +363,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: HsCoachesAdapter,
   },
   {
+    id: "sh-trainers-1",
+    category: "trainers",
+    name: "SHIFT Interactive Coaches",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Trainers — SHIFT 6 Coaches Switcher",
+    component: ShTrainersAdapter,
+  },
+  {
     id: "sx-branches-1",
     category: "branches",
     name: "All 10 Branches & Map",
@@ -287,6 +388,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Branches — 4 Flagship Clubs",
     component: RrClubsAdapter,
+  },
+  {
+    id: "sh-branches-1",
+    category: "branches",
+    name: "SHIFT Five Floor Zones",
+    niche: "gym",
+    styleTags: ["light", "minimal"],
+    thumbnailLabel: "Branches — SHIFT 5 Training Zones",
+    component: ShZonesAdapter,
   },
   {
     id: "sx-testimonials-1",
@@ -316,6 +426,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: RrTestimonialsAdapter,
   },
   {
+    id: "sh-testimonials-1",
+    category: "testimonials",
+    name: "SHIFT Member Quote Banner",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "What People Say — SHIFT Floor Quote",
+    component: ShQuoteAdapter,
+  },
+  {
     id: "sx-pricing-1",
     category: "pricing",
     name: "StrongX Membership Plans",
@@ -332,6 +451,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["light", "bold"],
     thumbnailLabel: "Pricing — Basic / Pro / Elite",
     component: HsMembershipAdapter,
+  },
+  {
+    id: "sh-pricing-1",
+    category: "pricing",
+    name: "SHIFT Simple Pricing",
+    niche: "gym",
+    styleTags: ["light", "bold"],
+    thumbnailLabel: "Pricing — SHIFT Single / Monthly / Yearly",
+    component: ShPricingAdapter,
   },
   {
     id: "sx-faq-1",
@@ -361,6 +489,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: RrFaqAdapter,
   },
   {
+    id: "sh-faq-1",
+    category: "faq",
+    name: "SHIFT Good to Know FAQ",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "FAQ — SHIFT Hairline Accordion",
+    component: ShFaqAdapter,
+  },
+  {
     id: "sx-cta-1",
     category: "cta",
     name: "Free 7-Day Trial Signup",
@@ -388,6 +525,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     component: RrBlogCtaAdapter,
   },
   {
+    id: "sh-cta-1",
+    category: "cta",
+    name: "SHIFT Join Flow CTA",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "7-Day Free Trial — SHIFT 3-Step Join",
+    component: ShJoinCtaAdapter,
+  },
+  {
     id: "sx-footer-1",
     category: "footer",
     name: "StrongX Footer",
@@ -413,6 +559,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Footer — Rep Republic Wordmark & Tickers",
     component: RrFooterAdapter,
+  },
+  {
+    id: "sh-footer-1",
+    category: "footer",
+    name: "SHIFT Atmospheric Footer",
+    niche: "gym",
+    styleTags: ["dark", "bold"],
+    thumbnailLabel: "Footer — SHIFT Photo Backdrop Footer",
+    component: ShFooterAdapter,
   },
 ] as const;
 
@@ -465,7 +620,11 @@ export function getSectionCurtainMeta(
   role: CurtainRole;
   style: React.CSSProperties;
 } {
-  if (sectionId === "rr-header-1" || sectionId === "hs-header-1") {
+  if (
+    sectionId === "rr-header-1" ||
+    sectionId === "hs-header-1" ||
+    sectionId === "sh-header-1"
+  ) {
     return {
       role: "header",
       style: {
