@@ -18,6 +18,7 @@ interface MotionWrapperProps {
   immediate?: boolean;
   opaqueShell?: boolean;
   overlaidRole?: "header" | "hero";
+  allowSectionGap?: boolean;
   density?: "compact" | "normal" | "spacious";
   sectionCategory?: string;
   id?: string;
@@ -33,6 +34,7 @@ export function MotionWrapper({
   immediate = false,
   opaqueShell = false,
   overlaidRole,
+  allowSectionGap = false,
   density = "normal",
   sectionCategory,
   id,
@@ -123,6 +125,7 @@ export function MotionWrapper({
         data-opaque-shell={opaqueShell ? "true" : undefined}
         data-sk-overlaid-header={overlaidRole === "header" ? "true" : undefined}
         data-sk-overlaid-hero={overlaidRole === "hero" ? "true" : undefined}
+        data-sk-gap-eligible={allowSectionGap ? "true" : undefined}
         data-sk-density={density}
         data-sk-section-cat={sectionCategory}
         data-visible={visible ? "true" : "false"}

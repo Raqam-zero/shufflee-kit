@@ -30,7 +30,7 @@
   font-family: var(--font-sans);
   font-weight: 700;
   line-height: 1.2;
-  color: rgb(239, 217, 21);
+  color: var(--color-accent, rgb(239, 217, 21));
   user-select: none;
 }
 
@@ -222,21 +222,21 @@
 }
 
 .branchPill:hover {
-  border-color: rgba(239, 217, 21, 0.6);
-  color: #ffffff;
+  border-color: var(--color-accent-on-surface, rgba(239, 217, 21, 0.6));
+  color: var(--color-text, #ffffff);
 }
 
 .branchPillActive {
   background-color: var(--color-yellow);
   border-color: var(--color-yellow);
-  color: #070708;
+  color: var(--color-accent-contrast, #070708);
   font-weight: 700;
 }
 
 .selectedBranchInfo {
   font-family: var(--font-sans);
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--color-muted, rgba(255, 255, 255, 0.78));
   text-align: center;
   margin: 2px 0 0;
 }
@@ -257,12 +257,12 @@
 }
 
 .cardMatched {
-  box-shadow: 0 0 0 2px #ffffff, 0 18px 42px rgba(239, 217, 21, 0.3);
+  box-shadow: 0 0 0 2px #ffffff, 0 18px 42px color-mix(in srgb, var(--color-accent, #efd915) 30%, transparent);
   transition: opacity 0.35s ease, box-shadow 0.35s ease;
 }
 
 .cardMatchedDark {
-  box-shadow: 0 0 0 2px var(--color-yellow), 0 18px 42px rgba(239, 217, 21, 0.25);
+  box-shadow: 0 0 0 2px var(--color-yellow), 0 18px 42px color-mix(in srgb, var(--color-accent, #efd915) 25%, transparent);
   transition: opacity 0.35s ease, box-shadow 0.35s ease;
 }
 
@@ -272,7 +272,7 @@
   padding: 5px 12px;
   border-radius: 999px;
   background-color: var(--color-yellow);
-  color: #070708;
+  color: var(--color-accent-contrast, #070708);
   font-family: var(--font-display);
   font-size: 11px;
   font-weight: 800;
@@ -294,8 +294,8 @@
   padding: 13px 26px;
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(239, 217, 21, 0.4);
-  color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--color-accent, #efd915) 45%, transparent);
+  color: var(--color-text, #ffffff);
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 700;
@@ -308,9 +308,9 @@
 
 .fullPricingCta:hover,
 .fullPricingCta:focus-visible {
-  background-color: var(--color-yellow);
-  border-color: var(--color-yellow);
-  color: #070708;
+  background-color: var(--color-accent, var(--color-yellow));
+  border-color: var(--color-accent, var(--color-yellow));
+  color: var(--color-accent-contrast, #070708);
   transform: translateY(-2px);
 }
 
@@ -325,17 +325,17 @@
   max-width: var(--container-max, 100%);
   padding: 16px 24px;
   border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(239, 217, 21, 0.2);
+  background-color: var(--color-surface, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--color-divider, rgba(255, 255, 255, 0.14));
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--color-muted-on-surface, rgba(255, 255, 255, 0.78));
   text-align: center;
 }
 
 .hoursStripHighlight {
-  color: var(--color-yellow);
+  color: var(--color-accent-on-surface, var(--color-yellow));
   font-weight: 700;
 }
 
@@ -359,10 +359,26 @@
   border-radius: 18px;
   overflow: hidden;
   display: flex;
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: transparent;
 }
 
-.cardBorderBeam {
+/* Strictly masks the animated beam to the 2px outer border edges only (never bleeds inside card content) */
+.borderRingMask {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  padding: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+  background-color: var(--color-divider, rgba(255, 255, 255, 0.1));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.borderRingBeam {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -371,13 +387,12 @@
   border-radius: 426px;
   background: conic-gradient(
     from 0deg at 50% 50%,
-    rgb(18, 18, 18) 270deg,
-    rgb(239, 217, 21) 360deg
+    transparent 240deg,
+    var(--color-accent-on-surface, var(--color-accent, #efd915)) 360deg
   );
   transform: translate(-50%, -50%) rotate(0deg);
   animation: spinPricingBorder 6s linear infinite;
   pointer-events: none;
-  z-index: 0;
 }
 
 @keyframes spinPricingBorder {
@@ -396,7 +411,6 @@
   width: 100%;
   border-radius: 16px;
   background-color: var(--color-surface, #121212);
-  border: 1px solid var(--color-divider, rgba(255, 255, 255, 0.1));
   padding: 32px 28px;
   display: flex;
   flex-direction: column;
@@ -747,7 +761,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cardBorderBeam {
+  .borderRingBeam {
     animation: none;
   }
   .arrowWrap {
@@ -830,8 +844,8 @@
     width: 100%;
     padding: 4px;
     gap: 4px;
-    background-color: #121214;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: var(--color-surface, #121214);
+    border: 1px solid var(--color-divider, rgba(255, 255, 255, 0.08));
     border-radius: 12px;
     margin-top: 6px;
   }
@@ -852,9 +866,9 @@
   }
 
   .durationBtnActive {
-    background-color: rgba(239, 217, 21, 0.16);
-    border-color: rgba(239, 217, 21, 0.55);
-    color: var(--color-yellow);
+    background-color: var(--color-accent-tint, rgba(239, 217, 21, 0.16));
+    border-color: var(--color-accent-on-surface, var(--color-yellow));
+    color: var(--color-accent-on-surface, var(--color-yellow));
   }
 
   .durationBadge {

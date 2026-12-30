@@ -134,6 +134,8 @@ export type HeaderOverlayStyleId =
   | "top-scrim"
   | "floating-pill";
 
+export type SectionDividerStyleId = "none" | "hairline" | "framed";
+
 export interface SiteSettings {
   themeId: ThemePresetId;
   customTheme?: CustomThemeColors;
@@ -145,6 +147,8 @@ export interface SiteSettings {
   radius: number;
   containerWidth: number;
   sectionPadding: number;
+  sectionGap?: number;
+  sectionDivider?: SectionDividerStyleId;
   horizontalPadding?: number;
   textAnimation: StrongXAnimationId;
   elementsAnimation: StrongXAnimationId;

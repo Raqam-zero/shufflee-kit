@@ -502,6 +502,222 @@ function InspectorBody({
               })}
             </div>
           </div>
+
+          {/* 3. White Space Between Sections (Logical Gap) */}
+          <div className={cardCls}>
+            <div className="mb-1 flex items-center justify-between">
+              <span className={labelCls}>Section White Space</span>
+              <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#3758F9]">
+                {settings.sectionGap ?? 0}px
+              </span>
+            </div>
+            <p className={`mb-2 text-[11px] leading-snug ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+              Logical breathing room between sections (skips Header→Hero & sticky stacks).
+            </p>
+
+            <Slider.Root
+              min={0}
+              max={96}
+              step={4}
+              value={[settings.sectionGap ?? 0]}
+              onValueChange={([val]) => onUpdateSettings({ sectionGap: val })}
+              className="relative my-2 flex h-5 w-full touch-none select-none items-center"
+            >
+              <Slider.Track
+                className={`relative h-[5px] grow rounded-full ${
+                  isDark ? "bg-[#333333]" : "bg-[#E2E8F0]"
+                }`}
+              >
+                <Slider.Range className="absolute h-full rounded-full bg-[#3758F9]" />
+              </Slider.Track>
+              <Slider.Thumb className="block h-4 w-4 rounded-full border-2 border-[#3758F9] bg-white shadow focus:outline-none focus:ring-2 focus:ring-[#3758F9]/30" />
+            </Slider.Root>
+
+            <div className="mt-2 grid grid-cols-4 gap-1">
+              {[
+                { val: 0, label: "Flush" },
+                { val: 24, label: "Subtle" },
+                { val: 48, label: "Airy" },
+                { val: 72, label: "Wide" },
+              ].map((preset) => {
+                const active = (settings.sectionGap ?? 0) === preset.val;
+                return (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    data-testid={`section-gap-${preset.val}`}
+                    onClick={() => onUpdateSettings({ sectionGap: preset.val })}
+                    className={`h-[28px] rounded-md border text-[11px] font-semibold transition-colors ${
+                      active
+                        ? "border-[#3758F9] bg-[#3758F9] text-white"
+                        : isDark
+                          ? "border-[#303030] bg-[#222222] text-[#A3A3A3] hover:text-white"
+                          : "border-[#E4EAEE] bg-white text-[#536387] hover:text-[#161E2E]"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 4. Global Section Vertical Padding */}
+          <div className={cardCls}>
+            <div className="mb-1 flex items-center justify-between">
+              <span className={labelCls}>Section Vertical Padding</span>
+              <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#3758F9]">
+                {settings.sectionPadding === 88 ? "Native" : `${settings.sectionPadding}px`}
+              </span>
+            </div>
+            <p className={`mb-2 text-[11px] leading-snug ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+              Uniform top/bottom rhythm across content blocks (preserves Hero & per-section overrides).
+            </p>
+
+            <Slider.Root
+              min={40}
+              max={144}
+              step={4}
+              value={[settings.sectionPadding ?? 88]}
+              onValueChange={([val]) => onUpdateSettings({ sectionPadding: val })}
+              className="relative my-2 flex h-5 w-full touch-none select-none items-center"
+            >
+              <Slider.Track
+                className={`relative h-[5px] grow rounded-full ${
+                  isDark ? "bg-[#333333]" : "bg-[#E2E8F0]"
+                }`}
+              >
+                <Slider.Range className="absolute h-full rounded-full bg-[#3758F9]" />
+              </Slider.Track>
+              <Slider.Thumb className="block h-4 w-4 rounded-full border-2 border-[#3758F9] bg-white shadow focus:outline-none focus:ring-2 focus:ring-[#3758F9]/30" />
+            </Slider.Root>
+
+            <div className="mt-2 grid grid-cols-3 gap-1">
+              {[
+                { val: 52, label: "Tight" },
+                { val: 88, label: "Native" },
+                { val: 124, label: "Spacious" },
+              ].map((preset) => {
+                const active = (settings.sectionPadding ?? 88) === preset.val;
+                return (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    data-testid={`section-padding-${preset.val}`}
+                    onClick={() => onUpdateSettings({ sectionPadding: preset.val })}
+                    className={`h-[28px] rounded-md border text-[11px] font-semibold transition-colors ${
+                      active
+                        ? "border-[#3758F9] bg-[#3758F9] text-white"
+                        : isDark
+                          ? "border-[#303030] bg-[#222222] text-[#A3A3A3] hover:text-white"
+                          : "border-[#E4EAEE] bg-white text-[#536387] hover:text-[#161E2E]"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 5. Section Separation Style */}
+          <div className={cardCls}>
+            <div className="mb-1 flex items-center justify-between">
+              <span className={labelCls}>Section Separation</span>
+            </div>
+            <p className={`mb-2 text-[11px] leading-snug ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+              How adjacent bands transition down the page.
+            </p>
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  { id: "none", label: "Seamless" },
+                  { id: "hairline", label: "Hairline" },
+                  { id: "framed", label: "Framed" },
+                ] as const
+              ).map((opt) => {
+                const active = (settings.sectionDivider ?? "none") === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`section-divider-${opt.id}`}
+                    onClick={() => onUpdateSettings({ sectionDivider: opt.id })}
+                    className={`h-[30px] rounded-md border text-[11.5px] font-semibold transition-colors ${
+                      active
+                        ? "border-[#3758F9] bg-[#3758F9] text-white"
+                        : isDark
+                          ? "border-[#303030] bg-[#222222] text-[#A3A3A3] hover:text-white"
+                          : "border-[#E4EAEE] bg-white text-[#536387] hover:text-[#161E2E]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 6. Content Max Width */}
+          <div className={cardCls}>
+            <div className="mb-1 flex items-center justify-between">
+              <span className={labelCls}>Content Max Width</span>
+              <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#3758F9]">
+                {(settings.containerWidth ?? 1600) >= 1600
+                  ? "Full (1600px)"
+                  : `${settings.containerWidth}px`}
+              </span>
+            </div>
+            <p className={`mb-2 text-[11px] leading-snug ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
+              Constrains inner columns across wide displays while keeping backgrounds full-bleed.
+            </p>
+
+            <Slider.Root
+              min={1000}
+              max={1600}
+              step={20}
+              value={[settings.containerWidth ?? 1600]}
+              onValueChange={([val]) => onUpdateSettings({ containerWidth: val })}
+              className="relative my-2 flex h-5 w-full touch-none select-none items-center"
+            >
+              <Slider.Track
+                className={`relative h-[5px] grow rounded-full ${
+                  isDark ? "bg-[#333333]" : "bg-[#E2E8F0]"
+                }`}
+              >
+                <Slider.Range className="absolute h-full rounded-full bg-[#3758F9]" />
+              </Slider.Track>
+              <Slider.Thumb className="block h-4 w-4 rounded-full border-2 border-[#3758F9] bg-white shadow focus:outline-none focus:ring-2 focus:ring-[#3758F9]/30" />
+            </Slider.Root>
+
+            <div className="mt-2 grid grid-cols-4 gap-1">
+              {[
+                { val: 1120, label: "1120" },
+                { val: 1280, label: "1280" },
+                { val: 1440, label: "1440" },
+                { val: 1600, label: "Full" },
+              ].map((preset) => {
+                const active = (settings.containerWidth ?? 1600) === preset.val;
+                return (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    data-testid={`container-width-${preset.val}`}
+                    onClick={() => onUpdateSettings({ containerWidth: preset.val })}
+                    className={`h-[28px] rounded-md border text-[11px] font-semibold tabular-nums transition-colors ${
+                      active
+                        ? "border-[#3758F9] bg-[#3758F9] text-white"
+                        : isDark
+                          ? "border-[#303030] bg-[#222222] text-[#A3A3A3] hover:text-white"
+                          : "border-[#E4EAEE] bg-white text-[#536387] hover:text-[#161E2E]"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </Tabs.Content>
 
         {/* TAB 3: BUTTONS (3 ROLES) */}

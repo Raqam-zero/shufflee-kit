@@ -5,7 +5,7 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { buildTokenStyle, computeHeroHeaderOffset, getCanvasButtonDataAttrs } from "@/lib/tokens";
-import { getSectionById } from "@/registry/sectionRegistry";
+import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
   EditorThemeMode,
@@ -413,6 +413,8 @@ export function BrowserFrame({
                 ref={setDropRef}
                 {...getCanvasButtonDataAttrs(settings)}
                 data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
+                data-sk-divider={settings.sectionDivider ?? "none"}
+                data-sk-custom-py={settings.sectionPadding !== 88 ? "true" : undefined}
                 style={{
                   width: `${scaledWidth}px`,
                   "--sk-stage-h": `${unzoomedStageHeight}px`,
@@ -467,9 +469,29 @@ export function BrowserFrame({
                                 );
                             const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
                             const prevSec = idx > 0 ? visibleSections[idx - 1] : null;
-                            const prevIsHeader = prevSec
-                              ? getSectionById(prevSec.sectionId)?.category === "header"
-                              : false;
+                            const currEntry = getSectionById(sec.sectionId);
+                            const prevEntry = prevSec
+                              ? getSectionById(prevSec.sectionId)
+                              : undefined;
+                            const prevIsHeader = prevEntry?.category === "header";
+                            const currCurtain = getSectionCurtainMeta(
+                              sec.sectionId,
+                              idx,
+                              stickyHeaderHeight
+                            );
+                            const prevCurtain = prevSec
+                              ? getSectionCurtainMeta(
+                                  prevSec.sectionId,
+                                  idx - 1,
+                                  stickyHeaderHeight
+                                )
+                              : null;
+                            const allowSectionGap =
+                              idx > 0 &&
+                              currEntry?.category !== "header" &&
+                              !prevIsHeader &&
+                              currCurtain.role === "normal" &&
+                              prevCurtain?.role === "normal";
 
                             return (
                               <SortableCanvasSection
@@ -480,6 +502,7 @@ export function BrowserFrame({
                                 stickyHeaderHeight={stickyHeaderHeight}
                                 overlaidRole={overlaidRole}
                                 prevIsHeader={prevIsHeader}
+                                allowSectionGap={allowSectionGap}
                                 hasAnySelection={Boolean(selectedSectionUid)}
                                 gridPlacementStyle={gridPlacementStyle}
                                 device={device}

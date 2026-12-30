@@ -1030,6 +1030,34 @@ body {
   padding-top: max(92px, calc(var(--sk-header-safe-top, 76px) + 20px)) !important;
 }
 
+/* Canvas Base & Logical Inter-Section White Space / Separators */
+.sk-canvas {
+  background-color: var(--color-bg, #000000);
+}
+
+.sk-canvas [data-sk-gap-eligible="true"] {
+  margin-top: var(--sk-section-gap, 0px);
+}
+
+.sk-canvas[data-sk-custom-py="true"]
+  .sk-motion[data-sk-section-cat]:not([data-sk-section-cat="header"]):not([data-sk-section-cat="hero"]):not([data-sk-density="compact"]):not([data-sk-density="spacious"])
+  section {
+  padding-top: var(--sk-section-py, 88px) !important;
+  padding-bottom: var(--sk-section-py, 88px) !important;
+}
+
+.sk-canvas[data-sk-divider="hairline"] [data-sk-gap-eligible="true"] {
+  border-top: 1px solid var(--color-border, rgba(128, 128, 128, 0.2));
+}
+
+.sk-canvas[data-sk-divider="framed"]
+  .sk-motion[data-sk-section-cat]:not([data-sk-section-cat="header"]):not([data-sk-section-cat="hero"]) {
+  margin-inline: clamp(8px, 2vw, 24px);
+  border: 1px solid var(--color-border, rgba(128, 128, 128, 0.2));
+  border-radius: clamp(12px, var(--radius-md, 12px), 24px);
+  overflow: clip;
+}
+
 /* Per-Section Vertical Padding Density Overrides (compact | normal | spacious) */
 .sk-canvas [data-sk-density="compact"]:not([data-sk-section-cat="header"]):not([data-sk-section-cat="hero"]) section {
   padding-top: clamp(32px, 4vw, 48px) !important;

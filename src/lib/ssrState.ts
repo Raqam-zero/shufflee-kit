@@ -107,6 +107,26 @@ export function sanitizeSiteConfig(
         Number.isFinite(rawConfig.settings.horizontalPadding)
           ? Math.max(0, Math.min(140, Math.round(rawConfig.settings.horizontalPadding)))
           : DEFAULT_SITE_SETTINGS.horizontalPadding,
+      sectionGap:
+        typeof rawConfig.settings?.sectionGap === "number" &&
+        Number.isFinite(rawConfig.settings.sectionGap)
+          ? Math.max(0, Math.min(96, Math.round(rawConfig.settings.sectionGap)))
+          : DEFAULT_SITE_SETTINGS.sectionGap,
+      sectionPadding:
+        typeof rawConfig.settings?.sectionPadding === "number" &&
+        Number.isFinite(rawConfig.settings.sectionPadding)
+          ? Math.max(36, Math.min(144, Math.round(rawConfig.settings.sectionPadding)))
+          : DEFAULT_SITE_SETTINGS.sectionPadding,
+      containerWidth:
+        typeof rawConfig.settings?.containerWidth === "number" &&
+        Number.isFinite(rawConfig.settings.containerWidth)
+          ? Math.max(960, Math.min(1680, Math.round(rawConfig.settings.containerWidth)))
+          : DEFAULT_SITE_SETTINGS.containerWidth,
+      sectionDivider:
+        rawConfig.settings?.sectionDivider === "hairline" ||
+        rawConfig.settings?.sectionDivider === "framed"
+          ? rawConfig.settings.sectionDivider
+          : "none",
     },
   };
 }

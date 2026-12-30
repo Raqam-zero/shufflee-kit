@@ -20,6 +20,7 @@ interface SortableCanvasSectionProps {
   stickyHeaderHeight?: number;
   overlaidRole?: "header" | "hero";
   prevIsHeader?: boolean;
+  allowSectionGap?: boolean;
   hasAnySelection?: boolean;
   gridPlacementStyle?: React.CSSProperties;
   device: DevicePreset;
@@ -54,6 +55,7 @@ export function SortableCanvasSection({
   stickyHeaderHeight = 0,
   overlaidRole,
   prevIsHeader = false,
+  allowSectionGap = false,
   hasAnySelection = false,
   gridPlacementStyle,
   device,
@@ -283,6 +285,7 @@ export function SortableCanvasSection({
       data-sk-selected={isSelected ? "true" : "false"}
       data-sk-overlaid-header={overlaidRole === "header" ? "true" : undefined}
       data-sk-overlaid-hero={overlaidRole === "hero" ? "true" : undefined}
+      data-sk-gap-eligible={allowSectionGap ? "true" : undefined}
       data-sk-density={currentDensity}
       data-sk-section-cat={entry.category}
       className={`group/section relative cursor-default transition-[box-shadow,opacity] duration-200 ${

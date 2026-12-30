@@ -405,6 +405,8 @@ export function PreviewClient({
           <div
             {...getCanvasButtonDataAttrs(activeConfig.settings)}
             data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
+            data-sk-divider={activeConfig.settings.sectionDivider ?? "none"}
+            data-sk-custom-py={activeConfig.settings.sectionPadding !== 88 ? "true" : undefined}
             className={`sk-canvas relative shrink-0 overflow-clip transition-[width,border-radius,box-shadow] duration-200 ${
               isFramed ? "rounded-lg shadow-xl" : "w-full"
             }`}
@@ -453,7 +455,18 @@ export function PreviewClient({
                               s.sectionId.startsWith("fm-header-")
                           );
                       const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
+                      const prevSec = idx > 0 ? visibleSections[idx - 1] : null;
+                      const prevEntry = prevSec ? getSectionById(prevSec.sectionId) : undefined;
                       const curtain = getSectionCurtainMeta(sec.sectionId, idx, stickyHeaderHeight);
+                      const prevCurtain = prevSec
+                        ? getSectionCurtainMeta(prevSec.sectionId, idx - 1, stickyHeaderHeight)
+                        : null;
+                      const allowSectionGap =
+                        idx > 0 &&
+                        entry.category !== "header" &&
+                        prevEntry?.category !== "header" &&
+                        curtain.role === "normal" &&
+                        prevCurtain?.role === "normal";
 
                       return (
                         <MotionWrapper
@@ -466,6 +479,7 @@ export function PreviewClient({
                           immediate={idx <= 1}
                           opaqueShell={curtain.role === "normal"}
                           overlaidRole={overlaidRole}
+                          allowSectionGap={allowSectionGap}
                           density={sec.paddingScale ?? "normal"}
                           sectionCategory={entry.category}
                           style={{

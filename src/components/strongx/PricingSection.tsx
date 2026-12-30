@@ -416,7 +416,9 @@ export function PricingSection() {
                     animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 60 }}
                     transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: plan.delay }}
                   >
-                    <div className={styles.cardBorderBeam} aria-hidden="true" />
+                    <div className={styles.borderRingMask} aria-hidden="true">
+                      <div className={styles.borderRingBeam} />
+                    </div>
                     <div className={styles.cardDark}>
                       <div className={styles.cardTop}>
                         <h4 className={styles.planTitleWhite}>{planTitle}</h4>

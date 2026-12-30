@@ -648,7 +648,12 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--radius-sm": `${Math.max(2, Math.round(settings.radius * 0.5))}px`,
     "--radius-md": `${settings.radius}px`,
     "--radius-pill": primaryRadius,
-    "--container-max": "100%",
+    "--container-max":
+      (settings.containerWidth ?? 1600) >= 1560
+        ? "100%"
+        : `${Math.max(960, Math.min(1520, settings.containerWidth ?? 1280))}px`,
+    "--sk-section-gap": `${Math.max(0, Math.min(96, settings.sectionGap ?? 0))}px`,
+    "--sk-section-py": `${Math.max(36, Math.min(144, settings.sectionPadding ?? 88))}px`,
     "--ease-framer": "cubic-bezier(0.44, 0, 0.56, 1)",
   } as React.CSSProperties;
 }
@@ -741,8 +746,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   buttonShape: "pill",
   headerOverlay: "stacked",
   radius: 8,
-  containerWidth: 1200,
-  sectionPadding: 72,
+  containerWidth: 1600,
+  sectionPadding: 88,
+  sectionGap: 0,
+  sectionDivider: "none",
   horizontalPadding: 32,
   textAnimation: "spring-lift",
   elementsAnimation: "smooth-ease",
