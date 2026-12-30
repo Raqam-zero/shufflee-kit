@@ -154,7 +154,7 @@ export function EditorModals({
       const bundle = (await res.json()) as {
         filename: string;
         files: Record<string, string>;
-        assetPaths: string[];
+        assets: { sourceUrl: string; zipPath: string }[];
         pageCount: number;
         sectionCount: number;
       };
@@ -164,7 +164,7 @@ export function EditorModals({
         zip.file(relPath, fileContent);
       }
 
-      const assets = bundle.assetPaths ?? [];
+      const assets = bundle.assets ?? [];
       let completedAssets = 0;
       const BATCH_SIZE = 8;
       for (let i = 0; i < assets.length; i += BATCH_SIZE) {
@@ -173,13 +173,12 @@ export function EditorModals({
           `Packaging assets (${Math.min(i + batch.length, assets.length)}/${assets.length})...`
         );
         await Promise.all(
-          batch.map(async (assetPath) => {
+          batch.map(async (asset) => {
             try {
-              const assetRes = await fetch(assetPath);
+              const assetRes = await fetch(asset.sourceUrl);
               if (!assetRes.ok) return;
               const buf = await assetRes.arrayBuffer();
-              const cleanRel = assetPath.replace(/^\/+/, "");
-              zip.file(`public/${cleanRel}`, buf);
+              zip.file(asset.zipPath, buf);
             } catch {
               // ignore missing optional asset
             } finally {
@@ -459,15 +458,12 @@ export function EditorModals({
                       Project Structure
                     </div>
                     <div>📦 {exportSummary.slug}/</div>
-                    <div className="pl-3">├── package.json</div>
-                    <div className="pl-3">├── tsconfig.json</div>
-                    <div className="pl-3">├── tailwind.config.ts</div>
-                    <div className="pl-3">├── next.config.ts</div>
-                    <div className="pl-3">├── src/app/layout.tsx</div>
-                    <div className="pl-3">├── src/app/globals.css</div>
-                    <div className="pl-3">├── src/data/siteConfig.ts</div>
+                    <div className="pl-3">├── src/app/ (layout, globals, pages)</div>
+                    <div className="pl-3">├── src/components/sections/</div>
+                    <div className="pl-3">├── src/components/ui/</div>
                     <div className="pl-3">├── src/components/PageRenderer.tsx</div>
-                    <div className="pl-3">└── public/ (fonts &amp; used assets)</div>
+                    <div className="pl-3">├── src/data/ (siteConfig &amp; section data)</div>
+                    <div className="pl-3">└── public/images/ (flat used assets)</div>
                   </div>
 
                   <div

@@ -819,7 +819,7 @@ body {
   padding: 0;
   width: 100%;
   min-height: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1116,7 +1116,7 @@ export default function RootLayout({
 
   return (
     <html lang="en"${classList ? " className={fontClasses}" : ""}>
-      <body className="antialiased overflow-x-hidden">
+      <body className="antialiased overflow-x-clip">
         <LanguageProvider initialLang="en">{children}</LanguageProvider>
       </body>
     </html>
@@ -1125,7 +1125,14 @@ export default function RootLayout({
 `;
 }
 
-function generateExportedSectionRegistry(usedSectionIds: string[]): string {
+function toAliasImport(destRelPath: string): string {
+  return `@/${destRelPath.replace(/^src\//, "").replace(/\.(tsx|ts)$/, "")}`;
+}
+
+function generateExportedSectionRegistry(
+  usedSectionIds: string[],
+  relPathMap: Map<string, string>
+): string {
   const uniqueIds = Array.from(new Set(usedSectionIds)).filter(
     (id) => Boolean(EXPORT_SECTION_META[id])
   );
@@ -1137,15 +1144,24 @@ function generateExportedSectionRegistry(usedSectionIds: string[]): string {
   const importsByPath = new Map<string, Set<string>>();
   for (const id of uniqueIds) {
     const meta = EXPORT_SECTION_META[id];
-    const set = importsByPath.get(meta.importPath) ?? new Set<string>();
+    const origNoExt = meta.importPath.replace(/^@\//, "src/");
+    const mappedDest =
+      relPathMap.get(`${origNoExt}.tsx`) ??
+      relPathMap.get(`${origNoExt}.ts`) ??
+      `${origNoExt}.tsx`;
+    const finalImportPath = toAliasImport(mappedDest);
+    const set = importsByPath.get(finalImportPath) ?? new Set<string>();
     set.add(meta.exportName);
-    importsByPath.set(meta.importPath, set);
+    importsByPath.set(finalImportPath, set);
   }
 
   const importLines: string[] = [];
   if (usesFmHeader) {
+    const headerCssDest =
+      relPathMap.get("src/components/navbars/HeaderWrapper.module.css") ??
+      "src/components/ui/HeaderWrapper.module.css";
     importLines.push(`import { useSiteConfig } from "@/context/SiteConfigContext";`);
-    importLines.push(`import headerStyles from "@/components/navbars/HeaderWrapper.module.css";`);
+    importLines.push(`import headerStyles from "${toAliasImport(headerCssDest)}";`);
   }
   for (const [impPath, names] of importsByPath.entries()) {
     importLines.push(
@@ -1297,12 +1313,14 @@ import {
   getCanvasButtonDataAttrs,
 } from "@/lib/tokens";
 import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
-import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
+import { CanvasScrollProvider } from "@/components/ui/CanvasScrollContext";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
-import { MotionWrapper } from "@/components/sections/MotionWrapper";
+import { MotionWrapper } from "@/components/ui/MotionWrapper";
 
 export function PageRenderer({ pageId }: { pageId?: string }) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  // Keep scrollContainerRef.current === null so all scroll listeners attach to window
+  // and IntersectionObserver observes against the browser viewport.
+  const windowScrollRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(1440);
 
   useEffect(() => {
@@ -1447,7 +1465,6 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
 
   return (
     <div
-      ref={containerRef}
       {...getCanvasButtonDataAttrs(siteConfig.settings)}
       data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
       data-header-sticky={headerSticky ? "true" : "false"}
@@ -1466,7 +1483,7 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
       }
     >
       <SiteConfigProvider content={siteConfig.content} settings={siteConfig.settings}>
-        <CanvasScrollProvider scrollContainerRef={containerRef} zoomScale={1}>
+        <CanvasScrollProvider scrollContainerRef={windowScrollRef} zoomScale={1}>
           {hasOverlayHeader && visibleSections.length >= 2 ? (
             <div className="relative grid grid-cols-1">
               <div style={{ gridRow: 1, gridColumn: 1 }} className="min-w-0">
@@ -1600,12 +1617,279 @@ npm run start
 `;
 }
 
+export interface ExportAssetItem {
+  sourceUrl: string;
+  zipPath: string;
+}
+
 export interface ExportNextJsBundle {
   filename: string;
   files: Record<string, string>;
-  assetPaths: string[];
+  assets: ExportAssetItem[];
   pageCount: number;
   sectionCount: number;
+}
+
+const UI_COMPONENT_BASENAMES = new Set<string>([
+  "CanvasScrollContext.tsx",
+  "MotionWrapper.tsx",
+  "AnimatedWords.tsx",
+  "PrimaryButton.tsx",
+  "PrimaryButton.module.css",
+  "StrongXLogo.tsx",
+  "HeavysetPrimitives.tsx",
+  "HeavysetIcons.tsx",
+  "RepRepublicPrimitives.tsx",
+  "RepRepublicIcons.tsx",
+  "ShiftIcons.tsx",
+  "HeaderWrapper.module.css",
+  "types.ts",
+]);
+
+const DATA_MODULE_BASENAMES = new Set<string>([
+  "heavysetData.ts",
+  "repRepublicData.ts",
+  "shiftData.ts",
+]);
+
+function computeExportRelPath(origRelPath: string): string {
+  if (
+    origRelPath.startsWith("src/types/") ||
+    origRelPath.startsWith("src/lib/") ||
+    origRelPath.startsWith("src/context/")
+  ) {
+    return origRelPath;
+  }
+
+  const base = path.posix.basename(origRelPath);
+  if (DATA_MODULE_BASENAMES.has(base)) {
+    return `src/data/${base}`;
+  }
+  if (UI_COMPONENT_BASENAMES.has(base)) {
+    return `src/components/ui/${base}`;
+  }
+  if (origRelPath.startsWith("src/components/")) {
+    return `src/components/sections/${base}`;
+  }
+  return origRelPath;
+}
+
+function buildRelPathMap(visitedKeys: Iterable<string>): Map<string, string> {
+  const relPathMap = new Map<string, string>();
+  const usedDest = new Set<string>();
+
+  for (const origRel of visitedKeys) {
+    const baseDest = computeExportRelPath(origRel);
+    let finalDest = baseDest;
+
+    if (usedDest.has(finalDest)) {
+      const parentDir = path.posix.basename(path.posix.dirname(origRel));
+      const dir = path.posix.dirname(baseDest);
+      const ext = baseDest.endsWith(".module.css")
+        ? ".module.css"
+        : path.posix.extname(baseDest);
+      const stem = path.posix.basename(baseDest, ext);
+      let candidate = `${dir}/${parentDir}-${stem}${ext}`;
+      let counter = 2;
+      while (usedDest.has(candidate)) {
+        candidate = `${dir}/${parentDir}-${stem}-${counter}${ext}`;
+        counter++;
+      }
+      finalDest = candidate;
+    }
+
+    usedDest.add(finalDest);
+    relPathMap.set(origRel, finalDest);
+  }
+
+  return relPathMap;
+}
+
+function resolveImportToRelPath(
+  spec: string,
+  origImporterRelPath: string,
+  relPathMap: Map<string, string>
+): string | null {
+  const targetNoExtOrWithExt = spec.startsWith("@/")
+    ? spec.replace(/^@\//, "src/")
+    : path.posix.normalize(
+        path.posix.join(path.posix.dirname(origImporterRelPath), spec)
+      );
+
+  const candidates = [
+    targetNoExtOrWithExt,
+    `${targetNoExtOrWithExt}.tsx`,
+    `${targetNoExtOrWithExt}.ts`,
+    `${targetNoExtOrWithExt}.css`,
+    `${targetNoExtOrWithExt}/index.tsx`,
+    `${targetNoExtOrWithExt}/index.ts`,
+  ];
+
+  for (const cand of candidates) {
+    if (relPathMap.has(cand)) return cand;
+  }
+  return null;
+}
+
+function formatRewrittenSpecifier(destRelPath: string): string {
+  if (destRelPath.endsWith(".css")) {
+    return `@/${destRelPath.replace(/^src\//, "")}`;
+  }
+  return toAliasImport(destRelPath);
+}
+
+function rewriteLocalImportsInSource(
+  source: string,
+  origImporterRelPath: string,
+  relPathMap: Map<string, string>
+): string {
+  const rewriteSpec = (spec: string): string => {
+    if (
+      !spec.startsWith("./") &&
+      !spec.startsWith("../") &&
+      !spec.startsWith("@/")
+    ) {
+      return spec;
+    }
+    const resolvedOrig = resolveImportToRelPath(
+      spec,
+      origImporterRelPath,
+      relPathMap
+    );
+    if (!resolvedOrig) return spec;
+    const destRel = relPathMap.get(resolvedOrig);
+    if (!destRel) return spec;
+    return formatRewrittenSpecifier(destRel);
+  };
+
+  let out = source.replace(
+    /((?:import|export)\s+(?:[^"']*?\s+from\s+)?)["']([^"']+)["']/g,
+    (full, prefix, spec) => {
+      const next = rewriteSpec(spec);
+      return next === spec ? full : `${prefix}"${next}"`;
+    }
+  );
+
+  out = out.replace(
+    /(import\s*\(\s*)["']([^"']+)["'](\s*\))/g,
+    (full, prefix, spec, suffix) => {
+      const next = rewriteSpec(spec);
+      return next === spec ? full : `${prefix}"${next}"${suffix}`;
+    }
+  );
+
+  return out;
+}
+
+function buildAssetFlattenPlan(publicAssets: Iterable<string>): {
+  assetUrlMap: Map<string, string>;
+  assets: ExportAssetItem[];
+} {
+  const sorted = Array.from(new Set(publicAssets)).sort();
+  const assetUrlMap = new Map<string, string>();
+  const assets: ExportAssetItem[] = [];
+  const usedImageNames = new Set<string>();
+  const usedVideoNames = new Set<string>();
+
+  for (const origUrl of sorted) {
+    if (origUrl.startsWith("/fonts/")) {
+      assetUrlMap.set(origUrl, origUrl);
+      assets.push({
+        sourceUrl: origUrl,
+        zipPath: `public${origUrl}`,
+      });
+      continue;
+    }
+
+    if (origUrl === "/favicon.ico") {
+      assetUrlMap.set(origUrl, "/favicon.ico");
+      assets.push({
+        sourceUrl: origUrl,
+        zipPath: "public/favicon.ico",
+      });
+      continue;
+    }
+
+    const isVideo = origUrl.startsWith("/videos/");
+    const targetFolder = isVideo ? "videos" : "images";
+    const usedNames = isVideo ? usedVideoNames : usedImageNames;
+
+    const rawBase = path.posix.basename(origUrl);
+    let flatName = rawBase;
+
+    if (usedNames.has(flatName)) {
+      const dirParts = path.posix
+        .dirname(origUrl)
+        .split("/")
+        .filter(
+          (seg) =>
+            seg &&
+            seg !== "images" &&
+            seg !== "videos" &&
+            seg !== "icons" &&
+            seg !== "assets"
+        );
+      const ext = path.posix.extname(rawBase);
+      const stem = path.posix.basename(rawBase, ext);
+      const prefix = dirParts.join("-");
+      let candidate = prefix ? `${prefix}-${stem}${ext}` : `${stem}-2${ext}`;
+      let counter = 2;
+      while (usedNames.has(candidate)) {
+        candidate = prefix
+          ? `${prefix}-${stem}-${counter}${ext}`
+          : `${stem}-${counter}${ext}`;
+        counter++;
+      }
+      flatName = candidate;
+    }
+
+    usedNames.add(flatName);
+    const flatUrl = `/${targetFolder}/${flatName}`;
+    assetUrlMap.set(origUrl, flatUrl);
+    assets.push({
+      sourceUrl: origUrl,
+      zipPath: `public/${targetFolder}/${flatName}`,
+    });
+  }
+
+  return { assetUrlMap, assets };
+}
+
+function rewriteAssetUrlsInText(
+  text: string,
+  assetUrlMap: Map<string, string>
+): string {
+  let out = text;
+  const entries = Array.from(assetUrlMap.entries()).sort(
+    (a, b) => b[0].length - a[0].length
+  );
+  for (const [origUrl, flatUrl] of entries) {
+    if (origUrl === flatUrl) continue;
+    if (out.includes(origUrl)) {
+      out = out.split(origUrl).join(flatUrl);
+    }
+  }
+  return out;
+}
+
+function rewriteAssetUrlsInValue<T>(
+  value: T,
+  assetUrlMap: Map<string, string>
+): T {
+  if (typeof value === "string") {
+    return (assetUrlMap.get(value) ?? rewriteAssetUrlsInText(value, assetUrlMap)) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => rewriteAssetUrlsInValue(item, assetUrlMap)) as T;
+  }
+  if (value && typeof value === "object") {
+    const record: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      record[k] = rewriteAssetUrlsInValue(v, assetUrlMap);
+    }
+    return record as T;
+  }
+  return value;
 }
 
 export async function buildNextJsExportBundle(
@@ -1769,19 +2053,68 @@ export async function buildNextJsExportBundle(
     publicAssets.add(asset);
   }
 
-  // Write all traced (and pruned) source files
+  // Collect ONLY font CSS variables actually used by active font pairing & exported components
+  const usedFontVars = new Set<string>();
+  const activePairing = getFontPairing(sanitized.settings.fontPairingId);
+  for (const fv of extractFontVarsFromSource(
+    `${activePairing.headingVar} ${activePairing.bodyVar}`
+  )) {
+    usedFontVars.add(fv);
+  }
   for (const [relPath, content] of visitedFiles.entries()) {
-    files[relPath] = content;
+    if (relPath === "src/lib/tokens.ts") continue;
+    for (const fv of extractFontVarsFromSource(content)) {
+      usedFontVars.add(fv);
+    }
+  }
+  // If StrongX sections are used, include Arabic fonts used by language toggle
+  if (usedSectionIds.some((id) => id.startsWith("sx-"))) {
+    usedFontVars.add("--font-cairo");
+    usedFontVars.add("--font-ibm-arabic");
+  }
+
+  const generatedLayout = generatePrunedLayoutSource(
+    usedFontVars,
+    effectiveName,
+    sanitized.content.tagline
+  );
+  files["src/app/layout.tsx"] = generatedLayout;
+
+  // Extract ONLY the .woff2 font files used by the pruned layout.tsx
+  for (const asset of extractPublicAssetPaths(generatedLayout)) {
+    publicAssets.add(asset);
+  }
+
+  // Flatten assets (all images/icons/svgs -> public/images/<file>, videos -> public/videos/<file>)
+  const { assetUrlMap, assets } = buildAssetFlattenPlan(publicAssets);
+
+  // Build clean standard component/data path map (no pack/project subfolders)
+  const relPathMap = buildRelPathMap(visitedFiles.keys());
+
+  // Rewrite local imports + asset URLs and write all traced source files into standard folders
+  for (const [origRelPath, content] of visitedFiles.entries()) {
+    const destRelPath = relPathMap.get(origRelPath) ?? origRelPath;
+    let rewritten = origRelPath.endsWith(".css")
+      ? content
+      : rewriteLocalImportsInSource(content, origRelPath, relPathMap);
+    if (origRelPath !== "src/lib/tokens.ts") {
+      rewritten = rewriteAssetUrlsInText(rewritten, assetUrlMap);
+    }
+    files[destRelPath] = rewritten;
   }
 
   // Tailored sectionRegistry.ts
   files["src/registry/sectionRegistry.ts"] =
-    generateExportedSectionRegistry(usedSectionIds);
+    generateExportedSectionRegistry(usedSectionIds, relPathMap);
 
-  // Baked siteConfig.ts
+  // Baked siteConfig.ts with flattened asset URLs
+  const flattenedExportConfig = rewriteAssetUrlsInValue(
+    normalizedExportConfig,
+    assetUrlMap
+  );
   files["src/data/siteConfig.ts"] =
     `import type { SiteConfig } from "@/types/shufflekit";\n\nexport const siteConfig: SiteConfig = ${JSON.stringify(
-      normalizedExportConfig,
+      flattenedExportConfig,
       null,
       2
     )};\n`;
@@ -1813,38 +2146,6 @@ export async function buildNextJsExportBundle(
       `import { PageRenderer } from "@/components/PageRenderer";\n\nexport default function Page() {\n  return <PageRenderer pageId=${JSON.stringify(
         p.id
       )} />;\n}\n`;
-  }
-
-  // Collect ONLY font CSS variables actually used by active font pairing & exported components
-  const usedFontVars = new Set<string>();
-  const activePairing = getFontPairing(sanitized.settings.fontPairingId);
-  for (const fv of extractFontVarsFromSource(
-    `${activePairing.headingVar} ${activePairing.bodyVar}`
-  )) {
-    usedFontVars.add(fv);
-  }
-  for (const [relPath, content] of visitedFiles.entries()) {
-    if (relPath === "src/lib/tokens.ts") continue;
-    for (const fv of extractFontVarsFromSource(content)) {
-      usedFontVars.add(fv);
-    }
-  }
-  // If StrongX sections are used, include Arabic fonts used by language toggle
-  if (usedSectionIds.some((id) => id.startsWith("sx-"))) {
-    usedFontVars.add("--font-cairo");
-    usedFontVars.add("--font-ibm-arabic");
-  }
-
-  const generatedLayout = generatePrunedLayoutSource(
-    usedFontVars,
-    effectiveName,
-    sanitized.content.tagline
-  );
-  files["src/app/layout.tsx"] = generatedLayout;
-
-  // Extract ONLY the .woff2 font files used by the pruned layout.tsx
-  for (const asset of extractPublicAssetPaths(generatedLayout)) {
-    publicAssets.add(asset);
   }
 
   // Clean site-only globals.css (no editor UI styles or fontello/sidebar fonts)
@@ -1901,7 +2202,7 @@ export default nextConfig;
   return {
     filename: `${projectSlug}-nextjs-tsx.zip`,
     files,
-    assetPaths: Array.from(publicAssets).sort(),
+    assets,
     pageCount: pages.length,
     sectionCount: totalSections,
   };
