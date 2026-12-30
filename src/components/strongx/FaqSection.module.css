@@ -1,7 +1,8 @@
 .section {
   position: relative;
   width: 100%;
-  background-color: #efd915;
+  background-color: var(--color-accent, #efd915);
+  color: var(--color-accent-contrast, #1c1c1c);
   padding: 112px var(--sk-pad-x, 40px);
   overflow: hidden;
 }
@@ -48,7 +49,7 @@
   line-height: 0.96;
   letter-spacing: 0.015em;
   letter-spacing: -0.02em;
-  color: #1c1c1c;
+  color: var(--color-accent-contrast, #1c1c1c);
   text-align: center;
   text-transform: uppercase;
   margin: 0;
@@ -69,14 +70,14 @@
 .item {
   width: 100%;
   background-color: transparent;
-  border: 1px solid rgba(28, 28, 28, 0.4);
+  border: 1px solid var(--color-accent-border, rgba(28, 28, 28, 0.4));
   border-radius: 12px;
   overflow: hidden;
   transition: border-color 0.2s ease;
 }
 
 .itemOpen {
-  border-color: rgba(28, 28, 28, 0.75);
+  border-color: var(--color-accent-contrast, rgba(28, 28, 28, 0.75));
 }
 
 .trigger {
@@ -89,7 +90,7 @@
   border: none;
   cursor: pointer;
   text-align: start;
-  color: #1c1c1c;
+  color: var(--color-accent-contrast, #1c1c1c);
 }
 
 .iconWrap {
@@ -99,7 +100,7 @@
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  color: #1c1c1c;
+  color: var(--color-accent-contrast, #1c1c1c);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -112,7 +113,7 @@
   font-weight: 700;
   font-size: 16px;
   line-height: 1.45;
-  color: #1c1c1c;
+  color: var(--color-accent-contrast, #1c1c1c);
 }
 
 .answerWrap {
@@ -126,7 +127,7 @@
   font-weight: 400;
   font-size: 15px;
   line-height: 1.6;
-  color: rgba(28, 28, 28, 0.85);
+  color: var(--color-accent-muted, rgba(28, 28, 28, 0.85));
 }
 
 @container sk-viewport (max-width: 1199px) {

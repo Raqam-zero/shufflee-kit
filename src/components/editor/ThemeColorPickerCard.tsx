@@ -7,7 +7,14 @@ import {
   ColorPickerPanel,
 } from "@/components/reui/color-picker";
 import { PopoverTrigger } from "@/components/ui/popover";
-import { resolveActiveTheme } from "@/lib/tokens";
+import {
+  computeContrastColor,
+  ensureContrastColor,
+  getContrastRatio,
+  getRelativeLuminance,
+  mixColors,
+  resolveActiveTheme,
+} from "@/lib/tokens";
 import {
   CustomThemeColors,
   EditorThemeMode,
@@ -59,15 +66,42 @@ export function ThemeColorPickerCard({
     button: resolved.tokens.button,
   };
 
+  const textBgRatio = getContrastRatio(currentTheme.text, currentTheme.bg);
+  const accentBgRatio = getContrastRatio(
+    ensureContrastColor(currentTheme.accent, currentTheme.bg, 4.5),
+    currentTheme.bg
+  );
+  const buttonColor = currentTheme.button ?? currentTheme.accent;
+  const btnRatio = getContrastRatio(
+    computeContrastColor(buttonColor),
+    buttonColor
+  );
+
   const handleColorChange = (roleId: ThemeColorRole, nextColor: string | null) => {
     if (!nextColor) return;
     const next: CustomThemeColors = {
       ...currentTheme,
       [roleId]: nextColor,
     };
-    if (roleId === "accent" && !settings.customTheme?.button) {
+
+    if (roleId === "bg") {
+      const lum = getRelativeLuminance(nextColor);
+      const isLightNext = lum > 0.35;
+      next.mode = isLightNext ? "light" : "dark";
+      if (getContrastRatio(next.text, nextColor) < 4.5) {
+        next.text = isLightNext ? "#111318" : "#ffffff";
+      }
+      if (getContrastRatio(next.surface, nextColor) < 1.05) {
+        next.surface = isLightNext ? "#ffffff" : mixColors("#ffffff", nextColor, 0.08);
+      }
+      next.muted = mixColors(next.text, nextColor, 0.68);
+    } else if (roleId === "text") {
+      next.text = ensureContrastColor(nextColor, next.bg, 4.5);
+      next.muted = mixColors(next.text, next.bg, 0.68);
+    } else if (roleId === "accent" && !settings.customTheme?.button) {
       next.button = nextColor;
     }
+
     onUpdateSettings({ customTheme: next });
   };
 
@@ -98,6 +132,24 @@ export function ThemeColorPickerCard({
 
   return (
     <div className="space-y-2.5">
+        {/* Live WCAG Contrast Telemetry Strip */}
+        <div
+          className={`flex items-center justify-between rounded-md border px-2 py-1 text-[10px] font-semibold ${
+            isDarkEditor
+              ? "border-[#2D2D2D] bg-[#161616] text-[#A3A3A3]"
+              : "border-[#E4EAEE] bg-[#F8FAFC] text-[#64748B]"
+          }`}
+          data-testid="wcag-theme-status"
+        >
+          <span>Contrast Guard</span>
+          <span className="flex items-center gap-1.5 font-mono">
+            <span className="text-emerald-500">Tx {textBgRatio.toFixed(1)}:1</span>
+            <span>·</span>
+            <span className="text-emerald-500">Ac {accentBgRatio.toFixed(1)}:1</span>
+            <span>·</span>
+            <span className="text-emerald-500">Btn {btnRatio.toFixed(1)}:1</span>
+          </span>
+        </div>
         {/* Theme Color Role Cards: click any card to open its ColorPicker Popover */}
         <div className="space-y-1.5">
           {ROLE_LABELS.map((role) => {

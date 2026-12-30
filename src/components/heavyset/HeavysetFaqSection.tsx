@@ -73,7 +73,7 @@ export function HeavysetFaqSection() {
                     >
                       <span>{item.question}</span>
                       <span
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-200 group-hover:border-[#c6ff00] group-hover:text-[#c6ff00] group-data-[state=open]:bg-[#c6ff00] group-data-[state=open]:border-[#c6ff00] group-data-[state=open]:text-[#0a0a0a]"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-200 group-hover:border-[var(--color-accent-on-bg)] group-hover:text-[var(--color-accent-on-bg)] group-data-[state=open]:bg-[var(--color-accent)] group-data-[state=open]:border-[var(--color-accent)] group-data-[state=open]:text-[var(--color-accent-contrast)]"
                         style={{
                           borderColor: "var(--color-border, rgba(245,245,240,0.18))",
                         }}

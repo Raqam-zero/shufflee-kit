@@ -58,7 +58,7 @@
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  background-color: #121212;
+  background-color: var(--color-surface, #121212);
 }
 
 .branchListOuter {
@@ -66,20 +66,20 @@
   flex: none;
   width: min(672px, 52.5%);
   height: 100%;
-  background-color: #121212;
+  background-color: var(--color-surface, #121212);
 }
 
 .branchList {
   width: 100%;
   height: 100%;
-  background-color: #121212;
+  background-color: var(--color-surface, #121212);
   padding: 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  scrollbar-color: var(--color-border, rgba(255, 255, 255, 0.25)) transparent;
 }
 
 .branchList::-webkit-scrollbar {
@@ -91,7 +91,7 @@
 }
 
 .branchList::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.25);
+  background-color: var(--color-border, rgba(255, 255, 255, 0.25));
   border-radius: 3px;
 }
 
@@ -100,8 +100,8 @@
   width: 100%;
   height: 160px;
   border-radius: 12px;
-  background-color: #1a1a1a;
-  border: 1.5px solid transparent;
+  background-color: var(--color-bg, #1a1a1a);
+  border: 1.5px solid var(--color-divider, transparent);
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -111,13 +111,13 @@
 }
 
 .branchCard:focus-visible {
-  outline: 2px solid var(--color-yellow);
+  outline: 2px solid var(--color-accent-on-surface, var(--color-yellow));
   outline-offset: 2px;
 }
 
 .branchCardSelected {
-  background-color: #363105;
-  border-color: var(--color-yellow);
+  background-color: var(--color-accent-tint, #363105);
+  border-color: var(--color-accent-on-surface, var(--color-yellow));
 }
 
 .thumbWrap {

@@ -1,7 +1,8 @@
 .footer {
   width: 100%;
-  background-color: #09090b;
-  border-top: 1px solid #222224;
+  background-color: var(--color-bg, #09090b);
+  color: var(--color-text, #ffffff);
+  border-top: 1px solid var(--color-divider, #222224);
   padding-inline: var(--sk-pad-x, 32px);
   padding-bottom: 74px;
 }
@@ -11,12 +12,12 @@
   width: 100%;
   display: grid;
   grid-template-columns: 1.8fr 1fr 1fr;
-  border-bottom: 1px solid #222224;
+  border-bottom: 1px solid var(--color-divider, #222224);
 }
 
 .ctaCell {
   padding: 64px 56px;
-  border-right: 1px solid #222224;
+  border-right: 1px solid var(--color-divider, #222224);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -31,7 +32,7 @@
   line-height: 1.15;
   letter-spacing: -0.015em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--color-text, #ffffff);
   margin: 0;
 }
 
@@ -42,8 +43,8 @@
   height: 48px;
   padding: 0 26px;
   border-radius: 4px;
-  background-color: var(--color-btn-bg, var(--color-yellow));
-  color: var(--color-btn-text, #070708);
+  background-color: var(--color-btn-bg, var(--color-accent));
+  color: var(--color-btn-text, var(--color-accent-contrast, #070708));
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 800;

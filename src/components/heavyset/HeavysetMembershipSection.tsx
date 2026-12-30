@@ -10,6 +10,7 @@ import styles from "./Heavyset.module.css";
 export function HeavysetMembershipSection() {
   return (
     <section
+      data-sk-surface="light"
       className={`${styles.hsRoot} ${styles.hsSection}`}
       style={{ backgroundColor: "#f5f5f0", color: "#0a0a0a" }}
     >
@@ -37,14 +38,14 @@ export function HeavysetMembershipSection() {
               </span>
               <span
                 className={`${styles.hsBlurLine} block`}
-                style={{ color: "var(--color-accent, #c6ff00)" }}
+                style={{ color: "var(--color-accent-on-light, #c6ff00)" }}
               >
                 <AnimatedWords text="NO EXCUSES." startDelay={240} stepMs={55} />
               </span>
             </h2>
           </div>
 
-          <p className="max-w-[360px] text-[clamp(16px,1.3cqw,19px)] leading-[1.55] tracking-[-0.01em] text-[rgba(10,10,10,0.68)]">
+          <p className="max-w-[360px] text-[clamp(16px,1.3cqw,19px)] leading-[1.55] tracking-[-0.01em] text-[rgba(10,10,10,0.74)]">
             <AnimatedWords
               text="Month to month on every plan. Freeze or cancel from the app whenever you need."
               startDelay={200}
@@ -66,11 +67,13 @@ export function HeavysetMembershipSection() {
               : ({
                   backgroundColor: "var(--color-bg, #0a0a0a)",
                   color: "var(--color-text, #f5f5f0)",
+                  border: "1px solid var(--color-border, rgba(245,245,240,0.12))",
                   "--sk-elem-delay": `${idx * 80}ms`,
                 } as React.CSSProperties);
             return (
               <article
                 key={plan.id}
+                data-sk-surface={isFeatured ? "accent" : undefined}
                 className={`${styles.hsPlanCard} ${styles.hsCard} ${isFeatured ? styles.hsFeaturedGlowCard : ""}`}
                 style={cardStyle}
               >
@@ -90,7 +93,7 @@ export function HeavysetMembershipSection() {
                       className="text-[13px]"
                       style={{
                         color: isFeatured
-                          ? "rgba(10,10,10,0.68)"
+                          ? "var(--color-accent-muted, rgba(10,10,10,0.68))"
                           : "var(--color-muted, rgba(245,245,240,0.58))",
                       }}
                     >
@@ -104,7 +107,7 @@ export function HeavysetMembershipSection() {
                     className="text-[15px] leading-[1.6] mb-7"
                     style={{
                       color: isFeatured
-                        ? "rgba(10,10,10,0.78)"
+                        ? "var(--color-accent-muted, rgba(10,10,10,0.78))"
                         : "var(--color-muted, rgba(245,245,240,0.62))",
                     }}
                   >
@@ -122,7 +125,7 @@ export function HeavysetMembershipSection() {
                     className="my-7 h-px w-full"
                     style={{
                       backgroundColor: isFeatured
-                        ? "rgba(10,10,10,0.14)"
+                        ? "var(--color-accent-border, rgba(10,10,10,0.14))"
                         : "var(--color-border, rgba(245,245,240,0.12))",
                     }}
                   />

@@ -25,7 +25,7 @@ export function HeavysetHeroSection() {
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0.18) 38%, rgba(10,10,10,0.72) 76%, var(--color-bg, rgba(10,10,10,0.96)) 100%)",
+                "linear-gradient(180deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0.22) 38%, rgba(10,10,10,0.76) 76%, rgba(10,10,10,0.92) 100%)",
             }}
           />
         </div>

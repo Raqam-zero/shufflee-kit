@@ -10,6 +10,7 @@ import styles from "./Heavyset.module.css";
 
 function getCardAppearance(theme: HsProgramItem["theme"]): {
   cardStyle: React.CSSProperties;
+  surfaceTag?: "accent" | "light" | "dark";
   eyebrowColor: string;
   titleColor: string;
   descColor: string;
@@ -17,37 +18,40 @@ function getCardAppearance(theme: HsProgramItem["theme"]): {
 } {
   if (theme === "volt") {
     return {
+      surfaceTag: "accent",
       cardStyle: {
         backgroundColor: "var(--color-accent, #c6ff00)",
-        border: "1px solid rgba(10,10,10,0.08)",
+        border: "1px solid var(--color-accent-border, rgba(10,10,10,0.08))",
       },
-      eyebrowColor: "rgba(10,10,10,0.68)",
+      eyebrowColor: "var(--color-accent-muted, rgba(10,10,10,0.68))",
       titleColor: "var(--color-accent-contrast, #0a0a0a)",
-      descColor: "rgba(10,10,10,0.72)",
+      descColor: "var(--color-accent-muted, rgba(10,10,10,0.72))",
       cta: "orange",
     };
   }
   if (theme === "orange") {
     return {
+      surfaceTag: "light",
       cardStyle: {
         backgroundColor: "#ff4f1a",
         border: "1px solid rgba(10,10,10,0.08)",
       },
-      eyebrowColor: "rgba(10,10,10,0.68)",
+      eyebrowColor: "rgba(10,10,10,0.76)",
       titleColor: "#0a0a0a",
-      descColor: "rgba(10,10,10,0.74)",
+      descColor: "rgba(10,10,10,0.8)",
       cta: "volt",
     };
   }
   if (theme === "bone") {
     return {
+      surfaceTag: "light",
       cardStyle: {
         backgroundColor: "#f5f5f0",
         border: "1px solid rgba(10,10,10,0.08)",
       },
-      eyebrowColor: "rgba(10,10,10,0.58)",
+      eyebrowColor: "rgba(10,10,10,0.64)",
       titleColor: "#0a0a0a",
-      descColor: "rgba(10,10,10,0.66)",
+      descColor: "rgba(10,10,10,0.72)",
       cta: "volt",
     };
   }
@@ -56,9 +60,9 @@ function getCardAppearance(theme: HsProgramItem["theme"]): {
       backgroundColor: "var(--color-surface, #151515)",
       border: "1px solid var(--color-border, rgba(245,245,240,0.08))",
     },
-    eyebrowColor: "var(--color-muted, rgba(245,245,240,0.58))",
-    titleColor: "var(--color-text, #f5f5f0)",
-    descColor: "var(--color-muted, rgba(245,245,240,0.62))",
+    eyebrowColor: "var(--color-muted-on-surface, rgba(245,245,240,0.58))",
+    titleColor: "var(--color-text-on-surface, #f5f5f0)",
+    descColor: "var(--color-muted-on-surface, rgba(245,245,240,0.62))",
     cta: "volt",
   };
 }
@@ -156,6 +160,7 @@ export function HeavysetProgramsSection() {
             return (
               <article
                 key={program.number}
+                data-sk-surface={theme.surfaceTag}
                 style={
                   {
                     top: `${program.stickyTop}px`,

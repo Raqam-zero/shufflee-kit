@@ -863,6 +863,23 @@ body {
     opacity 200ms ease !important;
 }
 
+/* Contrast Protection: buttons nested inside Accent, Light, or Dark cards auto-invert if fill clashes */
+.sk-canvas [data-sk-surface="accent"] [data-sk-btn="primary"] {
+  background-color: var(--color-btn-on-accent-bg, var(--color-accent-contrast)) !important;
+  color: var(--color-btn-on-accent-text, var(--color-accent)) !important;
+  border-color: transparent !important;
+}
+
+.sk-canvas [data-sk-surface="light"] [data-sk-btn="primary"] {
+  background-color: var(--color-btn-on-light-bg, #0a0a0a) !important;
+  color: var(--color-btn-on-light-text, #f5f5f0) !important;
+}
+
+.sk-canvas [data-sk-surface="dark"] [data-sk-btn="primary"] {
+  background-color: var(--color-btn-on-dark-bg, #ffffff) !important;
+  color: var(--color-btn-on-dark-text, #0a0a0a) !important;
+}
+
 .sk-canvas [data-sk-btn="primary"] [data-sk-btn-badge] {
   border-radius: var(--btn-primary-radius, 9999px) !important;
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;

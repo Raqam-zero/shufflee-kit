@@ -204,44 +204,183 @@ function parseRgbFromColor(color: string): [number, number, number] | null {
   return null;
 }
 
-export function computeContrastColor(color: string): "#000000" | "#FFFFFF" {
+function rgbToHex(r: number, g: number, b: number): string {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return (
+    "#" +
+    [clamp(r), clamp(g), clamp(b)]
+      .map((x) => x.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  return [h / 6, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) {
+    const v = Math.round(l * 255);
+    return [v, v, v];
+  }
+  const hue2rgb = (p: number, q: number, t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [
+    Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+    Math.round(hue2rgb(p, q, h) * 255),
+    Math.round(hue2rgb(p, q, h - 1 / 3) * 255),
+  ];
+}
+
+export function getRelativeLuminance(color: string): number {
   const rgb = parseRgbFromColor(color);
-  if (!rgb) return "#000000";
+  if (!rgb) return 0;
   const [r, g, b] = rgb.map((v) => {
-    const s = v / 255;
+    const s = Math.max(0, Math.min(255, v)) / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.36 ? "#000000" : "#FFFFFF";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function getContrastRatio(fg: string, bg: string): number {
+  const l1 = getRelativeLuminance(fg);
+  const l2 = getRelativeLuminance(bg);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function computeContrastColor(color: string): "#000000" | "#FFFFFF" {
+  const blackRatio = getContrastRatio("#000000", color);
+  const whiteRatio = getContrastRatio("#FFFFFF", color);
+  return blackRatio >= whiteRatio ? "#000000" : "#FFFFFF";
+}
+
+export function ensureContrastColor(
+  fg: string,
+  bg: string,
+  minRatio = 4.5
+): string {
+  const currentRatio = getContrastRatio(fg, bg);
+  if (currentRatio >= minRatio) return fg;
+
+  const fgRgb = parseRgbFromColor(fg);
+  const bgLum = getRelativeLuminance(bg);
+  const goLighter = bgLum < 0.18;
+
+  if (!fgRgb) return goLighter ? "#FFFFFF" : "#000000";
+
+  const [h, s, startL] = rgbToHsl(fgRgb[0], fgRgb[1], fgRgb[2]);
+  let bestColor = fg;
+  let bestRatio = currentRatio;
+
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24;
+    const candidateL = goLighter
+      ? startL + (0.98 - startL) * t
+      : startL * (1 - t);
+    const [cr, cg, cb] = hslToRgb(h, s, candidateL);
+    const hex = rgbToHex(cr, cg, cb);
+    const ratio = getContrastRatio(hex, bg);
+    if (ratio >= minRatio) return hex;
+    if (ratio > bestRatio) {
+      bestRatio = ratio;
+      bestColor = hex;
+    }
+  }
+
+  const extreme = computeContrastColor(bg);
+  return getContrastRatio(extreme, bg) > bestRatio ? extreme : bestColor;
+}
+
+export function mixColors(fg: string, bg: string, fgWeight = 0.5): string {
+  const a = parseRgbFromColor(fg);
+  const b = parseRgbFromColor(bg);
+  if (!a || !b) return fg;
+  const w = Math.max(0, Math.min(1, fgWeight));
+  return rgbToHex(
+    a[0] * w + b[0] * (1 - w),
+    a[1] * w + b[1] * (1 - w),
+    a[2] * w + b[2] * (1 - w)
+  );
+}
+
+function deriveMutedText(text: string, bg: string, surface: string): string {
+  // Aim for ~65-72% visual weight while strictly preserving >= 4.5:1 against both bg & surface
+  for (const w of [0.7, 0.78, 0.85, 0.92, 1.0]) {
+    const candidate = mixColors(text, bg, w);
+    if (
+      getContrastRatio(candidate, bg) >= 4.5 &&
+      getContrastRatio(candidate, surface) >= 4.5
+    ) {
+      return candidate;
+    }
+  }
+  return ensureContrastColor(text, bg, 4.5);
 }
 
 export function resolveActiveTheme(settings: SiteSettings) {
   const preset = getThemePreset(settings.themeId);
   const custom = settings.customTheme;
   if (!custom) {
+    const buttonBg = preset.tokens.accent;
+    const textOnBg = ensureContrastColor(preset.tokens.text, preset.tokens.bg, 4.5);
+    const muted = deriveMutedText(textOnBg, preset.tokens.bg, preset.tokens.surface);
     return {
       mode: preset.mode,
       tokens: {
         ...preset.tokens,
-        button: preset.tokens.accent,
-        buttonContrast: preset.tokens.accentContrast,
+        text: textOnBg,
+        muted,
+        accentContrast: computeContrastColor(preset.tokens.accent),
+        button: buttonBg,
+        buttonContrast: computeContrastColor(buttonBg),
       },
     };
   }
-  const isLight = custom.mode === "light";
+  const bgLum = getRelativeLuminance(custom.bg);
+  const isLight = custom.mode ? custom.mode === "light" : bgLum > 0.35;
+  const safeText = ensureContrastColor(custom.text, custom.bg, 4.5);
+  const safeMuted = deriveMutedText(safeText, custom.bg, custom.surface);
   const buttonBg = custom.button ?? custom.accent;
+  const borderBase = computeContrastColor(custom.bg);
   return {
     mode: custom.mode,
     tokens: {
       bg: custom.bg,
       surface: custom.surface,
-      text: custom.text,
-      muted: custom.muted,
+      text: safeText,
+      muted: safeMuted,
       accent: custom.accent,
       accentContrast: computeContrastColor(custom.accent),
       button: buttonBg,
       buttonContrast: computeContrastColor(buttonBg),
-      border: isLight ? "rgba(17, 19, 24, 0.12)" : "rgba(255, 255, 255, 0.14)",
+      border:
+        borderBase === "#000000" || isLight
+          ? "rgba(17, 19, 24, 0.14)"
+          : "rgba(255, 255, 255, 0.15)",
     },
   };
 }
@@ -281,10 +420,17 @@ export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig 
   const { tokens: activeTokens } = resolveActiveTheme(settings);
   const fallbackShape: ButtonShapeId = settings.buttonShape ?? "pill";
 
+  const surfaceText = ensureContrastColor(activeTokens.text, activeTokens.surface, 4.5);
+  const surfaceAccentBorder = ensureContrastColor(
+    activeTokens.accent,
+    activeTokens.surface,
+    3.0
+  );
+
   const defaults: ButtonSystemConfig = {
     primary: {
       bg: activeTokens.button,
-      text: activeTokens.buttonContrast,
+      text: computeContrastColor(activeTokens.button),
       border: activeTokens.button,
       borderWidth: 0,
       shape: fallbackShape,
@@ -292,8 +438,8 @@ export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig 
     },
     secondary: {
       bg: activeTokens.surface,
-      text: activeTokens.text,
-      border: activeTokens.accent,
+      text: surfaceText,
+      border: surfaceAccentBorder,
       borderWidth: 1.5,
       shape: fallbackShape,
       hoverAnim: "rolling-text",
@@ -311,14 +457,31 @@ export function resolveButtonSystem(settings: SiteSettings): ButtonSystemConfig 
   const mergeRole = (
     base: SingleButtonStyle,
     override?: Partial<SingleButtonStyle>
-  ): SingleButtonStyle => ({
-    bg: override?.bg ?? base.bg,
-    text: override?.text ?? base.text,
-    border: override?.border ?? base.border,
-    borderWidth: override?.borderWidth ?? base.borderWidth,
-    shape: override?.shape ?? base.shape,
-    hoverAnim: override?.hoverAnim ?? base.hoverAnim,
-  });
+  ): SingleButtonStyle => {
+    const resolvedBg = override?.bg ?? base.bg;
+    const effectiveBg = resolvedBg === "transparent" ? activeTokens.bg : resolvedBg;
+    const candidateText = override?.text ?? base.text;
+    const safeText =
+      getContrastRatio(candidateText, effectiveBg) >= 3.5
+        ? candidateText
+        : ensureContrastColor(candidateText, effectiveBg, 4.5);
+
+    const candidateBorder = override?.border ?? base.border;
+    const bw = override?.borderWidth ?? base.borderWidth;
+    const safeBorder =
+      bw > 0 && candidateBorder !== "transparent" && !candidateBorder.startsWith("rgba")
+        ? ensureContrastColor(candidateBorder, activeTokens.bg, 2.0)
+        : candidateBorder;
+
+    return {
+      bg: resolvedBg,
+      text: safeText,
+      border: safeBorder,
+      borderWidth: bw,
+      shape: override?.shape ?? base.shape,
+      hoverAnim: override?.hoverAnim ?? base.hoverAnim,
+    };
+  };
 
   return {
     primary: mergeRole(defaults.primary, settings.buttonSystem?.primary),
@@ -350,17 +513,77 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
   const secondaryRadius = shapeToRadius(btnSys.secondary.shape);
   const tertiaryRadius = shapeToRadius(btnSys.tertiary.shape);
 
+  // Context-aware WCAG contrast tokens for every foreground/background pairing
+  const textOnSurface = ensureContrastColor(activeTokens.text, activeTokens.surface, 4.5);
+  const mutedOnSurface = deriveMutedText(
+    textOnSurface,
+    activeTokens.surface,
+    activeTokens.surface
+  );
+  const accentOnBg = ensureContrastColor(activeTokens.accent, activeTokens.bg, 4.5);
+  const accentOnSurface = ensureContrastColor(
+    activeTokens.accent,
+    activeTokens.surface,
+    4.5
+  );
+  const accentOnLight = ensureContrastColor(activeTokens.accent, "#f5f5f0", 4.5);
+  const accentOnDark = ensureContrastColor(activeTokens.accent, "#0a0a0a", 4.5);
+
+  const accentContrast = activeTokens.accentContrast;
+  const accentMuted =
+    accentContrast === "#000000" ? "rgba(10, 10, 10, 0.78)" : "rgba(255, 255, 255, 0.82)";
+  const accentBorder =
+    accentContrast === "#000000" ? "rgba(10, 10, 10, 0.22)" : "rgba(255, 255, 255, 0.26)";
+  const accentTint = mixColors(activeTokens.accent, activeTokens.surface, 0.16);
+  const accentTintHover = mixColors(activeTokens.accent, activeTokens.surface, 0.26);
+
+  // Button placed on an Accent surface (e.g. Featured Pricing Card / Yellow CTA / Volt Card):
+  // If Primary button fill clashes with Accent (< 3.2:1), invert to AccentContrast background so it never disappears!
+  const effPrimaryBg =
+    btnSys.primary.bg === "transparent" ? activeTokens.bg : btnSys.primary.bg;
+  const btnClashesWithAccent = getContrastRatio(effPrimaryBg, activeTokens.accent) < 3.2;
+  const btnOnAccentBg = btnClashesWithAccent ? accentContrast : btnSys.primary.bg;
+  const btnOnAccentText = btnClashesWithAccent
+    ? ensureContrastColor(activeTokens.accent, accentContrast, 4.5)
+    : btnSys.primary.text;
+
+  // Button placed on a Light (#f5f5f0) card surface (e.g. Heavyset Bone/Membership cards)
+  const btnClashesWithLight = getContrastRatio(effPrimaryBg, "#f5f5f0") < 3.0;
+  const btnOnLightBg = btnClashesWithLight ? "#0a0a0a" : btnSys.primary.bg;
+  const btnOnLightText = btnClashesWithLight ? "#f5f5f0" : btnSys.primary.text;
+
+  // Button placed on Dark photo/card (#0a0a0a) surface
+  const btnClashesWithDark = getContrastRatio(effPrimaryBg, "#0a0a0a") < 3.0;
+  const btnOnDarkBg = btnClashesWithDark ? "#ffffff" : btnSys.primary.bg;
+  const btnOnDarkText = btnClashesWithDark ? "#0a0a0a" : btnSys.primary.text;
+
   return {
     // Core ShuffleKit Global Design Tokens
     "--color-bg": activeTokens.bg,
     "--color-surface": activeTokens.surface,
     "--color-text": activeTokens.text,
+    "--color-text-on-surface": textOnSurface,
     "--color-muted": activeTokens.muted,
+    "--color-muted-on-surface": mutedOnSurface,
     "--color-accent": activeTokens.accent,
-    "--color-accent-contrast": activeTokens.accentContrast,
+    "--color-accent-contrast": accentContrast,
+    "--color-accent-muted": accentMuted,
+    "--color-accent-border": accentBorder,
+    "--color-accent-on-bg": accentOnBg,
+    "--color-accent-on-surface": accentOnSurface,
+    "--color-accent-on-light": accentOnLight,
+    "--color-accent-on-dark": accentOnDark,
+    "--color-accent-tint": accentTint,
+    "--color-accent-tint-hover": accentTintHover,
     "--color-btn-bg": btnSys.primary.bg,
     "--color-btn-text": btnSys.primary.text,
     "--color-btn-border": `${btnSys.primary.borderWidth}px solid ${btnSys.primary.border}`,
+    "--color-btn-on-accent-bg": btnOnAccentBg,
+    "--color-btn-on-accent-text": btnOnAccentText,
+    "--color-btn-on-light-bg": btnOnLightBg,
+    "--color-btn-on-light-text": btnOnLightText,
+    "--color-btn-on-dark-bg": btnOnDarkBg,
+    "--color-btn-on-dark-text": btnOnDarkText,
     "--color-border": activeTokens.border,
     "--font-heading": fonts.headingVar,
     "--font-body": fonts.bodyVar,
@@ -392,12 +615,12 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--btn-tertiary-border": `${btnSys.tertiary.borderWidth}px solid ${btnSys.tertiary.border}`,
     "--btn-tertiary-radius": tertiaryRadius,
 
-    // Bridge StrongX CSS Module tokens to ShuffleKit global tokens
-    "--color-yellow": activeTokens.accent,
+    // Bridge StrongX CSS Module tokens to contrast-verified ShuffleKit global tokens
+    "--color-yellow": accentOnBg,
     "--color-yellow-bright": activeTokens.accent,
-    "--color-yellow-hover": activeTokens.accent,
+    "--color-yellow-hover": accentOnSurface,
     "--color-yellow-dark": activeTokens.accent,
-    "--color-yellow-tint": isLight ? "rgba(0,0,0,0.06)" : "#363105",
+    "--color-yellow-tint": accentTint,
     "--color-black": activeTokens.bg,
     "--color-surface-dark": activeTokens.surface,
     "--color-divider": activeTokens.border,
@@ -405,13 +628,14 @@ export function buildTokenStyle(settings: SiteSettings): React.CSSProperties {
     "--color-dropdown-border": activeTokens.border,
     "--color-white": activeTokens.text,
     "--color-off-white": activeTokens.text,
-    "--color-text-light": activeTokens.text,
-    "--color-text-muted": activeTokens.muted,
-    "--color-gray-100": activeTokens.text,
-    "--color-gray-200": activeTokens.muted,
-    "--color-gray-300": activeTokens.muted,
-    "--color-gray-400": activeTokens.muted,
-    "--color-gray-500": activeTokens.muted,
+    "--color-text-light": textOnSurface,
+    "--color-text-muted": mutedOnSurface,
+    "--color-gray-100": textOnSurface,
+    "--color-gray-200": mutedOnSurface,
+    "--color-gray-300": mutedOnSurface,
+    "--color-gray-400": mutedOnSurface,
+    "--color-gray-500": mutedOnSurface,
+    "--color-scrim-text": isLight ? "#ffffff" : activeTokens.text,
     "--font-display": fonts.headingVar,
     "--font-sans": fonts.bodyVar,
     "--type-hero": "clamp(32px, 5vw, 72px)",

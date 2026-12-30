@@ -56,14 +56,14 @@ export function RrHeroSection() {
         <span
           aria-hidden="true"
           className="pointer-events-none absolute top-[46%] left-[24%] text-[20px] font-light opacity-45"
-          style={{ color: "var(--color-accent, #fff569)" }}
+          style={{ color: "var(--color-accent-on-dark, #fff569)" }}
         >
           +
         </span>
         <span
           aria-hidden="true"
           className="pointer-events-none absolute top-[48%] right-[27%] text-[20px] font-light opacity-45"
-          style={{ color: "var(--color-accent, #fff569)" }}
+          style={{ color: "var(--color-accent-on-dark, #fff569)" }}
         >
           +
         </span>
@@ -72,7 +72,7 @@ export function RrHeroSection() {
         <div className={`${styles.rrContainerWide} relative z-10 pt-6`}>
           <h1
             className={`${styles.rrDisplay} w-full select-none font-bold uppercase tracking-[-0.045em]`}
-            style={{ color: "var(--color-accent, #fff569)" }}
+            style={{ color: "var(--color-accent-on-dark, #fff569)" }}
           >
             <span
               className={`${styles.rrHeroDesktopTitle} items-baseline justify-center whitespace-nowrap text-[clamp(56px,11.8cqw,164px)] leading-[0.86]`}
@@ -106,7 +106,7 @@ export function RrHeroSection() {
           {/* Rating + Cities Sub-row */}
           <div
             className="mt-4 flex flex-wrap items-start justify-between gap-4 text-[14px] font-medium leading-snug"
-            style={{ color: "var(--color-accent, #fff569)" }}
+            style={{ color: "var(--color-accent-on-dark, #fff569)" }}
           >
             <div className={`${styles.rrBadge} flex flex-col gap-1`}>
               <div className="flex items-center gap-1.5">
@@ -139,7 +139,7 @@ export function RrHeroSection() {
           <div className={styles.rrHeroBottomInner}>
             <p
               className={`${styles.rrDisplay} text-[clamp(19px,2.1cqw,26px)] font-semibold leading-[1.24] tracking-[-0.02em]`}
-              style={{ color: "var(--color-accent, #fff569)" }}
+              style={{ color: "var(--color-accent-on-dark, #fff569)" }}
             >
               <AnimatedWords
                 text="Built for people who want more than a gym membership. Expert coaching and a plan that works."
@@ -159,7 +159,7 @@ export function RrHeroSection() {
 
             <div
               className={`${styles.rrArrowBounce} mt-6 inline-flex items-center justify-center`}
-              style={{ color: "var(--color-accent, #fff569)" }}
+              style={{ color: "var(--color-accent-on-dark, #fff569)" }}
               aria-hidden="true"
             >
               <ArrowDownIcon className="h-[28px] w-[29px]" />

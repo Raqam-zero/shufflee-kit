@@ -56,7 +56,7 @@
 }
 
 .skUnifiedHeader [data-fm-accent-text] {
-  color: var(--color-accent, #efd915) !important;
+  color: var(--color-accent-on-bg, #efd915) !important;
 }
 
 .skUnifiedHeader [data-fm-link] {
@@ -65,18 +65,18 @@
 }
 
 .skUnifiedHeader [data-fm-active="true"] {
-  color: var(--color-accent, #efd915) !important;
+  color: var(--color-accent-on-surface, #efd915) !important;
   background-color: var(--color-surface, rgba(255, 255, 255, 0.08)) !important;
 }
 
 .skUnifiedHeader [data-fm-pill-badge] {
   background-color: var(--color-surface, #1a1a1a) !important;
-  color: var(--color-text, #ffffff) !important;
+  color: var(--color-text-on-surface, #ffffff) !important;
   border-color: var(--color-border, rgba(255, 255, 255, 0.14)) !important;
 }
 
 .skUnifiedHeader [data-fm-hamburger] span {
-  background-color: var(--color-accent, #efd915) !important;
+  background-color: var(--color-accent-on-bg, #efd915) !important;
 }
 
 .skUnifiedHeader [data-fm-grid-rule] {

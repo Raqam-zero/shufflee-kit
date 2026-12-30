@@ -368,7 +368,7 @@ export function PricingSection() {
                   return (
                     <motion.div
                       key={plan.id}
-                      className={styles.cardFeatured}
+                      className={styles.cardFeatured} data-sk-surface="accent"
                       initial={prefersReduced ? false : { opacity: 0, y: 60 }}
                       animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 60 }}
                       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: plan.delay }}
@@ -477,7 +477,7 @@ export function PricingSection() {
                 return (
                   <motion.div
                     key={plan.id}
-                    className={styles.cardFeatured}
+                    className={styles.cardFeatured} data-sk-surface="accent"
                     initial={prefersReduced ? false : { opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -553,7 +553,7 @@ export function PricingSection() {
         {activeFilter === "daypass" && (
           <div className={styles.singleCardWrap}>
             <motion.div
-              className={styles.cardFeatured}
+              className={styles.cardFeatured} data-sk-surface="accent"
               initial={prefersReduced ? false : { opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}

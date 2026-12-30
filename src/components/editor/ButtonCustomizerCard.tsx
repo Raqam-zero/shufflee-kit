@@ -13,7 +13,11 @@ import {
   BUTTON_SHAPES,
   BUTTON_VARIANTS,
   buildTokenStyle,
+  computeContrastColor,
+  ensureContrastColor,
   getCanvasButtonDataAttrs,
+  getContrastRatio,
+  resolveActiveTheme,
   resolveButtonSystem,
 } from "@/lib/tokens";
 import {
@@ -55,8 +59,13 @@ export function ButtonCustomizerCard({
 
   const buttonSystem = useMemo(() => resolveButtonSystem(settings), [settings]);
   const roleStyle = buttonSystem[activeRole];
+  const activeTheme = useMemo(() => resolveActiveTheme(settings), [settings]);
   const tokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
   const animAttrs = useMemo(() => getCanvasButtonDataAttrs(settings), [settings]);
+
+  const effectiveButtonBg =
+    roleStyle.bg === "transparent" ? activeTheme.tokens.bg : roleStyle.bg;
+  const buttonContrastRatio = getContrastRatio(roleStyle.text, effectiveButtonBg);
 
   const latestSystemRef = useRef(buttonSystem);
   useEffect(() => {
@@ -65,13 +74,21 @@ export function ButtonCustomizerCard({
 
   const updateRole = (patch: Partial<SingleButtonStyle>) => {
     const currentSys = latestSystemRef.current;
-    const nextRole: SingleButtonStyle = {
+    const merged: SingleButtonStyle = {
       ...currentSys[activeRole],
       ...patch,
     };
+    const nextEffBg = merged.bg === "transparent" ? activeTheme.tokens.bg : merged.bg;
+    if (patch.bg !== undefined && patch.text === undefined) {
+      if (getContrastRatio(merged.text, nextEffBg) < 4.5) {
+        merged.text = computeContrastColor(nextEffBg);
+      }
+    } else if (patch.text !== undefined) {
+      merged.text = ensureContrastColor(patch.text, nextEffBg, 4.5);
+    }
     const nextSystem = {
       ...currentSys,
-      [activeRole]: nextRole,
+      [activeRole]: merged,
     };
     latestSystemRef.current = nextSystem;
     onUpdateSettings({ buttonSystem: nextSystem });
@@ -136,8 +153,22 @@ export function ButtonCustomizerCard({
       <div
         {...animAttrs}
         style={tokenStyle}
-        className="sk-canvas flex min-h-[62px] items-center justify-center rounded-lg border border-black/10 p-3 dark:border-white/10"
+        className="sk-canvas relative flex min-h-[68px] items-center justify-center rounded-lg border border-black/10 p-3 dark:border-white/10"
       >
+        <span
+          className="absolute right-1.5 top-1 rounded px-1 py-0.5 font-mono text-[9.5px] font-semibold"
+          style={{
+            backgroundColor: "var(--color-surface)",
+            color:
+              buttonContrastRatio >= 4.5
+                ? "#10b981"
+                : buttonContrastRatio >= 3.0
+                ? "#f59e0b"
+                : "#ef4444",
+          }}
+        >
+          {buttonContrastRatio.toFixed(1)}:1 {buttonContrastRatio >= 4.5 ? "AA" : "UI"}
+        </span>
         <button
           type="button"
           data-sk-btn={activeRole}

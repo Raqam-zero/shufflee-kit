@@ -21,7 +21,7 @@ export function ShiftPricingSection() {
           <div>
             <p
               className={`${styles.shEyebrow} mb-3`}
-              style={{ color: "var(--color-accent, #ffd000)" }}
+              style={{ color: "var(--color-accent-on-surface, #ffd000)" }}
             >
               (06) Membership
             </p>
@@ -35,7 +35,7 @@ export function ShiftPricingSection() {
           <div className="max-w-[380px] space-y-5">
             <p
               className="text-[15px] leading-[1.55]"
-              style={{ color: "var(--color-muted, rgba(246,246,243,0.68))" }}
+              style={{ color: "var(--color-muted-on-surface, rgba(246,246,243,0.68))" }}
             >
               No joining fee and no admin fee. Your first class is free, whichever plan
               you choose.
@@ -45,7 +45,7 @@ export function ShiftPricingSection() {
               data-sk-btn="secondary"
               style={{
                 borderColor: "var(--color-border, rgba(246,246,243,0.22))",
-                color: "var(--color-text, #f6f6f3)",
+                color: "var(--color-text-on-surface, #f6f6f3)",
                 borderRadius: "min(var(--radius, 3px), 6px)",
               }}
               className={`${styles.shPill} inline-flex items-center justify-center border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-80`}
@@ -65,7 +65,7 @@ export function ShiftPricingSection() {
               ? "var(--color-accent-contrast, #0d0f0f)"
               : "var(--color-text, #f6f6f3)";
             const mutedColor = isHighlighted
-              ? "rgba(13,15,15,0.72)"
+              ? "var(--color-accent-muted, rgba(13,15,15,0.72))"
               : "var(--color-muted, rgba(246,246,243,0.65))";
             const borderColor = isHighlighted
               ? "var(--color-accent, #ffd000)"
@@ -74,6 +74,7 @@ export function ShiftPricingSection() {
             return (
               <article
                 key={plan.id}
+                data-sk-surface={isHighlighted ? "accent" : undefined}
                 style={{
                   backgroundColor: cardBg,
                   color: cardText,
@@ -121,7 +122,7 @@ export function ShiftPricingSection() {
                     style={{
                       color: mutedColor,
                       borderColor: isHighlighted
-                        ? "rgba(13,15,15,0.18)"
+                        ? "var(--color-accent-border, rgba(13,15,15,0.18))"
                         : "var(--color-border, rgba(246,246,243,0.16))",
                     }}
                   >
@@ -143,12 +144,13 @@ export function ShiftPricingSection() {
 
                 <a
                   href="#sh-join"
+                  data-sk-btn="primary"
                   style={{
                     backgroundColor: isHighlighted
-                      ? "var(--color-accent-contrast, #0d0f0f)"
+                      ? "var(--color-btn-on-accent-bg, #0d0f0f)"
                       : "var(--color-btn-bg, var(--color-accent, #ffd000))",
                     color: isHighlighted
-                      ? "var(--color-accent, #ffd000)"
+                      ? "var(--color-btn-on-accent-text, #ffd000)"
                       : "var(--color-btn-text, var(--color-accent-contrast, #0d0f0f))",
                     borderRadius: "min(var(--radius, 3px), 6px)",
                   }}

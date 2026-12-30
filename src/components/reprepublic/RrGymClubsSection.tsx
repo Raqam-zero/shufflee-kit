@@ -76,6 +76,7 @@ export function RrGymClubsSection() {
     <div className={styles.rrRoot}>
       <section
         id="rr-locations"
+        data-sk-surface="accent"
         style={{
           backgroundColor: "var(--color-accent, #ff4400)",
           color: "var(--color-accent-contrast, #090909)",
