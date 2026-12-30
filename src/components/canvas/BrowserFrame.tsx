@@ -18,6 +18,7 @@ import {
   DesktopScreenIcon,
   LargeScreenIcon,
   MobileScreenIcon,
+  PageSettingsGearIcon,
   TabletScreenIcon,
 } from "@/components/icons/ShuffleIcons";
 import { SortableCanvasSection } from "./SortableCanvasSection";
@@ -185,31 +186,21 @@ export function BrowserFrame({
               : "bg-white shadow-shuffle-card"
           }`}
         >
-          {/* Browser Address Bar (50px height) */}
+          {/* Browser Address Bar (52px height, centered index.html pill matching reference) */}
           <div
-            className={`flex h-[50px] shrink-0 items-center justify-between border-b px-4 ${
+            className={`grid h-[52px] shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b px-4 ${
               isDark ? "border-[#2E2E2E] bg-[#242424]" : "border-[#EEF1F4] bg-white"
             }`}
           >
             {/* Traffic Lights */}
-            <div className="flex items-center gap-[7px]">
+            <div className="flex items-center gap-[8px] justify-self-start">
               <span className="h-[10px] w-[10px] rounded-full bg-[#FF5F56]" />
               <span className="h-[10px] w-[10px] rounded-full bg-[#FFBD2E]" />
               <span className="h-[10px] w-[10px] rounded-full bg-[#27C93F]" />
             </div>
 
-            {/* Center Address Pill + Compact Page Layout Popover */}
-            <div className="flex items-center gap-1.5 lg:gap-2">
-              <div
-                className={`flex h-[32px] w-[112px] lg:w-[200px] xl:w-[240px] items-center justify-center rounded-lg border px-2.5 lg:px-3 text-[12.5px] lg:text-[13px] font-medium ${
-                  isDark
-                    ? "border-[#333333] bg-[#1A1A1A] text-[#DFDFDF]"
-                    : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E]"
-                }`}
-              >
-                <span className="truncate">index.html</span>
-              </div>
-
+            {/* Centered index.html Bar + Gear Box + Dropdown Chevron */}
+            <div className="justify-self-center">
               <PageStructurePopover
                 theme={theme}
                 sections={sections}
@@ -236,11 +227,63 @@ export function BrowserFrame({
                 onToggleHide={onToggleHideSection}
                 onShowAllSections={onShowAllSections}
                 onOpenLibrary={onOpenLibrary}
+                trigger={
+                  <button
+                    type="button"
+                    data-testid="page-layout-popover-trigger"
+                    title="Page sections & layout"
+                    className={`relative flex h-[36px] w-[220px] sm:w-[290px] lg:w-[340px] xl:w-[376px] items-center justify-center rounded-[8px] border px-3 text-[13px] font-medium transition-colors focus:outline-none ${
+                      structurePopoverOpen
+                        ? isDark
+                          ? "border-[#60A5FA] bg-[#1A1A1A] text-white ring-2 ring-[#3758F9]/25"
+                          : "border-[#3758F9] bg-white text-[#161E2E] ring-2 ring-[#3758F9]/15"
+                        : isDark
+                          ? "border-[#333333] bg-[#1A1A1A] text-[#E5E5E5] hover:border-[#444444]"
+                          : "border-[#E9EEF3] bg-[#FAFBFD] text-[#161E2E] hover:border-[#CBD5E1] hover:bg-white"
+                    }`}
+                  >
+                    <span className="truncate px-14 font-medium tracking-[-0.005em]">
+                      index.html
+                    </span>
+                    <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+                      <span
+                        className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] transition-colors ${
+                          isDark
+                            ? "bg-[#2A2A2A] text-[#A3A3A3]"
+                            : "bg-[#EEF1F5] text-[#536387]"
+                        }`}
+                      >
+                        <PageSettingsGearIcon width={14} height={14} />
+                      </span>
+                      <span
+                        className={`inline-flex h-[26px] w-[20px] items-center justify-center transition-transform duration-150 ${
+                          structurePopoverOpen ? "rotate-180" : ""
+                        } ${isDark ? "text-[#A3A3A3]" : "text-[#536387]"}`}
+                      >
+                        <svg
+                          width="11"
+                          height="11"
+                          viewBox="0 0 12 12"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M3 4.5L6 7.5L9 4.5"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
+                }
               />
             </div>
 
             {/* Responsive Device Toggles */}
-            <div className="flex items-center gap-2.5" id="address-bar__media">
+            <div className="flex items-center gap-2.5 justify-self-end" id="address-bar__media">
               {DEVICE_META.map((item) => {
                 const isActive = device === item.id;
                 return (
@@ -251,7 +294,7 @@ export function BrowserFrame({
                         onClick={() => onChangeDevice(item.id)}
                         aria-label={`${item.label} preview`}
                         aria-pressed={isActive}
-                        className={`flex items-center justify-center rounded p-1 ${
+                        className={`flex items-center justify-center rounded p-1 transition-colors ${
                           isActive
                             ? "text-[#3758F9]"
                             : isDark

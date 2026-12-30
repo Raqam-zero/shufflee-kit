@@ -33,6 +33,7 @@ interface PageStructurePopoverProps {
   onToggleHide?: (uid: string) => void;
   onShowAllSections?: () => void;
   onOpenLibrary: () => void;
+  trigger?: React.ReactNode;
 }
 
 function LockIcon({ locked }: { locked: boolean }) {
@@ -393,6 +394,7 @@ export function PageStructurePopover({
   onToggleHide,
   onShowAllSections,
   onOpenLibrary,
+  trigger,
 }: PageStructurePopoverProps) {
   const isDark = theme === "dark";
   const hiddenCount = sections.filter((s) => s.hidden).length;
@@ -400,45 +402,47 @@ export function PageStructurePopover({
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
-        <button
-          type="button"
-          data-testid="page-layout-popover-trigger"
-          title="Open Page Sections Layout"
-          className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors ${
-            open
-              ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
-              : isDark
-                ? "border-[#333333] bg-[#1A1A1A] text-[#DFDFDF] hover:border-[#4A4A4A]"
-                : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
-          }`}
-        >
-          <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 text-[#3758F9]" aria-hidden="true">
-            <path
-              d="M8 2L14 5.2L8 8.4L2 5.2L8 2Z"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M2 8.2L8 11.4L14 8.2"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M2 11.2L8 14.4L14 11.2"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span>Layout</span>
-          <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#3758F9]">
-            {sections.length}
-          </span>
-        </button>
+        {trigger ?? (
+          <button
+            type="button"
+            data-testid="page-layout-popover-trigger"
+            title="Open Page Sections Layout"
+            className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors ${
+              open
+                ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
+                : isDark
+                  ? "border-[#333333] bg-[#1A1A1A] text-[#DFDFDF] hover:border-[#4A4A4A]"
+                  : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
+            }`}
+          >
+            <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 text-[#3758F9]" aria-hidden="true">
+              <path
+                d="M8 2L14 5.2L8 8.4L2 5.2L8 2Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 8.2L8 11.4L14 8.2"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 11.2L8 14.4L14 11.2"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Layout</span>
+            <span className="rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#3758F9]">
+              {sections.length}
+            </span>
+          </button>
+        )}
       </Popover.Trigger>
 
       <Popover.Portal>

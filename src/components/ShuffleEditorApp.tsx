@@ -36,11 +36,12 @@ import {
 import { ProjectSiteInputSpec } from "@/lib/siteGenerator";
 import { LeftSidebar } from "./editor/LeftSidebar";
 import { ComponentDrawer, SectionCardPreview } from "./editor/ComponentDrawer";
-import { TopToolbar } from "./editor/TopToolbar";
+import { EditorViewMode, TopToolbar } from "./editor/TopToolbar";
 import { BottomBreadcrumbs } from "./editor/BottomBreadcrumbs";
 import { RightInspector } from "./editor/RightInspector";
 import { MobileResolutionGuard } from "./editor/MobileResolutionGuard";
 import { BrowserFrame } from "./canvas/BrowserFrame";
+import { PagesGridView } from "./canvas/PagesGridView";
 import { EditorModals } from "./modals/EditorModals";
 import {
   AllProjectsModal,
@@ -94,6 +95,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const storeUpdateSectionPadding = useEditorStore((s) => s.updateSectionPadding);
   const storeUpdateSettings = useEditorStore((s) => s.updateSettings);
 
+  const [viewMode, setViewMode] = useState<EditorViewMode>("browser");
   const [activeCategory, setActiveCategory] = useState<SectionCategory | null>(null);
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
   const [justAddedUid, setJustAddedUid] = useState<string | null>(null);
@@ -796,9 +798,11 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
         <main id="main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TopToolbar
             theme={activeEditorTheme}
+            viewMode={viewMode}
             projects={projects}
             activeProject={activeProject}
             onChangeTheme={handleChangeEditorTheme}
+            onChangeViewMode={setViewMode}
             onShuffleAll={handleShuffleAll}
             onReplayAnimations={() => setReplayKey((k) => k + 1)}
             onPreviewNewTab={handlePreviewNewTab}
@@ -815,39 +819,58 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             onOpenMobileInspector={() => setMobileInspectorOpen(true)}
           />
 
-          <BrowserFrame
-            theme={activeEditorTheme}
-            device={activeDevice}
-            sections={activeConfig.sections}
-            selectedSectionUid={selectedSectionUid}
-            justAddedUid={justAddedUid}
-            dropIndicator={dropIndicator}
-            isAnyDragging={Boolean(activeDragEntry || activeDragUid)}
-            structurePopoverOpen={structurePopoverOpen}
-            onStructurePopoverOpenChange={setStructurePopoverOpen}
-            settings={activeConfig.settings}
-            content={activeConfig.content}
-            replayKey={replayKey}
-            hasHydrated={hasHydrated}
-            isDraggingFromLibrary={activeDragEntry !== null}
-            onChangeDevice={setDevice}
-            onSelectSection={setSelectedSectionUid}
-            onShuffleSection={handleShuffleSection}
-            onMoveSection={handleMoveSection}
-            onDuplicateSection={handleDuplicateSection}
-            onRemoveSection={handleRemoveSection}
-            onToggleLockSection={storeToggleLockSection}
-            onToggleHideSection={storeToggleHideSection}
-            onShowAllSections={handleShowAllSections}
-            onAddSectionBelow={handleAddSectionBelow}
-            onUpdateSectionPadding={storeUpdateSectionPadding}
-            onBuildStarterPage={handleBuildStarterPage}
-            onOpenGenerate={() => setGenerateModalOpen(true)}
-            onOpenLibrary={() => {
-              setInsertTarget(null);
-              setActiveCategory("header");
-            }}
-          />
+          {viewMode === "grid" ? (
+            <PagesGridView
+              theme={activeEditorTheme}
+              projects={projects}
+              activeProjectId={activeProjectId}
+              activeConfig={activeConfig}
+              onReturnToBrowser={() => setViewMode("browser")}
+              onSwitchProject={handleSwitchProject}
+              onCreateProject={() =>
+                setProjectDetailsModal({ open: true, editingProject: null })
+              }
+              onDuplicateProject={handleDuplicateProject}
+              onDeleteProject={handleDeleteProject}
+              onShuffleAll={handleShuffleAll}
+              onOpenGenerate={() => setGenerateModalOpen(true)}
+              onPreviewNewTab={handlePreviewNewTab}
+            />
+          ) : (
+            <BrowserFrame
+              theme={activeEditorTheme}
+              device={activeDevice}
+              sections={activeConfig.sections}
+              selectedSectionUid={selectedSectionUid}
+              justAddedUid={justAddedUid}
+              dropIndicator={dropIndicator}
+              isAnyDragging={Boolean(activeDragEntry || activeDragUid)}
+              structurePopoverOpen={structurePopoverOpen}
+              onStructurePopoverOpenChange={setStructurePopoverOpen}
+              settings={activeConfig.settings}
+              content={activeConfig.content}
+              replayKey={replayKey}
+              hasHydrated={hasHydrated}
+              isDraggingFromLibrary={activeDragEntry !== null}
+              onChangeDevice={setDevice}
+              onSelectSection={setSelectedSectionUid}
+              onShuffleSection={handleShuffleSection}
+              onMoveSection={handleMoveSection}
+              onDuplicateSection={handleDuplicateSection}
+              onRemoveSection={handleRemoveSection}
+              onToggleLockSection={storeToggleLockSection}
+              onToggleHideSection={storeToggleHideSection}
+              onShowAllSections={handleShowAllSections}
+              onAddSectionBelow={handleAddSectionBelow}
+              onUpdateSectionPadding={storeUpdateSectionPadding}
+              onBuildStarterPage={handleBuildStarterPage}
+              onOpenGenerate={() => setGenerateModalOpen(true)}
+              onOpenLibrary={() => {
+                setInsertTarget(null);
+                setActiveCategory("header");
+              }}
+            />
+          )}
 
           <BottomBreadcrumbs
             theme={activeEditorTheme}
