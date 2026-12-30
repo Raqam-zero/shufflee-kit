@@ -128,7 +128,7 @@ export function PagesGridView({
                       }}
                     />
                     <span className="truncate text-[13.5px] font-bold">
-                      {activeConfig.content.siteName || "index.html"}
+                      {activeConfig.content.siteName || "index"}
                     </span>
                   </div>
                   <span className="shrink-0 rounded-full bg-[#3758F9] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -144,7 +144,7 @@ export function PagesGridView({
                   }`}
                 >
                   <p className="mb-2 text-[11px] font-semibold opacity-70">
-                    index.html · {activeConfig.sections.length} sections
+                    index · {activeConfig.sections.length} sections
                   </p>
                   {activeConfig.sections.length === 0 ? (
                     <p className="text-[11.5px] opacity-60">Empty canvas</p>

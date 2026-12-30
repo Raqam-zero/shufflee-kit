@@ -48,7 +48,7 @@ export function sanitizeSiteConfig(
         .filter((p) => p && typeof p.id === "string" && typeof p.filename === "string")
         .map((p) => ({
           id: p.id,
-          filename: p.filename.trim() || "index.html",
+          filename: p.filename.trim().replace(/\.html?$/i, "") || "index",
           sections: (p.sections ?? []).filter((s) => isValidSection(s.sectionId)),
         }))
     : undefined;

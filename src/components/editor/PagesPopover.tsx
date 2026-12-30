@@ -3,7 +3,10 @@
 import React, { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { EditorThemeMode, SitePage } from "@/types/shufflekit";
-import { DuplicatePageIcon, PageSettingsGearIcon } from "@/components/icons/ShuffleIcons";
+import {
+  GridDuplicateIcon,
+  PageSettingsGearIcon,
+} from "@/components/icons/ShuffleIcons";
 
 interface PagesPopoverProps {
   theme: EditorThemeMode;
@@ -16,9 +19,17 @@ interface PagesPopoverProps {
   onDuplicatePage: (pageId: string) => void;
   onRenamePage: (pageId: string, filename: string) => void;
   onDeletePage: (pageId: string) => void;
+  trigger?: React.ReactNode;
+  side?: "top" | "bottom";
+  align?: "start" | "center" | "end";
+  alignOffset?: number;
 }
 
-/** List-plus glyph matching Shuffle's "Add a page" row icon */
+function formatPageLabel(filename: string): string {
+  return filename.trim().replace(/\.html?$/i, "") || "index";
+}
+
+/** List-plus glyph matching PageStructurePopover's footer row icon */
 function AddPageListIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -51,98 +62,117 @@ export function PagesPopover({
   onDuplicatePage,
   onRenamePage,
   onDeletePage,
+  trigger,
+  side = "bottom",
+  align = "center",
+  alignOffset = 0,
 }: PagesPopoverProps) {
   const isDark = theme === "dark";
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
+  const [addingNew, setAddingNew] = useState(false);
+  const [newPageName, setNewPageName] = useState("");
 
   const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
-  const activeFilename = activePage?.filename ?? "index.html";
+  const activeName = formatPageLabel(activePage?.filename ?? "index");
+
+  const getSuggestedPageName = () => {
+    const existing = new Set(
+      pages.map((p) => formatPageLabel(p.filename).toLowerCase())
+    );
+    let num = pages.length + 1;
+    while (existing.has(`page-${num}`)) num++;
+    return `page-${num}`;
+  };
 
   const handleOpenSettings = (e: React.MouseEvent, page: SitePage) => {
     e.stopPropagation();
+    setAddingNew(false);
     setEditingPageId(page.id);
-    setDraftName(page.filename);
+    setDraftName(formatPageLabel(page.filename));
   };
 
   const commitRename = (pageId: string) => {
-    if (draftName.trim()) {
-      onRenamePage(pageId, draftName);
+    const clean = formatPageLabel(draftName);
+    if (draftName.trim() && clean) {
+      onRenamePage(pageId, clean);
     }
     setEditingPageId(null);
+  };
+
+  const commitAddPage = () => {
+    const clean = newPageName.trim().replace(/\.html?$/i, "");
+    onAddPage(clean || undefined);
+    setNewPageName("");
+    setAddingNew(false);
+    onOpenChange(false);
   };
 
   return (
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
-        if (!next) setEditingPageId(null);
+        if (!next) {
+          setEditingPageId(null);
+          setAddingNew(false);
+          setNewPageName("");
+        }
         onOpenChange(next);
       }}
     >
       <Popover.Trigger asChild>
-        <button
-          type="button"
-          data-testid="page-layout-popover-trigger"
-          title="Pages"
-          className={`relative flex h-[36px] w-[220px] sm:w-[290px] lg:w-[340px] xl:w-[376px] items-center justify-center rounded-[8px] border px-3 text-[13px] font-medium focus:outline-none ${
-            isDark
-              ? "border-[#303030] bg-[#1B1B1B] text-[#E5E5E5] shadow-[0_1px_6px_rgba(0,0,0,0.4)]"
-              : "border-[#ECEFF4] bg-white text-[#161E2E] shadow-[0_1px_5px_rgba(15,23,42,0.07)]"
-          }`}
-        >
-          <span className="truncate px-10 font-medium tracking-[-0.005em]">
-            {activeFilename}
-          </span>
-          <span
-            className={`absolute right-1.5 top-1/2 inline-flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center rounded-[6px] border ${
+        {trigger ?? (
+          <button
+            type="button"
+            data-testid="add-pages-popover-trigger"
+            title="Pages"
+            className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] border transition-colors focus:outline-none ${
               isDark
-                ? "border-[#363636] bg-[#262626] text-[#A3A3A3]"
-                : "border-[#E2E8F0]/80 bg-[#F4F6FA] text-[#536387]"
+                ? "border-[#363636] bg-[#262626] text-[#A3A3A3] hover:text-white"
+                : "border-[#E2E8F0]/80 bg-[#F4F6FA] text-[#536387] hover:text-[#161E2E]"
             }`}
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
-            >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path
-                d="M6 9l6 6 6-6"
+                d="M8 3.25V12.75M3.25 8H12.75"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.8"
                 strokeLinecap="round"
-                strokeLinejoin="round"
               />
             </svg>
-          </span>
-        </button>
+            <span className="sr-only">{activeName}</span>
+          </button>
+        )}
       </Popover.Trigger>
 
       <Popover.Portal>
         <Popover.Content
-          align="center"
+          side={side}
+          align={align}
+          alignOffset={alignOffset}
           sideOffset={6}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          data-keep-selection="true"
           data-testid="pages-dropdown-popover"
-          className={`z-[110] w-[220px] sm:w-[290px] lg:w-[340px] xl:w-[376px] overflow-hidden rounded-[10px] border outline-none ${
+          className={`z-[110] w-[300px] sm:w-[340px] xl:w-[376px] max-w-[94vw] overflow-hidden rounded-[10px] border p-0 outline-none ${
             isDark
               ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5] shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
               : "border-[#EAEEF2] bg-white text-[#161E2E] shadow-[0_10px_30px_rgba(15,23,42,0.10)]"
           }`}
         >
-          {/* Pages List */}
-          <div className="shuffle-scroll max-h-[260px] space-y-0.5 overflow-y-auto p-1.5">
-            {pages.map((page) => {
+          {/* Pages List (matching PageStructurePopover row layout) */}
+          <div className="shuffle-scroll max-h-[300px] space-y-0.5 overflow-y-auto p-1.5">
+            {pages.map((page, index) => {
               const isEditing = editingPageId === page.id;
               const isActive = page.id === activePageId;
+              const label = formatPageLabel(page.filename);
+              const secCount = page.sections.length;
 
               if (isEditing) {
                 return (
                   <div
                     key={page.id}
-                    className={`flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 ${
+                    className={`flex min-h-[42px] items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 ${
                       isDark ? "bg-[#2A2A2A]" : "bg-[#F4F6FA]"
                     }`}
                   >
@@ -168,23 +198,17 @@ export function PagesPopover({
                     >
                       Save
                     </button>
-                    {pages.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onDeletePage(page.id);
-                          setEditingPageId(null);
-                        }}
-                        title="Delete page"
-                        className={`rounded-md px-2 py-1 text-[11.5px] font-semibold ${
-                          isDark
-                            ? "text-[#F87171] hover:bg-[#EF4444]/15"
-                            : "text-[#DC2626] hover:bg-[#FEE2E2]"
-                        }`}
-                      >
-                        Del
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setEditingPageId(null)}
+                      className={`rounded-md px-2 py-1 text-[11.5px] font-medium ${
+                        isDark
+                          ? "text-[#A3A3A3] hover:bg-white/10"
+                          : "text-[#64748B] hover:bg-black/5"
+                      }`}
+                    >
+                      Cancel
+                    </button>
                   </div>
                 );
               }
@@ -197,53 +221,116 @@ export function PagesPopover({
                     onSwitchPage(page.id);
                     onOpenChange(false);
                   }}
-                  className={`group/page-row flex h-[40px] cursor-pointer items-center justify-between rounded-[7px] px-3 transition-colors ${
-                    isDark
-                      ? "hover:bg-[#2A2A2A]"
-                      : "hover:bg-[#F4F6FA]"
+                  className={`group/page-row flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-[7px] px-2.5 py-1.5 transition-colors ${
+                    isActive
+                      ? isDark
+                        ? "bg-[#2A2A2A]"
+                        : "bg-[#F4F6FA]"
+                      : isDark
+                        ? "hover:bg-[#2A2A2A]"
+                        : "hover:bg-[#F4F6FA]"
                   }`}
                 >
-                  <span
-                    className={`truncate text-[13.5px] ${
-                      isActive ? "font-semibold" : "font-medium"
-                    }`}
-                  >
-                    {page.filename}
-                  </span>
+                  {/* Left: Index Badge + Page Name & Section Count */}
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span
+                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold tabular-nums ${
+                        isActive
+                          ? "bg-[#3758F9] text-white"
+                          : isDark
+                            ? "bg-[#2E2E2E] text-[#A3A3A3]"
+                            : "bg-[#E9EDF4] text-[#475569]"
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
 
-                  {/* Hover Action Icons: Gear (settings) + Duplicate Page */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`truncate text-[13px] leading-tight ${
+                            isActive ? "font-semibold" : "font-medium"
+                          } ${isDark ? "text-[#F3F4F6]" : "text-[#161E2E]"}`}
+                        >
+                          {label}
+                        </span>
+                        {isActive && (
+                          <span className="shrink-0 rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[#3758F9]">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className={`truncate text-[10.5px] leading-tight ${
+                          isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                        }`}
+                      >
+                        {secCount === 0
+                          ? "Empty page"
+                          : `${secCount} section${secCount === 1 ? "" : "s"}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right Hover Action Icons: Rename, Duplicate, Delete (matching PageStructurePopover) */}
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="flex shrink-0 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-hover/page-row:opacity-100"
+                    className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover/page-row:opacity-100 focus-within:opacity-100"
                   >
                     <button
                       type="button"
                       data-testid={`page-settings-${page.id}`}
                       onClick={(e) => handleOpenSettings(e, page)}
-                      title="Page settings"
-                      aria-label={`Settings for ${page.filename}`}
-                      className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                      title="Rename page"
+                      aria-label={`Rename ${label}`}
+                      className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none ${
                         isDark
-                          ? "text-[#9CA3AF] hover:bg-white/10 hover:text-white"
-                          : "text-[#64748B] hover:bg-white hover:text-[#161E2E]"
+                          ? "text-[#9CA3AF] hover:text-[#3758F9]"
+                          : "text-[#64748B] hover:text-[#3758F9]"
                       }`}
                     >
-                      <PageSettingsGearIcon width={15} height={15} />
+                      <PageSettingsGearIcon width={13} height={13} />
                     </button>
+
                     <button
                       type="button"
                       data-testid={`page-duplicate-${page.id}`}
                       onClick={() => onDuplicatePage(page.id)}
                       title="Duplicate page"
-                      aria-label={`Duplicate ${page.filename}`}
-                      className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                      aria-label={`Duplicate ${label}`}
+                      className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none ${
                         isDark
-                          ? "text-[#9CA3AF] hover:bg-white/10 hover:text-white"
-                          : "text-[#64748B] hover:bg-white hover:text-[#161E2E]"
+                          ? "text-[#9CA3AF] hover:text-[#3758F9]"
+                          : "text-[#64748B] hover:text-[#3758F9]"
                       }`}
                     >
-                      <DuplicatePageIcon width={13} height={15} />
+                      <GridDuplicateIcon width={12} height={12} />
                     </button>
+
+                    {pages.length > 1 && (
+                      <button
+                        type="button"
+                        data-testid={`page-delete-${page.id}`}
+                        onClick={() => onDeletePage(page.id)}
+                        title="Delete page"
+                        aria-label={`Delete ${label}`}
+                        className={`flex h-6 w-6 items-center justify-center transition-colors focus:outline-none ${
+                          isDark
+                            ? "text-[#9CA3AF] hover:text-[#EF4444]"
+                            : "text-[#64748B] hover:text-[#EF4444]"
+                        }`}
+                      >
+                        <svg viewBox="0 0 14 14" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                          <path
+                            d="M2.5 3.8H11.5M5.2 3.8V2.5C5.2 2.1 5.5 1.8 5.9 1.8H8.1C8.5 1.8 8.8 2.1 8.8 2.5V3.8M10.2 3.8V11.2C10.2 11.8 9.7 12.2 9.2 12.2H4.8C4.3 12.2 3.8 11.8 3.8 11.2V3.8"
+                            stroke="currentColor"
+                            strokeWidth="1.35"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -253,23 +340,70 @@ export function PagesPopover({
           {/* Hairline Divider */}
           <div className={`h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`} />
 
-          {/* Centered Add a page Button */}
-          <button
-            type="button"
-            data-testid="add-page-btn"
-            onClick={() => {
-              onAddPage();
-              onOpenChange(false);
-            }}
-            className={`flex h-[46px] w-full items-center justify-center gap-2 text-[13.5px] font-medium transition-colors ${
-              isDark
-                ? "text-[#E5E5E5] hover:bg-[#262626]"
-                : "text-[#161E2E] hover:bg-[#F8FAFC]"
-            }`}
-          >
-            <AddPageListIcon />
-            <span>Add a page</span>
-          </button>
+          {/* Bottom Add Page Action (matching PageStructurePopover's Add section footer) */}
+          {addingNew ? (
+            <div className="flex h-[46px] items-center gap-1.5 px-2.5">
+              <input
+                type="text"
+                value={newPageName}
+                autoFocus
+                placeholder={getSuggestedPageName()}
+                onChange={(e) => setNewPageName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitAddPage();
+                  if (e.key === "Escape") {
+                    setAddingNew(false);
+                    setNewPageName("");
+                  }
+                }}
+                className={`h-[30px] min-w-0 flex-1 rounded-md border px-2.5 text-[12.5px] font-medium focus:border-[#3758F9] focus:outline-none ${
+                  isDark
+                    ? "border-[#3D3D3D] bg-[#141414] text-white placeholder:text-[#737373]"
+                    : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E] placeholder:text-[#94A3B8]"
+                }`}
+              />
+              <button
+                type="button"
+                data-testid="confirm-add-page-btn"
+                onClick={commitAddPage}
+                className="h-[30px] rounded-md bg-[#3758F9] px-3 text-[12px] font-semibold text-white hover:bg-[#2847E0]"
+              >
+                Add
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddingNew(false);
+                  setNewPageName("");
+                }}
+                className={`h-[30px] rounded-md px-2 text-[11.5px] font-medium ${
+                  isDark
+                    ? "text-[#A3A3A3] hover:bg-white/10"
+                    : "text-[#64748B] hover:bg-black/5"
+                }`}
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid="add-page-btn"
+              onClick={() => {
+                setEditingPageId(null);
+                setNewPageName("");
+                setAddingNew(true);
+              }}
+              className={`flex h-[46px] w-full items-center justify-center gap-2 text-[13.5px] font-medium transition-colors ${
+                isDark
+                  ? "text-[#E5E5E5] hover:bg-[#262626]"
+                  : "text-[#161E2E] hover:bg-[#F8FAFC]"
+              }`}
+            >
+              <AddPageListIcon />
+              <span>Add page</span>
+            </button>
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

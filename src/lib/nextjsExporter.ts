@@ -432,7 +432,7 @@ function resolvePagesForExport(config: SiteConfig): SitePage[] {
   return [
     {
       id: "page_index",
-      filename: "index.html",
+      filename: "index",
       sections: config.sections,
     },
   ];
@@ -703,7 +703,7 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
     }
     return {
       id: "page_index",
-      filename: "index.html",
+      filename: "index",
       sections: siteConfig.sections,
     };
   }, [pageId]);

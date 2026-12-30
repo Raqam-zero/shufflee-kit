@@ -35,6 +35,10 @@ function createUid(): string {
   return `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function stripHtmlExt(name: string): string {
+  return name.trim().replace(/\.html?$/i, "");
+}
+
 export function resolveConfigPages(config: SiteConfig): {
   pages: SitePage[];
   activePageId: string;
@@ -43,14 +47,17 @@ export function resolveConfigPages(config: SiteConfig): {
     const activePageId = config.pages.some((p) => p.id === config.activePageId)
       ? (config.activePageId as string)
       : config.pages[0].id;
-    const pages = config.pages.map((p) =>
-      p.id === activePageId ? { ...p, sections: config.sections } : p
-    );
+    const pages = config.pages.map((p) => {
+      const cleanName = stripHtmlExt(p.filename) || "index";
+      return p.id === activePageId
+        ? { ...p, filename: cleanName, sections: config.sections }
+        : { ...p, filename: cleanName };
+    });
     return { pages, activePageId };
   }
   const defaultId = "page_index";
   return {
-    pages: [{ id: defaultId, filename: "index.html", sections: config.sections }],
+    pages: [{ id: defaultId, filename: "index", sections: config.sections }],
     activePageId: defaultId,
   };
 }
@@ -614,14 +621,14 @@ export const useEditorStore = create<EditorStoreState>()(
         let created!: SitePage;
         get().commitConfig((prev) => {
           const { pages } = resolveConfigPages(prev);
-          const existingNames = new Set(pages.map((p) => p.filename.toLowerCase()));
-          let nextName = (filename ?? "").trim();
+          const existingNames = new Set(
+            pages.map((p) => stripHtmlExt(p.filename).toLowerCase())
+          );
+          let nextName = stripHtmlExt(filename ?? "");
           if (!nextName) {
             let num = pages.length + 1;
-            while (existingNames.has(`page-${num}.html`)) num++;
-            nextName = `page-${num}.html`;
-          } else if (!nextName.endsWith(".html")) {
-            nextName = `${nextName}.html`;
+            while (existingNames.has(`page-${num}`)) num++;
+            nextName = `page-${num}`;
           }
           created = {
             id: makeUniqueUid("page"),
@@ -644,12 +651,14 @@ export const useEditorStore = create<EditorStoreState>()(
           const { pages } = resolveConfigPages(prev);
           const source = pages.find((p) => p.id === pageId);
           if (!source) return prev;
-          const base = source.filename.replace(/\.html$/i, "");
-          const existingNames = new Set(pages.map((p) => p.filename.toLowerCase()));
-          let candidate = `${base}-copy.html`;
+          const base = stripHtmlExt(source.filename) || "page";
+          const existingNames = new Set(
+            pages.map((p) => stripHtmlExt(p.filename).toLowerCase())
+          );
+          let candidate = `${base}-copy`;
           let n = 2;
           while (existingNames.has(candidate.toLowerCase())) {
-            candidate = `${base}-copy-${n++}.html`;
+            candidate = `${base}-copy-${n++}`;
           }
           const clonedSections = source.sections.map((s) => ({
             ...s,
@@ -674,9 +683,8 @@ export const useEditorStore = create<EditorStoreState>()(
       },
 
       renamePage: (pageId, filename) => {
-        const clean = filename.trim();
-        if (!clean) return;
-        const normalized = clean.endsWith(".html") ? clean : `${clean}.html`;
+        const normalized = stripHtmlExt(filename);
+        if (!normalized) return;
         get().commitConfig((prev) => {
           const { pages, activePageId } = resolveConfigPages(prev);
           return {
