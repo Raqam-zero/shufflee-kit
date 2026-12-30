@@ -9,6 +9,7 @@ import {
   BrowserViewIcon,
   FigmaProviderIcon,
   GitProviderIcon,
+  GridDeleteIcon,
   GridViewIcon,
   HostingProviderIcon,
   HtmlFormatIcon,
@@ -29,12 +30,14 @@ export type EditorViewMode = "browser" | "grid";
 interface TopToolbarProps {
   theme: EditorThemeMode;
   viewMode: EditorViewMode;
+  hasSections?: boolean;
   projects: ShuffleProject[];
   activeProject: ShuffleProject | null;
   onChangeTheme: (theme: EditorThemeMode) => void;
   onChangeViewMode: (mode: EditorViewMode) => void;
   onShuffleAll: () => void;
   onReplayAnimations: () => void;
+  onClearAll: () => void;
   onPreviewNewTab: () => void;
   onOpenExport: () => void;
   onOpenNewProject: () => void;
@@ -144,12 +147,14 @@ function ChevronDown({ className }: { className?: string }) {
 export function TopToolbar({
   theme,
   viewMode,
+  hasSections = false,
   projects,
   activeProject,
   onChangeTheme,
   onChangeViewMode,
   onShuffleAll,
   onReplayAnimations,
+  onClearAll,
   onPreviewNewTab,
   onOpenExport,
   onOpenNewProject,
@@ -413,6 +418,35 @@ export function TopToolbar({
                     <div className="text-[13.5px] font-semibold leading-tight">Replay Animations</div>
                     <div className={`mt-0.5 text-[11.5px] ${isDark ? "text-[#9CA3AF]" : "text-[#64748B]"}`}>
                       Re-trigger entrance reveals on canvas
+                    </div>
+                  </div>
+                </DropdownMenu.Item>
+
+                <DropdownMenu.Item
+                  data-testid="tools-clear-all-btn"
+                  disabled={!hasSections}
+                  onSelect={onClearAll}
+                  className={`flex cursor-pointer items-center gap-3 rounded-[11px] px-2.5 py-2 outline-none transition-colors data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 ${
+                    isDark ? "hover:bg-[#EF4444]/15" : "hover:bg-[#FEF2F2]"
+                  }`}
+                >
+                  <span
+                    className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] ${
+                      isDark ? "bg-[#EF4444]/15 text-[#F87171]" : "bg-[#FEE2E2] text-[#DC2626]"
+                    }`}
+                  >
+                    <GridDeleteIcon width={16} height={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <div
+                      className={`text-[13.5px] font-semibold leading-tight ${
+                        isDark ? "text-[#FCA5A5]" : "text-[#DC2626]"
+                      }`}
+                    >
+                      Clear All
+                    </div>
+                    <div className={`mt-0.5 text-[11.5px] ${isDark ? "text-[#9CA3AF]" : "text-[#64748B]"}`}>
+                      Remove all sections from canvas
                     </div>
                   </div>
                 </DropdownMenu.Item>

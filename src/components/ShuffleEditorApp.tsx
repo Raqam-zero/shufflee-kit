@@ -799,12 +799,14 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           <TopToolbar
             theme={activeEditorTheme}
             viewMode={viewMode}
+            hasSections={activeConfig.sections.length > 0}
             projects={projects}
             activeProject={activeProject}
             onChangeTheme={handleChangeEditorTheme}
             onChangeViewMode={setViewMode}
             onShuffleAll={handleShuffleAll}
             onReplayAnimations={() => setReplayKey((k) => k + 1)}
+            onClearAll={handleClearCanvas}
             onPreviewNewTab={handlePreviewNewTab}
             onOpenExport={() => setExportModalOpen(true)}
             onOpenNewProject={() =>
