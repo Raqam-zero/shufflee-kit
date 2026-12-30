@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { buildTokenStyle, getCanvasButtonDataAttrs } from "@/lib/tokens";
+import { buildTokenStyle, computeHeroHeaderOffset, getCanvasButtonDataAttrs } from "@/lib/tokens";
 import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { DevicePreset } from "@/types/shufflekit";
@@ -114,34 +114,21 @@ export function PreviewClient({
     device === "mobile"
       ? Math.min(844, Math.max(667, rawStageHeight))
       : rawStageHeight;
-  const heroHeaderOffset = useMemo(() => {
-    const firstHeroIdx = visibleSections.findIndex((s) => s.sectionId.includes("hero"));
-    if (firstHeroIdx <= 0) return 0;
-    const heights: Record<string, number> = {
-      "strongx-header-1": targetVirtualWidth < 900 ? 64 : 72,
-      "hs-header-1": 72,
-      "rr-header-1": 64,
-      "sh-header-1": targetVirtualWidth < 1024 ? 76 : 84,
-      "fm-header-01": 84,
-      "fm-header-02": 64,
-      "fm-header-03": 64,
-      "fm-header-04": 72,
-      "fm-header-05": 76,
-      "fm-header-06": 64,
-      "fm-header-07": 50,
-      "fm-header-08": 70,
-      "fm-header-09": 72,
-      "fm-header-10": 82,
-      "fm-header-11": 65,
-      "fm-header-12": 76,
-      "fm-header-13": 36,
-      "fm-header-14": 68,
-      "fm-header-15": 80,
-    };
-    return visibleSections
-      .slice(0, firstHeroIdx)
-      .reduce((sum, s) => sum + (heights[s.sectionId] ?? 0), 0);
-  }, [visibleSections, targetVirtualWidth]);
+  const overlayMode = activeConfig.settings.headerOverlay ?? "stacked";
+  const hasOverlayHeader = useMemo(() => {
+    if (overlayMode === "stacked" || visibleSections.length < 2) return false;
+    return getSectionById(visibleSections[0].sectionId)?.category === "header";
+  }, [overlayMode, visibleSections]);
+
+  const heroHeaderOffset = useMemo(
+    () =>
+      computeHeroHeaderOffset(
+        visibleSections,
+        targetVirtualWidth,
+        hasOverlayHeader ? overlayMode : "stacked"
+      ),
+    [visibleSections, targetVirtualWidth, hasOverlayHeader, overlayMode]
+  );
 
   const effectiveWidth = presetWidth ?? viewportWidth;
   const isMobile = device === "mobile" || effectiveWidth < 640;
@@ -357,6 +344,7 @@ export function PreviewClient({
         ) : (
           <div
             {...getCanvasButtonDataAttrs(activeConfig.settings)}
+            data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
             className={`sk-canvas relative shrink-0 overflow-clip transition-[width,border-radius,box-shadow] duration-200 ${
               isFramed ? "rounded-lg shadow-xl" : "w-full"
             }`}
@@ -379,44 +367,82 @@ export function PreviewClient({
             >
               <SiteConfigProvider content={activeConfig.content} settings={activeConfig.settings}>
                 <CanvasScrollProvider scrollContainerRef={viewportRef} zoomScale={scale}>
-                  {visibleSections.map((sec, idx) => {
-                    const entry = getSectionById(sec.sectionId);
-                    if (!entry) return null;
-                    const SectionComp = entry.component;
-                    const precedingRr = visibleSections
-                      .slice(0, idx)
-                      .some((s) => s.sectionId === "rr-header-1");
-                    const precedingHs = visibleSections
-                      .slice(0, idx)
-                      .some(
-                        (s) =>
-                          s.sectionId === "hs-header-1" ||
-                          s.sectionId === "sh-header-1" ||
-                          s.sectionId.startsWith("fm-header-")
-                      );
-                    const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
-                    const curtain = getSectionCurtainMeta(sec.sectionId, idx, stickyHeaderHeight);
+                  {(() => {
+                    const renderSectionItem = (
+                      sec: (typeof visibleSections)[number],
+                      idx: number,
+                      overlaidRole?: "header" | "hero",
+                      extraStyle?: React.CSSProperties
+                    ) => {
+                      const entry = getSectionById(sec.sectionId);
+                      if (!entry) return null;
+                      const SectionComp = entry.component;
+                      const precedingRr =
+                        !hasOverlayHeader &&
+                        visibleSections.slice(0, idx).some((s) => s.sectionId === "rr-header-1");
+                      const precedingHs =
+                        !hasOverlayHeader &&
+                        visibleSections
+                          .slice(0, idx)
+                          .some(
+                            (s) =>
+                              s.sectionId === "sx-header-1" ||
+                              s.sectionId === "sx-header-2" ||
+                              s.sectionId === "hs-header-1" ||
+                              s.sectionId === "sh-header-1" ||
+                              s.sectionId.startsWith("fm-header-")
+                          );
+                      const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
+                      const curtain = getSectionCurtainMeta(sec.sectionId, idx, stickyHeaderHeight);
 
-                    return (
-                      <MotionWrapper
-                        key={`${sec.uid}-${sec.sectionId}`}
-                        textAnimation={activeConfig.settings.textAnimation}
-                        elementsAnimation={activeConfig.settings.elementsAnimation}
-                        sectionAnimation={activeConfig.settings.sectionAnimation}
-                        replayKey={replayKey}
-                        immediate={idx <= 1}
-                        opaqueShell={curtain.role === "normal"}
-                        style={curtain.style}
-                      >
-                        <SectionComp
-                          content={activeConfig.content}
-                          compact={compact}
-                          isMobile={isMobile}
-                          paddingScale={sec.paddingScale}
-                        />
-                      </MotionWrapper>
-                    );
-                  })}
+                      return (
+                        <MotionWrapper
+                          key={`${sec.uid}-${sec.sectionId}`}
+                          textAnimation={activeConfig.settings.textAnimation}
+                          elementsAnimation={activeConfig.settings.elementsAnimation}
+                          sectionAnimation={activeConfig.settings.sectionAnimation}
+                          replayKey={replayKey}
+                          immediate={idx <= 1}
+                          opaqueShell={curtain.role === "normal"}
+                          overlaidRole={overlaidRole}
+                          style={{ ...curtain.style, ...extraStyle }}
+                        >
+                          <SectionComp
+                            content={activeConfig.content}
+                            compact={compact}
+                            isMobile={isMobile}
+                            paddingScale={sec.paddingScale}
+                          />
+                        </MotionWrapper>
+                      );
+                    };
+
+                    if (hasOverlayHeader && visibleSections.length >= 2) {
+                      return (
+                        <>
+                          <div className="relative grid grid-cols-1">
+                            {renderSectionItem(visibleSections[0], 0, "header", {
+                              gridRow: 1,
+                              gridColumn: 1,
+                              alignSelf: "start",
+                              position: "sticky",
+                              top: 0,
+                              zIndex: 45,
+                            })}
+                            {renderSectionItem(visibleSections[1], 1, "hero", {
+                              gridRow: 1,
+                              gridColumn: 1,
+                            })}
+                          </div>
+                          {visibleSections.slice(2).map((sec, offset) =>
+                            renderSectionItem(sec, offset + 2)
+                          )}
+                        </>
+                      );
+                    }
+
+                    return visibleSections.map((sec, idx) => renderSectionItem(sec, idx));
+                  })()}
                 </CanvasScrollProvider>
               </SiteConfigProvider>
             </div>

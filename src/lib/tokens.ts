@@ -721,11 +721,24 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   ],
 };
 
+export const HEADER_OVERLAY_PRESETS: {
+  id: "stacked" | "transparent" | "frosted-glass" | "top-scrim" | "floating-pill";
+  name: string;
+  hint: string;
+}[] = [
+  { id: "stacked", name: "Stacked Bar", hint: "Solid bar above Hero" },
+  { id: "transparent", name: "Clear Overlay", hint: "Transparent directly on Hero" },
+  { id: "frosted-glass", name: "Frosted Glass", hint: "Blurred glass strip on Hero" },
+  { id: "top-scrim", name: "Scrim Fade", hint: "Dark gradient fade over Hero" },
+  { id: "floating-pill", name: "Floating Pill", hint: "Inset glass capsule on Hero" },
+];
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   themeId: "strongx",
   fontPairingId: "strongx-display",
   buttonVariant: "primary",
   buttonShape: "pill",
+  headerOverlay: "stacked",
   radius: 8,
   containerWidth: 1200,
   sectionPadding: 72,
@@ -742,7 +755,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   content: DEFAULT_SITE_CONTENT,
 };
 
-const HEADER_HEIGHT_MAP: Record<string, number> = {
+export const HEADER_HEIGHT_MAP: Record<string, number> = {
+  "sx-header-1": 72,
+  "sx-header-2": 68,
   "strongx-header-1": 72,
   "hs-header-1": 72,
   "rr-header-1": 64,
@@ -766,14 +781,18 @@ const HEADER_HEIGHT_MAP: Record<string, number> = {
 
 export function computeHeroHeaderOffset(
   sections: { sectionId: string; hidden?: boolean }[],
-  viewportWidth: number
+  viewportWidth: number,
+  headerOverlay: SiteSettings["headerOverlay"] = "stacked"
 ): number {
+  if (headerOverlay && headerOverlay !== "stacked") return 0;
   const visible = sections.filter((s) => !s.hidden);
   const firstHeroIdx = visible.findIndex((s) => s.sectionId.includes("hero"));
   if (firstHeroIdx <= 0) return 0;
   return visible.slice(0, firstHeroIdx).reduce((sum, s) => {
     if (s.sectionId === "sh-header-1" && viewportWidth < 1024) return sum + 76;
-    if (s.sectionId === "strongx-header-1" && viewportWidth < 900) return sum + 64;
+    if ((s.sectionId === "sx-header-1" || s.sectionId === "strongx-header-1") && viewportWidth < 900) {
+      return sum + 64;
+    }
     return sum + (HEADER_HEIGHT_MAP[s.sectionId] ?? 0);
   }, 0);
 }

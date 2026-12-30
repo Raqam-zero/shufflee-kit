@@ -8,6 +8,7 @@ import {
   SectionRegistryEntry,
 } from "@/types/shufflekit";
 import { StrongXHeader } from "@/components/strongx/StrongXHeader";
+import { StrongXQuickPillsHeader } from "@/components/strongx/StrongXQuickPillsHeader";
 import { HeroSection } from "@/components/strongx/HeroSection";
 import { OurServices } from "@/components/strongx/OurServices";
 import { FeatureOneSection } from "@/components/strongx/FeatureOneSection";
@@ -96,6 +97,8 @@ export const NICHE_LABELS: Record<NichePack, string> = {
 
 const SxHeaderAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
   React.createElement(StrongXHeader, { compact });
+const SxQuickPillsHeaderAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
+  React.createElement(StrongXQuickPillsHeader, { compact });
 const SxHeroAdapter: React.FC<SectionComponentProps> = () => React.createElement(HeroSection);
 const SxServicesAdapter: React.FC<SectionComponentProps> = ({ compact }) =>
   React.createElement(OurServices, { compact });
@@ -178,6 +181,15 @@ export const SECTION_REGISTRY: readonly SectionRegistryEntry[] = [
     styleTags: ["dark", "bold"],
     thumbnailLabel: "Header — StrongX Navbar",
     component: SxHeaderAdapter,
+  },
+  {
+    id: "sx-header-2",
+    category: "header",
+    name: "StrongX Quick Pills",
+    niche: "gym",
+    styleTags: ["dark", "minimal"],
+    thumbnailLabel: "Header — Quick Pills",
+    component: SxQuickPillsHeaderAdapter,
   },
   {
     id: "hs-header-1",
@@ -789,6 +801,8 @@ export function getSectionCurtainMeta(
   style: React.CSSProperties;
 } {
   if (
+    sectionId === "sx-header-1" ||
+    sectionId === "sx-header-2" ||
     sectionId === "rr-header-1" ||
     sectionId === "hs-header-1" ||
     sectionId === "sh-header-1" ||

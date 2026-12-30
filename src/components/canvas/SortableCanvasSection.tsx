@@ -18,6 +18,8 @@ interface SortableCanvasSectionProps {
   index: number;
   total: number;
   stickyHeaderHeight?: number;
+  overlaidRole?: "header" | "hero";
+  gridPlacementStyle?: React.CSSProperties;
   device: DevicePreset;
   isSelected: boolean;
   dropPosition?: "above" | "below" | null;
@@ -39,6 +41,8 @@ export function SortableCanvasSection({
   index,
   total,
   stickyHeaderHeight = 0,
+  overlaidRole,
+  gridPlacementStyle,
   device,
   isSelected,
   dropPosition = null,
@@ -69,7 +73,8 @@ export function SortableCanvasSection({
 
   const style: React.CSSProperties = {
     ...(isDragging ? {} : curtain.style),
-    zIndex: isDragging ? 40 : curtain.style.zIndex,
+    ...(gridPlacementStyle ?? {}),
+    zIndex: isDragging ? 55 : overlaidRole === "header" ? 45 : curtain.style.zIndex,
     opacity: isDragging ? 0.38 : 1,
   };
 
@@ -89,6 +94,8 @@ export function SortableCanvasSection({
       }}
       data-section-uid={instance.uid}
       data-section-id={instance.sectionId}
+      data-sk-overlaid-header={overlaidRole === "header" ? "true" : undefined}
+      data-sk-overlaid-hero={overlaidRole === "hero" ? "true" : undefined}
       className={`group/section relative cursor-default transition-shadow ${
         isDragging
           ? "outline-2 outline-dashed -outline-offset-2 outline-[#3758F9]"
@@ -141,7 +148,9 @@ export function SortableCanvasSection({
         }`}
       >
         <div
-          className={`sticky top-2.5 flex items-center justify-between ${
+          className={`sticky ${
+            overlaidRole === "hero" ? (isMobile ? "top-[74px]" : "top-[90px]") : "top-2.5"
+          } flex items-center justify-between ${
             isMobile ? "flex-nowrap gap-1" : isTablet ? "flex-nowrap gap-1.5" : "flex-wrap gap-2"
           }`}
         >

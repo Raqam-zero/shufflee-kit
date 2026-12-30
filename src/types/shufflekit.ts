@@ -127,6 +127,13 @@ export interface ButtonSystemConfig {
   tertiary: SingleButtonStyle;
 }
 
+export type HeaderOverlayStyleId =
+  | "stacked"
+  | "transparent"
+  | "frosted-glass"
+  | "top-scrim"
+  | "floating-pill";
+
 export interface SiteSettings {
   themeId: ThemePresetId;
   customTheme?: CustomThemeColors;
@@ -134,6 +141,7 @@ export interface SiteSettings {
   buttonVariant?: ButtonVariantId;
   buttonShape?: ButtonShapeId;
   buttonSystem?: Partial<ButtonSystemConfig>;
+  headerOverlay?: HeaderOverlayStyleId;
   radius: number;
   containerWidth: number;
   sectionPadding: number;

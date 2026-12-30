@@ -949,4 +949,92 @@ body {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 
+/* ============================================================================
+   Hero Header Overlay Modes (transparent | frosted-glass | top-scrim | floating-pill)
+   ============================================================================ */
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] {
+  --color-text: #ffffff;
+  --color-text-on-surface: #ffffff;
+  --color-muted: rgba(255, 255, 255, 0.8);
+  --color-border: rgba(255, 255, 255, 0.2);
+}
+
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] [class*="fmHeaderStage"] {
+  background-color: transparent !important;
+  color: #ffffff !important;
+}
+
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] header {
+  color: #ffffff !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] header nav a,
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] header nav span,
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] header [data-fm-brand],
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] header [data-fm-brand] span,
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-header="true"] header [data-fm-link] {
+  color: #ffffff !important;
+}
+
+/* 1. Clear Transparent Overlay */
+.sk-canvas[data-header-overlay="transparent"] [data-sk-overlaid-header="true"] header {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 2. Frosted Glass Overlay */
+.sk-canvas[data-header-overlay="frosted-glass"] [data-sk-overlaid-header="true"] header {
+  background: rgba(10, 12, 16, 0.42) !important;
+  background-color: rgba(10, 12, 16, 0.42) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* 3. Top Scrim Gradient Fade */
+.sk-canvas[data-header-overlay="top-scrim"] [data-sk-overlaid-header="true"] header {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 8, 12, 0.82) 0%,
+    rgba(6, 8, 12, 0.42) 64%,
+    rgba(6, 8, 12, 0) 100%
+  ) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding-bottom: 14px !important;
+}
+
+/* 4. Floating Pill Capsule Dock */
+.sk-canvas[data-header-overlay="floating-pill"] [data-sk-overlaid-header="true"] {
+  padding: 12px var(--sk-pad-x, 28px) 0 !important;
+}
+
+.sk-canvas[data-header-overlay="floating-pill"] [data-sk-overlaid-header="true"] header {
+  background: rgba(12, 14, 18, 0.62) !important;
+  background-color: rgba(12, 14, 18, 0.62) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: min(var(--btn-primary-radius, 9999px), 22px) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34) !important;
+  max-width: var(--container-max, 1280px) !important;
+  margin-inline: auto !important;
+}
+
+/* Top clearance so Hero headlines never sit behind an overlaid header */
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-hero="true"] #rr-hero,
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-hero="true"] #sh-hero {
+  padding-top: max(84px, calc(var(--sk-header-safe-top, 76px) + 12px)) !important;
+}
+
+.sk-canvas[data-header-overlay]:not([data-header-overlay="stacked"]) [data-sk-overlaid-hero="true"] section[class*="hsHero"] {
+  padding-top: max(92px, calc(var(--sk-header-safe-top, 76px) + 20px)) !important;
+}
+
+
 

@@ -17,6 +17,7 @@ interface MotionWrapperProps {
   replayKey: number;
   immediate?: boolean;
   opaqueShell?: boolean;
+  overlaidRole?: "header" | "hero";
   style?: React.CSSProperties;
   children: React.ReactNode;
 }
@@ -28,6 +29,7 @@ export function MotionWrapper({
   replayKey,
   immediate = false,
   opaqueShell = false,
+  overlaidRole,
   style,
   children,
 }: MotionWrapperProps) {
@@ -112,6 +114,8 @@ export function MotionWrapper({
         data-elements-anim={elementsAnimation}
         data-section-anim={sectionAnimation}
         data-opaque-shell={opaqueShell ? "true" : undefined}
+        data-sk-overlaid-header={overlaidRole === "header" ? "true" : undefined}
+        data-sk-overlaid-hero={overlaidRole === "hero" ? "true" : undefined}
         data-visible={visible ? "true" : "false"}
       >
         <React.Fragment key={replayKey}>{children}</React.Fragment>

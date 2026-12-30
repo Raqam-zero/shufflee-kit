@@ -6,11 +6,13 @@ import * as Select from "@radix-ui/react-select";
 import * as Slider from "@radix-ui/react-slider";
 import {
   FONT_PAIRINGS,
+  HEADER_OVERLAY_PRESETS,
   STRONGX_ANIMATIONS,
 } from "@/lib/tokens";
 import {
   EditorThemeMode,
   FontPairingId,
+  HeaderOverlayStyleId,
   SiteSettings,
   StrongXAnimationId,
 } from "@/types/shufflekit";
@@ -157,12 +159,12 @@ export function RightInspector({
             </Select.Root>
           </div>
 
-          {/* Accordion 1.5: Site-Wide Horizontal Padding (Left & Right) */}
+          {/* Accordion 1.5: Site-Wide Horizontal Padding + Header Overlay Mode */}
           <Accordion.Item value="layout">
             <Accordion.Header>
               <Accordion.Trigger className="group flex w-full items-center justify-between py-1 text-left outline-none focus:outline-none focus-visible:outline-none">
                 <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
-                  Site Padding (L / R)
+                  Layout &amp; Header
                 </span>
                 <span className="flex items-center gap-2">
                   <span
@@ -176,7 +178,49 @@ export function RightInspector({
                 </span>
               </Accordion.Trigger>
             </Accordion.Header>
-            <Accordion.Content className="space-y-2.5 pt-2">
+            <Accordion.Content className="space-y-3 pt-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className={labelCls}>Hero Header Style</span>
+                  {(settings.headerOverlay ?? "stacked") !== "stacked" && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateSettings({ headerOverlay: "stacked" })}
+                      className="text-[10.5px] font-semibold text-[#3758F9] hover:underline"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {HEADER_OVERLAY_PRESETS.map((preset) => {
+                    const active = (settings.headerOverlay ?? "stacked") === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        data-testid={`header-overlay-opt-${preset.id}`}
+                        onClick={() =>
+                          onUpdateSettings({ headerOverlay: preset.id as HeaderOverlayStyleId })
+                        }
+                        className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                          active
+                            ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
+                            : isDark
+                              ? "border-[#333333] bg-[#262626] text-[#DFDFDF] hover:border-[#444444]"
+                              : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
+                        }`}
+                      >
+                        <span className="text-[11.5px] font-semibold leading-tight">
+                          {preset.name}
+                        </span>
+                        <span className="text-[10px] opacity-70">{preset.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="flex items-center justify-between">
                 <span className={labelCls}>Horizontal Margin</span>
                 {(settings.horizontalPadding ?? 32) !== 32 && (

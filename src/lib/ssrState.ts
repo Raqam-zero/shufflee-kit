@@ -64,6 +64,14 @@ export function sanitizeSiteConfig(
         rawConfig.settings?.buttonShape === "sharp"
           ? rawConfig.settings.buttonShape
           : "pill",
+      buttonSystem: rawConfig.settings?.buttonSystem,
+      headerOverlay:
+        rawConfig.settings?.headerOverlay === "transparent" ||
+        rawConfig.settings?.headerOverlay === "frosted-glass" ||
+        rawConfig.settings?.headerOverlay === "top-scrim" ||
+        rawConfig.settings?.headerOverlay === "floating-pill"
+          ? rawConfig.settings.headerOverlay
+          : "stacked",
       textAnimation: getStrongXAnimation(
         rawConfig.settings?.textAnimation ?? DEFAULT_SITE_SETTINGS.textAnimation
       ),
@@ -100,6 +108,7 @@ export function serializeSnapshotForCookie(snap: InitialEditorSnapshot): string 
       buttonVariant: snap.config.settings.buttonVariant,
       buttonShape: snap.config.settings.buttonShape,
       buttonSystem: snap.config.settings.buttonSystem,
+      headerOverlay: snap.config.settings.headerOverlay,
       horizontalPadding: snap.config.settings.horizontalPadding,
       textAnimation: snap.config.settings.textAnimation,
       elementsAnimation: snap.config.settings.elementsAnimation,

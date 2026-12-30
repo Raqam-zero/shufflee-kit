@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { buildTokenStyle, getCanvasButtonDataAttrs } from "@/lib/tokens";
+import { buildTokenStyle, computeHeroHeaderOffset, getCanvasButtonDataAttrs } from "@/lib/tokens";
+import { getSectionById } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
   EditorThemeMode,
@@ -89,7 +90,7 @@ export function BrowserFrame({
   const targetVirtualWidth =
     DEVICE_META.find((d) => d.id === device)?.virtualWidth ?? 1366;
 
-  const visibleSections = sections.filter((s) => !s.hidden);
+  const visibleSections = useMemo(() => sections.filter((s) => !s.hidden), [sections]);
   const isEmptyState = visibleSections.length === 0;
 
   useEffect(() => {
@@ -129,33 +130,21 @@ export function BrowserFrame({
       : device === "tablet"
         ? Math.min(1024, Math.max(700, rawStageHeight))
         : rawStageHeight;
-  const heroHeaderOffset = useMemo(() => {
-    const visible = sections.filter((s) => !s.hidden);
-    const firstHeroIdx = visible.findIndex((s) => s.sectionId.includes("hero"));
-    if (firstHeroIdx <= 0) return 0;
-    const heights: Record<string, number> = {
-      "strongx-header-1": targetVirtualWidth < 900 ? 64 : 72,
-      "hs-header-1": 72,
-      "rr-header-1": 64,
-      "sh-header-1": targetVirtualWidth < 1024 ? 76 : 84,
-      "fm-header-01": 84,
-      "fm-header-02": 64,
-      "fm-header-03": 64,
-      "fm-header-04": 72,
-      "fm-header-05": 76,
-      "fm-header-06": 64,
-      "fm-header-07": 50,
-      "fm-header-08": 70,
-      "fm-header-09": 72,
-      "fm-header-10": 82,
-      "fm-header-11": 65,
-      "fm-header-12": 76,
-      "fm-header-13": 36,
-      "fm-header-14": 68,
-      "fm-header-15": 80,
-    };
-    return visible.slice(0, firstHeroIdx).reduce((sum, s) => sum + (heights[s.sectionId] ?? 0), 0);
-  }, [sections, targetVirtualWidth]);
+  const overlayMode = settings.headerOverlay ?? "stacked";
+  const hasOverlayHeader = useMemo(() => {
+    if (overlayMode === "stacked" || visibleSections.length < 2) return false;
+    return getSectionById(visibleSections[0].sectionId)?.category === "header";
+  }, [overlayMode, visibleSections]);
+
+  const heroHeaderOffset = useMemo(
+    () =>
+      computeHeroHeaderOffset(
+        sections,
+        targetVirtualWidth,
+        hasOverlayHeader ? overlayMode : "stacked"
+      ),
+    [sections, targetVirtualWidth, hasOverlayHeader, overlayMode]
+  );
 
   return (
     <Tooltip.Provider delayDuration={200}>
@@ -332,6 +321,7 @@ export function BrowserFrame({
               <div
                 ref={setDropRef}
                 {...getCanvasButtonDataAttrs(settings)}
+                data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
                 style={{
                   width: `${scaledWidth}px`,
                   "--sk-stage-h": `${unzoomedStageHeight}px`,
@@ -362,48 +352,84 @@ export function BrowserFrame({
                         items={visibleSections.map((s) => s.uid)}
                         strategy={verticalListSortingStrategy}
                       >
-                        {visibleSections.map((sec, idx) => {
-                          const precedingRr = visibleSections
-                            .slice(0, idx)
-                            .some((s) => s.sectionId === "rr-header-1");
-                          const precedingHs = visibleSections
-                            .slice(0, idx)
-                            .some(
-                              (s) =>
-                                s.sectionId === "hs-header-1" ||
-                                s.sectionId === "sh-header-1" ||
-                                s.sectionId.startsWith("fm-header-")
-                            );
-                          const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
+                        {(() => {
+                          const renderSectionItem = (
+                            sec: PageSectionInstance,
+                            idx: number,
+                            overlaidRole?: "header" | "hero",
+                            gridPlacementStyle?: React.CSSProperties
+                          ) => {
+                            const precedingRr =
+                              !hasOverlayHeader &&
+                              visibleSections.slice(0, idx).some((s) => s.sectionId === "rr-header-1");
+                            const precedingHs =
+                              !hasOverlayHeader &&
+                              visibleSections
+                                .slice(0, idx)
+                                .some(
+                                  (s) =>
+                                    s.sectionId === "sx-header-1" ||
+                                    s.sectionId === "sx-header-2" ||
+                                    s.sectionId === "hs-header-1" ||
+                                    s.sectionId === "sh-header-1" ||
+                                    s.sectionId.startsWith("fm-header-")
+                                );
+                            const stickyHeaderHeight = precedingRr ? 64 : precedingHs ? 72 : 0;
 
-                          return (
-                            <SortableCanvasSection
-                              key={sec.uid}
-                              instance={sec}
-                              index={idx}
-                              total={visibleSections.length}
-                              stickyHeaderHeight={stickyHeaderHeight}
-                              device={device}
-                              isSelected={selectedSectionUid === sec.uid}
-                              dropPosition={
-                                dropIndicator?.targetUid === sec.uid
-                                  ? dropIndicator.position
-                                  : null
-                              }
-                              isAnyDragging={isAnyDragging}
-                              content={content}
-                              textAnimation={settings.textAnimation}
-                              elementsAnimation={settings.elementsAnimation}
-                              sectionAnimation={settings.sectionAnimation}
-                              replayKey={replayKey}
-                              onSelect={() => onSelectSection(sec.uid)}
-                              onShuffleSection={() => onShuffleSection(sec.uid)}
-                              onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
-                              onDuplicate={() => onDuplicateSection(sec.uid)}
-                              onRemove={() => onRemoveSection(sec.uid)}
-                            />
-                          );
-                        })}
+                            return (
+                              <SortableCanvasSection
+                                key={sec.uid}
+                                instance={sec}
+                                index={idx}
+                                total={visibleSections.length}
+                                stickyHeaderHeight={stickyHeaderHeight}
+                                overlaidRole={overlaidRole}
+                                gridPlacementStyle={gridPlacementStyle}
+                                device={device}
+                                isSelected={selectedSectionUid === sec.uid}
+                                dropPosition={
+                                  dropIndicator?.targetUid === sec.uid
+                                    ? dropIndicator.position
+                                    : null
+                                }
+                                isAnyDragging={isAnyDragging}
+                                content={content}
+                                textAnimation={settings.textAnimation}
+                                elementsAnimation={settings.elementsAnimation}
+                                sectionAnimation={settings.sectionAnimation}
+                                replayKey={replayKey}
+                                onSelect={() => onSelectSection(sec.uid)}
+                                onShuffleSection={() => onShuffleSection(sec.uid)}
+                                onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
+                                onDuplicate={() => onDuplicateSection(sec.uid)}
+                                onRemove={() => onRemoveSection(sec.uid)}
+                              />
+                            );
+                          };
+
+                          if (hasOverlayHeader && visibleSections.length >= 2) {
+                            return (
+                              <>
+                                <div className="relative grid grid-cols-1">
+                                  {renderSectionItem(visibleSections[0], 0, "header", {
+                                    gridRow: 1,
+                                    gridColumn: 1,
+                                    alignSelf: "start",
+                                  })}
+                                  {renderSectionItem(visibleSections[1], 1, "hero", {
+                                    gridRow: 1,
+                                    gridColumn: 1,
+                                  })}
+                                </div>
+                                {visibleSections.slice(2).map((sec, offset) =>
+                                  renderSectionItem(sec, offset + 2)
+                                )}
+                              </>
+                            );
+                          }
+
+                          return visibleSections.map((sec, idx) => renderSectionItem(sec, idx));
+                        })()}
                       </SortableContext>
                     </CanvasScrollProvider>
                   </SiteConfigProvider>

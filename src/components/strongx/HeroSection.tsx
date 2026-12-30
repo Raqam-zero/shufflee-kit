@@ -13,16 +13,6 @@ import styles from "./HeroSection.module.css";
 
 const WHATSAPP_URL = "https://wa.me/966544477777";
 
-const QUICK_NAV_LINKS = [
-  { ar: "الخدمات", en: "Services", href: "#our-services" },
-  { ar: "مواعيد العمل", en: "Schedule", href: "/schedule" },
-  { ar: "الباقات والأسعار", en: "Pricing", href: "#pricing" },
-  { ar: "المدربون", en: "Trainers", href: "/trainers" },
-  { ar: "الفروع", en: "Branches", href: "#branches" },
-  { ar: "من نحن", en: "About", href: "/about-us" },
-  { ar: "تواصل معنا", en: "Contact", href: "/contact-us" },
-];
-
 const HERO_VIDEO_ID = "9J3gUemvjLg";
 const HERO_VIDEO_START_SEC = 8;
 const HERO_VIDEO_SRC = `https://www.youtube-nocookie.com/embed/${HERO_VIDEO_ID}?autoplay=1&mute=1&start=${HERO_VIDEO_START_SEC}&controls=0&showinfo=0&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1&enablejsapi=1`;
@@ -48,7 +38,7 @@ function springDelay(delay: number) {
 }
 
 export function HeroSection() {
-  const { isAr, t } = useLanguage();
+  const { t } = useLanguage();
   const prefersReduced = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const initialVariant = prefersReduced || externalMotion ? false : HERO_INITIAL;
@@ -200,28 +190,6 @@ export function HeroSection() {
       <div className={styles.mobileHeaderSpacer} aria-hidden="true" />
 
       <div className={styles.heroStage}>
-        <nav className={styles.quickNav} aria-label={t("روابط سريعة", "Quick section links")}>
-          {QUICK_NAV_LINKS.map((item) =>
-            item.href.startsWith("#") ? (
-              <a
-                key={item.href}
-                href={item.href}
-                className={styles.quickNavLink}
-              >
-                {isAr ? item.ar : item.en}
-              </a>
-            ) : (
-              <a
-                key={item.href}
-                href={item.href}
-                className={styles.quickNavLink}
-              >
-                {isAr ? item.ar : item.en}
-              </a>
-            )
-          )}
-        </nav>
-
         {/* Fixed Background Layer (stays pinned in viewport as content scrolls over) */}
         <div className={styles.bgParallaxLayer} aria-hidden="true">
           <picture className={styles.bgPicture}>
