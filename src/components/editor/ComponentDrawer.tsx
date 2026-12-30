@@ -183,8 +183,6 @@ interface ComponentDrawerProps {
   nicheFilter: NichePack | "all";
   settings: SiteSettings;
   content: SiteContent;
-  insertContextLabel?: string;
-  onClearInsertContext?: () => void;
   onMouseEnterDrawer: () => void;
   onMouseLeaveDrawer: () => void;
   onClose: () => void;
@@ -197,8 +195,6 @@ export function ComponentDrawer({
   nicheFilter,
   settings,
   content,
-  insertContextLabel,
-  onClearInsertContext,
   onMouseEnterDrawer,
   onMouseLeaveDrawer,
   onClose,
@@ -244,20 +240,6 @@ export function ComponentDrawer({
           <SheetDescription className={`text-[13px] ${isDark ? "text-[#8C8C8C]" : "text-[#64748B]"}`}>
             Drag onto canvas or click to add
           </SheetDescription>
-          {insertContextLabel && (
-            <div className="mt-2 flex items-center justify-between rounded-lg border border-[#3758F9]/30 bg-[#3758F9]/10 px-2.5 py-1.5 text-[11.5px] font-semibold text-[#3758F9]">
-              <span>Inserting {insertContextLabel}</span>
-              {onClearInsertContext && (
-                <button
-                  type="button"
-                  onClick={onClearInsertContext}
-                  className="rounded px-1.5 py-0.5 text-[10.5px] hover:bg-[#3758F9]/15"
-                >
-                  Append instead
-                </button>
-              )}
-            </div>
-          )}
         </SheetHeader>
 
         <div className="no-scrollbar flex-1 overflow-y-auto px-0.5 py-1">

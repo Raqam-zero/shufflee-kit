@@ -800,13 +800,6 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           nicheFilter="all"
           settings={activeConfig.settings}
           content={activeConfig.content}
-          insertContextLabel={(() => {
-            if (!insertTarget) return undefined;
-            const targetSec = activeConfig.sections.find((s) => s.uid === insertTarget.uid);
-            const targetEntry = targetSec ? getSectionById(targetSec.sectionId) : undefined;
-            return targetEntry ? `${insertTarget.position} ${CATEGORY_LABELS[targetEntry.category]}` : undefined;
-          })()}
-          onClearInsertContext={() => setInsertTarget(null)}
           onMouseEnterDrawer={cancelHoverClose}
           onMouseLeaveDrawer={scheduleHoverClose}
           onClose={() => {
