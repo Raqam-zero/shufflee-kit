@@ -143,6 +143,11 @@ export interface SiteSettings {
   sectionAnimation: StrongXAnimationId;
 }
 
+export interface SectionDropIndicator {
+  targetUid: string;
+  position: "above" | "below";
+}
+
 export interface PageSectionInstance {
   uid: string;
   sectionId: string;

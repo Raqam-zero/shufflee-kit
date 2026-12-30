@@ -14,6 +14,7 @@ interface BottomBreadcrumbsProps {
   onUndo: () => void;
   onRedo: () => void;
   onClearSelection: () => void;
+  onToggleLayout?: () => void;
 }
 
 export function BottomBreadcrumbs({
@@ -25,6 +26,7 @@ export function BottomBreadcrumbs({
   onUndo,
   onRedo,
   onClearSelection,
+  onToggleLayout,
 }: BottomBreadcrumbsProps) {
   const isDark = theme === "dark";
   const entry = selectedSection ? getSectionById(selectedSection.sectionId) : undefined;
@@ -42,7 +44,11 @@ export function BottomBreadcrumbs({
       <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto">
         <button
           type="button"
-          onClick={onClearSelection}
+          onClick={() => {
+            onClearSelection();
+            if (sectionCount > 0) onToggleLayout?.();
+          }}
+          title="Open Page Sections Layout"
           className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1 py-0.5 transition-colors ${
             !entry
               ? isDark

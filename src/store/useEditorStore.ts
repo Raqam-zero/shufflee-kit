@@ -90,8 +90,16 @@ interface EditorStoreState {
   ) => void;
   regenerateProjectDesign: (projectId: string) => ShuffleProject | null;
 
-  insertSection: (entry: SectionRegistryEntry, targetUid?: string) => string;
-  reorderSections: (activeUid: string, overUid: string) => void;
+  insertSection: (
+    entry: SectionRegistryEntry,
+    targetUid?: string,
+    position?: "above" | "below"
+  ) => string;
+  reorderSections: (
+    activeUid: string,
+    overUid: string,
+    position?: "above" | "below"
+  ) => void;
   moveSection: (uid: string, dir: -1 | 1) => void;
   shuffleSection: (uid: string) => void;
   shuffleAll: () => void;
@@ -383,7 +391,7 @@ export const useEditorStore = create<EditorStoreState>()(
         return updated;
       },
 
-      insertSection: (entry, targetUid) => {
+      insertSection: (entry, targetUid, position = "above") => {
         const newUid = createUid();
         get().commitConfig((prev) => {
           const next = [...prev.sections];
@@ -393,10 +401,14 @@ export const useEditorStore = create<EditorStoreState>()(
             locked: false,
             hidden: false,
           };
-          if (targetUid) {
+          if (targetUid && targetUid !== "__end__") {
             const targetIdx = prev.sections.findIndex((s) => s.uid === targetUid);
-            if (targetIdx >= 0) next.splice(targetIdx, 0, item);
-            else next.push(item);
+            if (targetIdx >= 0) {
+              const insertAt = position === "below" ? targetIdx + 1 : targetIdx;
+              next.splice(insertAt, 0, item);
+            } else {
+              next.push(item);
+            }
           } else {
             next.push(item);
           }
@@ -405,13 +417,22 @@ export const useEditorStore = create<EditorStoreState>()(
         return newUid;
       },
 
-      reorderSections: (activeUid, overUid) => {
+      reorderSections: (activeUid, overUid, position) => {
         if (activeUid === overUid) return;
         get().commitConfig((prev) => {
           const oldIdx = prev.sections.findIndex((s) => s.uid === activeUid);
           const newIdx = prev.sections.findIndex((s) => s.uid === overUid);
           if (oldIdx === -1 || newIdx === -1) return prev;
-          return { ...prev, sections: arrayMove(prev.sections, oldIdx, newIdx) };
+          if (!position) {
+            return { ...prev, sections: arrayMove(prev.sections, oldIdx, newIdx) };
+          }
+          const next = [...prev.sections];
+          const [moved] = next.splice(oldIdx, 1);
+          const adjustedTarget = oldIdx < newIdx ? newIdx - 1 : newIdx;
+          const insertAt = position === "below" ? adjustedTarget + 1 : adjustedTarget;
+          if (insertAt === oldIdx) return prev;
+          next.splice(insertAt, 0, moved);
+          return { ...prev, sections: next };
         });
       },
 

@@ -5,6 +5,8 @@ import {
   CollisionDetection,
   DndContext,
   DragEndEvent,
+  DragMoveEvent,
+  DragOverEvent,
   DragOverlay,
   DragStartEvent,
   KeyboardSensor,
@@ -18,11 +20,13 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   EditorThemeMode,
   SectionCategory,
+  SectionDropIndicator,
   SectionRegistryEntry,
   ShuffleProject,
   SiteConfig,
   SiteSettings,
 } from "@/types/shufflekit";
+import { CATEGORY_LABELS, getSectionById } from "@/registry/sectionRegistry";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
 import {
   CreateProjectInput,
@@ -91,6 +95,9 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
   const [replayKey, setReplayKey] = useState(0);
   const [activeDragEntry, setActiveDragEntry] = useState<SectionRegistryEntry | null>(null);
+  const [activeDragUid, setActiveDragUid] = useState<string | null>(null);
+  const [dropIndicator, setDropIndicator] = useState<SectionDropIndicator | null>(null);
+  const [structurePopoverOpen, setStructurePopoverOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
@@ -101,6 +108,8 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   }>({ open: false, editingProject: null });
 
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerYRef = useRef<number | null>(null);
+  const dropIndicatorRef = useRef<SectionDropIndicator | null>(null);
 
   // Synchronously rehydrate persisted Zustand state before first browser paint (zero delay & zero SSR mismatch)
   useLayoutEffect(() => {
@@ -255,7 +264,123 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     [storeUpdateSettings, runInstantThemeSwitch]
   );
 
-  // Drag & Drop: from library sheet or within canvas
+  const updateDropIndicator = useCallback((next: SectionDropIndicator | null) => {
+    const prev = dropIndicatorRef.current;
+    if (prev?.targetUid === next?.targetUid && prev?.position === next?.position) return;
+    dropIndicatorRef.current = next;
+    setDropIndicator(next);
+  }, []);
+
+  const getPointerY = (ev: Event | null | undefined, deltaY: number): number | null => {
+    if (pointerYRef.current !== null) return pointerYRef.current;
+    if (!ev) return null;
+    if ("clientY" in ev && typeof (ev as PointerEvent).clientY === "number") {
+      return (ev as PointerEvent).clientY + deltaY;
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (!activeDragEntry && !activeDragUid) return;
+    const onPointerMove = (e: PointerEvent) => {
+      pointerYRef.current = e.clientY;
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+    };
+  }, [activeDragEntry, activeDragUid]);
+
+  const computeDropIndicator = useCallback(
+    (
+      activeIdStr: string,
+      overIdStr: string | null,
+      pointerY: number | null,
+      overRect?: { top: number; height: number } | null
+    ): SectionDropIndicator | null => {
+      // 1. Structure Popover drag (`struct::uid`)
+      if (activeIdStr.startsWith("struct::") || overIdStr?.startsWith("struct::")) {
+        if (!overIdStr || !overIdStr.startsWith("struct::")) return null;
+        if (overIdStr === activeIdStr) return null;
+        let position: "above" | "below" = "above";
+        if (pointerY !== null && overRect && overRect.height > 0) {
+          position = pointerY < overRect.top + overRect.height / 2 ? "above" : "below";
+        }
+        return { targetUid: overIdStr, position };
+      }
+
+      // 2. Canvas section / library drag -> resolve exact top/bottom half across canvas sections
+      const sectionNodes = Array.from(
+        document.querySelectorAll<HTMLElement>(".sk-canvas [data-section-uid]")
+      );
+      if (sectionNodes.length === 0) return null;
+
+      let matchedUid: string | null = null;
+      let position: "above" | "below" = "above";
+
+      if (pointerY !== null) {
+        const firstEl = sectionNodes[0];
+        const lastEl = sectionNodes[sectionNodes.length - 1];
+        const firstRect = firstEl.getBoundingClientRect();
+        const lastRect = lastEl.getBoundingClientRect();
+
+        if (pointerY <= firstRect.top) {
+          matchedUid = firstEl.dataset.sectionUid ?? null;
+          position = "above";
+        } else if (pointerY >= lastRect.bottom) {
+          matchedUid = lastEl.dataset.sectionUid ?? null;
+          position = "below";
+        } else {
+          let bestDist = Infinity;
+          for (const el of sectionNodes) {
+            const r = el.getBoundingClientRect();
+            const uid = el.dataset.sectionUid ?? null;
+            if (!uid) continue;
+            if (pointerY >= r.top && pointerY <= r.bottom) {
+              matchedUid = uid;
+              position = pointerY < r.top + r.height / 2 ? "above" : "below";
+              break;
+            }
+            const center = r.top + r.height / 2;
+            const d = Math.abs(pointerY - center);
+            if (d < bestDist) {
+              bestDist = d;
+              matchedUid = uid;
+              position = pointerY < center ? "above" : "below";
+            }
+          }
+        }
+      } else if (overIdStr && overIdStr !== "canvas-drop-zone") {
+        matchedUid = overIdStr;
+        position = "above";
+      }
+
+      if (!matchedUid) return null;
+
+      // Suppress indicator if dropping onto self or exact same current visual slot
+      if (!activeIdStr.startsWith("registry:")) {
+        if (matchedUid === activeIdStr) return null;
+        const visibleUids = sectionNodes
+          .map((n) => n.dataset.sectionUid)
+          .filter((x): x is string => Boolean(x));
+        const activeIdx = visibleUids.indexOf(activeIdStr);
+        const targetIdx = visibleUids.indexOf(matchedUid);
+        if (
+          activeIdx >= 0 &&
+          targetIdx >= 0 &&
+          ((targetIdx === activeIdx + 1 && position === "above") ||
+            (targetIdx === activeIdx - 1 && position === "below"))
+        ) {
+          return null;
+        }
+      }
+
+      return { targetUid: matchedUid, position };
+    },
+    []
+  );
+
+  // Drag & Drop: from library sheet, canvas sections, or layout popover
   const collisionDetection: CollisionDetection = useCallback((args) => {
     const pointerCollisions = pointerWithin(args);
     if (pointerCollisions.length > 0) return pointerCollisions;
@@ -264,50 +389,104 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
 
   const handleDragStart = (event: DragStartEvent) => {
     cancelHoverClose();
+    pointerYRef.current = getPointerY(event.activatorEvent, 0);
+    updateDropIndicator(null);
     const data = event.active.data.current;
     if (data?.type === "registry-item" && data.entry) {
       setActiveDragEntry(data.entry as SectionRegistryEntry);
+      setActiveDragUid(null);
       setActiveCategory(null);
+    } else {
+      const idStr = String(event.active.id);
+      const rawUid = idStr.startsWith("struct::") ? idStr.replace("struct::", "") : idStr;
+      setActiveDragEntry(null);
+      setActiveDragUid(rawUid);
     }
   };
 
+  const handleDragMove = (event: DragMoveEvent) => {
+    const py = getPointerY(event.activatorEvent, event.delta.y);
+    const overId = event.over ? String(event.over.id) : null;
+    const overRect = event.over?.rect ?? null;
+    const next = computeDropIndicator(String(event.active.id), overId, py, overRect);
+    updateDropIndicator(next);
+  };
+
+  const handleDragOver = (event: DragOverEvent) => {
+    const py = getPointerY(event.activatorEvent, event.delta.y);
+    const overId = event.over ? String(event.over.id) : null;
+    const overRect = event.over?.rect ?? null;
+    const next = computeDropIndicator(String(event.active.id), overId, py, overRect);
+    updateDropIndicator(next);
+  };
+
   const handleDragCancel = () => {
+    pointerYRef.current = null;
     setActiveDragEntry(null);
+    setActiveDragUid(null);
+    updateDropIndicator(null);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     const draggedEntry =
       (active.data.current?.entry as SectionRegistryEntry | undefined) ?? activeDragEntry;
-    setActiveDragEntry(null);
-    if (!over) return;
-
     const activeStr = String(active.id);
-    const overStr = String(over.id);
+    const overStr = over ? String(over.id) : null;
+    const finalIndicator =
+      computeDropIndicator(
+        activeStr,
+        overStr,
+        getPointerY(event.activatorEvent, event.delta.y),
+        over?.rect ?? null
+      ) ?? dropIndicatorRef.current;
+
+    pointerYRef.current = null;
+    setActiveDragEntry(null);
+    setActiveDragUid(null);
+    updateDropIndicator(null);
+
+    if (!over && !finalIndicator) return;
 
     // 1. Drag from Library Sheet -> Canvas
     if (activeStr.startsWith("registry:")) {
       if (draggedEntry) {
-        const newUid = storeInsertSection(draggedEntry, overStr);
-        setSelectedSectionUid(newUid);
-        setActiveCategory(null);
-        setReplayKey((k) => k + 1);
-        showToast(`Dropped ${draggedEntry.name}`);
+        const newUid =
+          finalIndicator && !finalIndicator.targetUid.startsWith("struct::")
+            ? storeInsertSection(draggedEntry, finalIndicator.targetUid, finalIndicator.position)
+            : overStr
+              ? storeInsertSection(draggedEntry, "__end__")
+              : null;
+        if (newUid) {
+          setSelectedSectionUid(newUid);
+          setActiveCategory(null);
+          setReplayKey((k) => k + 1);
+          showToast(`Dropped ${draggedEntry.name}`);
+        }
       }
       return;
     }
 
-    // 2. Reorder inside Structure tab (`struct::uid`)
-    if (activeStr.startsWith("struct::") && overStr.startsWith("struct::")) {
+    // 2. Reorder inside Page Layout Popover (`struct::uid`)
+    if (activeStr.startsWith("struct::")) {
       const aUid = activeStr.replace("struct::", "");
-      const oUid = overStr.replace("struct::", "");
-      storeReorderSections(aUid, oUid);
+      if (finalIndicator?.targetUid.startsWith("struct::")) {
+        const oUid = finalIndicator.targetUid.replace("struct::", "");
+        storeReorderSections(aUid, oUid, finalIndicator.position);
+      } else if (overStr?.startsWith("struct::")) {
+        const oUid = overStr.replace("struct::", "");
+        storeReorderSections(aUid, oUid);
+      }
       return;
     }
 
-    // 3. Reorder directly on Canvas
-    if (activeStr !== overStr) {
+    // 3. Reorder directly on Canvas with exact Above / Below drop placement
+    if (finalIndicator && !finalIndicator.targetUid.startsWith("struct::")) {
+      storeReorderSections(activeStr, finalIndicator.targetUid, finalIndicator.position);
+      showToast("Moved section");
+    } else if (overStr && overStr !== "canvas-drop-zone" && activeStr !== overStr) {
       storeReorderSections(activeStr, overStr);
+      showToast("Moved section");
     }
   };
 
@@ -414,12 +593,23 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     showToast("Cleared canvas sections");
   }, [storeCommitConfig, showToast]);
 
+  const activeDragInstance = useMemo(
+    () => (activeDragUid ? activeConfig.sections.find((s) => s.uid === activeDragUid) ?? null : null),
+    [activeConfig.sections, activeDragUid]
+  );
+  const activeDragSectionMeta = useMemo(
+    () => (activeDragInstance ? getSectionById(activeDragInstance.sectionId) ?? null : null),
+    [activeDragInstance]
+  );
+
   return (
     <DndContext
       id="shufflekit-dnd"
       sensors={sensors}
       collisionDetection={collisionDetection}
       onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
+      onDragOver={handleDragOver}
       onDragCancel={handleDragCancel}
       onDragEnd={handleDragEnd}
     >
@@ -487,6 +677,10 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             device={activeDevice}
             sections={activeConfig.sections}
             selectedSectionUid={selectedSectionUid}
+            dropIndicator={dropIndicator}
+            isAnyDragging={Boolean(activeDragEntry || activeDragUid)}
+            structurePopoverOpen={structurePopoverOpen}
+            onStructurePopoverOpenChange={setStructurePopoverOpen}
             settings={activeConfig.settings}
             content={activeConfig.content}
             replayKey={replayKey}
@@ -510,6 +704,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             onUndo={handleUndo}
             onRedo={handleRedo}
             onClearSelection={() => setSelectedSectionUid(null)}
+            onToggleLayout={() => setStructurePopoverOpen((prev) => !prev)}
           />
         </main>
 
@@ -592,7 +787,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
         )}
       </div>
 
-      {/* dnd-kit Drag Overlay: renders the exact live section card preview as-is */}
+      {/* dnd-kit Drag Overlay: library card preview OR sleek reordering badge */}
       <DragOverlay zIndex={120}>
         {activeDragEntry ? (
           <SectionCardPreview
@@ -602,6 +797,13 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             content={activeConfig.content}
             isOverlay
           />
+        ) : activeDragSectionMeta ? (
+          <div className="inline-flex items-center gap-2 rounded-lg bg-[#3758F9] px-3.5 py-2 text-[12.5px] font-bold text-white shadow-2xl ring-2 ring-white/30">
+            <i className="icon-sidebar-drag-handler text-[13px] text-white/90" />
+            <span>{CATEGORY_LABELS[activeDragSectionMeta.category]}</span>
+            <span className="opacity-70">·</span>
+            <span className="font-medium opacity-90">{activeDragSectionMeta.name}</span>
+          </div>
         ) : null}
       </DragOverlay>
     </DndContext>

@@ -9,6 +9,7 @@ import {
   DevicePreset,
   EditorThemeMode,
   PageSectionInstance,
+  SectionDropIndicator,
   SiteContent,
   SiteSettings,
 } from "@/types/shufflekit";
@@ -21,12 +22,17 @@ import {
 import { SortableCanvasSection } from "./SortableCanvasSection";
 import { CanvasScrollProvider } from "./CanvasScrollContext";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import { PageStructurePopover } from "@/components/editor/PageStructurePopover";
 
 interface BrowserFrameProps {
   theme: EditorThemeMode;
   device: DevicePreset;
   sections: PageSectionInstance[];
   selectedSectionUid: string | null;
+  dropIndicator: SectionDropIndicator | null;
+  isAnyDragging: boolean;
+  structurePopoverOpen: boolean;
+  onStructurePopoverOpenChange: (open: boolean) => void;
   settings: SiteSettings;
   content: SiteContent;
   replayKey: number;
@@ -53,6 +59,10 @@ export function BrowserFrame({
   device,
   sections,
   selectedSectionUid,
+  dropIndicator,
+  isAnyDragging,
+  structurePopoverOpen,
+  onStructurePopoverOpenChange,
   settings,
   content,
   replayKey,
@@ -170,15 +180,42 @@ export function BrowserFrame({
               <span className="h-[10px] w-[10px] rounded-full bg-[#27C93F]" />
             </div>
 
-            {/* Center Address Pill */}
-            <div
-              className={`flex h-[32px] w-[240px] sm:w-[310px] items-center justify-center rounded-lg border px-3 text-[13px] font-medium ${
-                isDark
-                  ? "border-[#333333] bg-[#1A1A1A] text-[#DFDFDF]"
-                  : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E]"
-              }`}
-            >
-              <span className="truncate">index.html</span>
+            {/* Center Address Pill + Compact Page Layout Popover */}
+            <div className="flex items-center gap-2">
+              <div
+                className={`flex h-[32px] w-[180px] sm:w-[240px] items-center justify-center rounded-lg border px-3 text-[13px] font-medium ${
+                  isDark
+                    ? "border-[#333333] bg-[#1A1A1A] text-[#DFDFDF]"
+                    : "border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E]"
+                }`}
+              >
+                <span className="truncate">index.html</span>
+              </div>
+
+              <PageStructurePopover
+                theme={theme}
+                sections={sections}
+                selectedSectionUid={selectedSectionUid}
+                dropIndicator={dropIndicator}
+                open={structurePopoverOpen}
+                onOpenChange={onStructurePopoverOpenChange}
+                onSelectAndScroll={(uid) => {
+                  onSelectSection(uid);
+                  requestAnimationFrame(() => {
+                    const el = viewportRef.current?.querySelector(
+                      `[data-section-uid="${uid}"]`
+                    ) as HTMLElement | null;
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }
+                  });
+                }}
+                onMoveSection={onMoveSection}
+                onShuffleSection={onShuffleSection}
+                onDuplicateSection={onDuplicateSection}
+                onRemoveSection={onRemoveSection}
+                onOpenLibrary={onOpenLibrary}
+              />
             </div>
 
             {/* Responsive Device Toggles */}
@@ -348,6 +385,12 @@ export function BrowserFrame({
                               stickyHeaderHeight={stickyHeaderHeight}
                               device={device}
                               isSelected={selectedSectionUid === sec.uid}
+                              dropPosition={
+                                dropIndicator?.targetUid === sec.uid
+                                  ? dropIndicator.position
+                                  : null
+                              }
+                              isAnyDragging={isAnyDragging}
                               content={content}
                               textAnimation={settings.textAnimation}
                               elementsAnimation={settings.elementsAnimation}

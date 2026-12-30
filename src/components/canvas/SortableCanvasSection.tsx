@@ -3,7 +3,6 @@
 import React from "react";
 import Image from "next/image";
 import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { CATEGORY_LABELS, getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
@@ -21,6 +20,8 @@ interface SortableCanvasSectionProps {
   stickyHeaderHeight?: number;
   device: DevicePreset;
   isSelected: boolean;
+  dropPosition?: "above" | "below" | null;
+  isAnyDragging?: boolean;
   content: SiteContent;
   textAnimation: StrongXAnimationId;
   elementsAnimation: StrongXAnimationId;
@@ -40,6 +41,8 @@ export function SortableCanvasSection({
   stickyHeaderHeight = 0,
   device,
   isSelected,
+  dropPosition = null,
+  isAnyDragging = false,
   content,
   textAnimation,
   elementsAnimation,
@@ -51,7 +54,7 @@ export function SortableCanvasSection({
   onDuplicate,
   onRemove,
 }: SortableCanvasSectionProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, isDragging } = useSortable({
     id: instance.uid,
   });
 
@@ -66,16 +69,15 @@ export function SortableCanvasSection({
 
   const style: React.CSSProperties = {
     ...(isDragging ? {} : curtain.style),
-    transform: CSS.Transform.toString(transform),
-    transition,
     zIndex: isDragging ? 40 : curtain.style.zIndex,
-    opacity: isDragging ? 0.65 : 1,
+    opacity: isDragging ? 0.38 : 1,
   };
 
-  const pillH = isMobile ? "h-[26px]" : isTablet ? "h-[30px]" : "h-[46px]";
-  const iconBtnW = isMobile ? "w-[26px]" : isTablet ? "w-[30px]" : "w-[44px]";
-  const iconSz = isMobile ? 12 : isTablet ? 14 : 20;
-  const textSz = isMobile ? "text-[11px]" : isTablet ? "text-[11.5px]" : "text-[15px]";
+  const pillH = isMobile ? "h-[26px]" : isTablet ? "h-[30px]" : "h-[40px]";
+  const iconBtnW = isMobile ? "w-[26px]" : isTablet ? "w-[30px]" : "w-[38px]";
+  const iconSz = isMobile ? 12 : isTablet ? 14 : 17;
+  const textSz = isMobile ? "text-[11px]" : isTablet ? "text-[11.5px]" : "text-[13.5px]";
+  const catLabel = CATEGORY_LABELS[entry.category];
 
   return (
     <div
@@ -87,122 +89,181 @@ export function SortableCanvasSection({
       }}
       data-section-uid={instance.uid}
       data-section-id={instance.sectionId}
-      className={`group/section cursor-default transition-shadow ${
-        isSelected
-          ? "ring-2 ring-inset ring-[#3758F9]"
-          : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/60"
+      className={`group/section relative cursor-default transition-shadow ${
+        isDragging
+          ? "outline-2 outline-dashed -outline-offset-2 outline-[#3758F9]"
+          : isSelected
+            ? "ring-2 ring-inset ring-[#3758F9]"
+            : "hover:ring-2 hover:ring-inset hover:ring-[#3758F9]/60"
       }`}
     >
-      {/* Full-Width Floating Section Toolbar (icons-only on mobile, compact on tablet, full on desktop) */}
+      {/* Real-Time Insertion Line Indicator (Above / Below) */}
+      {dropPosition === "above" && (
+        <div
+          data-testid={`drop-indicator-${instance.uid}-above`}
+          className="pointer-events-none absolute inset-x-0 top-0 z-50"
+        >
+          <div className="h-10 w-full bg-gradient-to-b from-[#3758F9]/25 to-transparent" />
+          <div className="absolute -top-[3px] inset-x-0 flex items-center">
+            <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-[#3758F9] ring-4 ring-[#3758F9]/25 shadow-md" />
+            <div className="h-[5px] flex-1 bg-[#3758F9] shadow-[0_0_14px_rgba(55,88,249,0.75)]" />
+            <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-[#3758F9] ring-4 ring-[#3758F9]/25 shadow-md" />
+          </div>
+          <div className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-[#3758F9] px-3 py-1 text-[11px] font-bold tracking-wide text-white shadow-lg whitespace-nowrap">
+            ↓ Drop above {catLabel}
+          </div>
+        </div>
+      )}
+
+      {dropPosition === "below" && (
+        <div
+          data-testid={`drop-indicator-${instance.uid}-below`}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-50"
+        >
+          <div className="h-10 w-full bg-gradient-to-t from-[#3758F9]/25 to-transparent" />
+          <div className="absolute -bottom-[3px] inset-x-0 flex items-center">
+            <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-[#3758F9] ring-4 ring-[#3758F9]/25 shadow-md" />
+            <div className="h-[5px] flex-1 bg-[#3758F9] shadow-[0_0_14px_rgba(55,88,249,0.75)]" />
+            <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-[#3758F9] ring-4 ring-[#3758F9]/25 shadow-md" />
+          </div>
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#3758F9] px-3 py-1 text-[11px] font-bold tracking-wide text-white shadow-lg whitespace-nowrap">
+            ↑ Drop below {catLabel}
+          </div>
+        </div>
+      )}
+
+      {/* Sticky Floating Section Grab Label & Actions Bar (always reachable even inside tall sections) */}
       <div
         onClick={(e) => e.stopPropagation()}
         data-testid="section-hover-toolbar"
-        className={`pointer-events-none absolute z-30 flex items-center justify-between transition-opacity duration-150 ${
-          isMobile
-            ? "inset-x-2 top-2 flex-nowrap gap-1"
-            : isTablet
-              ? "inset-x-2.5 top-2.5 flex-nowrap gap-1.5"
-              : "inset-x-3 top-3 flex-wrap gap-2"
-        } ${
-          isSelected
-            ? "opacity-100"
-            : "opacity-0 group-hover/section:opacity-100"
+        className={`pointer-events-none absolute inset-0 z-30 ${
+          isMobile ? "p-2" : isTablet ? "p-2.5" : "p-3"
         }`}
       >
-        {/* Top-Left Pill: Drag Handle + (Category on tablet/desktop) + Shuffle */}
-        <div className={`pointer-events-auto flex items-center ${compact ? "gap-1" : "gap-2"}`}>
+        <div
+          className={`sticky top-2.5 flex items-center justify-between ${
+            isMobile ? "flex-nowrap gap-1" : isTablet ? "flex-nowrap gap-1.5" : "flex-wrap gap-2"
+          }`}
+        >
+          {/* Left Pill: Persistent Category + Drag Handle (+ Shuffle on hover/selected) */}
+          <div className={`pointer-events-auto flex items-center ${compact ? "gap-1" : "gap-2"}`}>
+            <div
+              className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-opacity duration-150 ${
+                isMobile ? "px-1" : isTablet ? "px-1.5" : "px-2"
+              } ${
+                isAnyDragging
+                  ? isDragging
+                    ? "opacity-100"
+                    : "opacity-35"
+                  : isSelected
+                    ? "opacity-100"
+                    : "opacity-80 group-hover/section:opacity-100"
+              }`}
+            >
+              <button
+                type="button"
+                {...attributes}
+                {...listeners}
+                aria-label={`Drag ${catLabel} section to reorder`}
+                title={`Drag ${catLabel} up or down`}
+                className={`flex h-full cursor-grab items-center rounded focus:outline-none active:cursor-grabbing ${
+                  isMobile ? "gap-1 px-1" : isTablet ? "gap-1.5 px-1.5" : "gap-2 px-2"
+                }`}
+              >
+                <i
+                  className={`icon-sidebar-drag-handler ${
+                    isMobile ? "text-[10px]" : isTablet ? "text-[11px]" : "text-[13px]"
+                  } text-white/90`}
+                />
+                <span className={`font-bold tracking-wide whitespace-nowrap ${textSz}`}>
+                  {catLabel}
+                </span>
+              </button>
+
+              <span
+                className={`${compact ? "mx-0.5 h-3.5" : "mx-1 h-4"} w-px bg-white/25 transition-opacity ${
+                  isSelected ? "opacity-100" : "opacity-0 group-hover/section:opacity-100"
+                }`}
+              />
+
+              <button
+                type="button"
+                aria-label="Shuffle this section"
+                title="Shuffle this section"
+                onClick={onShuffleSection}
+                className={`inline-flex h-[calc(100%-6px)] items-center justify-center rounded-md font-semibold text-white transition-all hover:bg-white/15 ${
+                  isMobile
+                    ? "w-[24px] px-0"
+                    : isTablet
+                      ? `gap-1 px-1.5 ${textSz}`
+                      : `gap-1.5 px-2.5 ${textSz}`
+                } ${
+                  isSelected
+                    ? "opacity-100"
+                    : "hidden group-hover/section:inline-flex"
+                }`}
+              >
+                <Image src="/assets/editor/shuffle.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+                {!isMobile && <span>Shuffle</span>}
+              </button>
+            </div>
+          </div>
+
+          {/* Right Pills: Down / Up, Duplicate, Trash */}
           <div
-            className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] text-white shadow-lg ${
-              isMobile ? "px-1" : isTablet ? "px-1.5" : "px-2"
+            className={`pointer-events-auto flex items-center transition-opacity duration-150 ${
+              compact ? "gap-1" : "gap-2"
+            } ${
+              isAnyDragging
+                ? "opacity-0 pointer-events-none"
+                : isSelected
+                  ? "opacity-100"
+                  : "opacity-0 group-hover/section:opacity-100"
             }`}
           >
+            <div className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] px-0.5 shadow-lg`}>
+              <button
+                type="button"
+                disabled={index >= total - 1}
+                onClick={() => onMoveSection(1)}
+                aria-label="Move down"
+                title="Move down"
+                className={`flex h-[calc(100%-6px)] ${iconBtnW} items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-40`}
+              >
+                <Image src="/assets/editor/arrow-down.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+              </button>
+              <button
+                type="button"
+                disabled={index <= 0}
+                onClick={() => onMoveSection(-1)}
+                aria-label="Move up"
+                title="Move up"
+                className={`flex h-[calc(100%-6px)] ${iconBtnW} items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-40`}
+              >
+                <Image src="/assets/editor/arrow-up.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+              </button>
+            </div>
+
             <button
               type="button"
-              {...attributes}
-              {...listeners}
-              aria-label="Drag to reorder section"
-              title="Drag to reorder section"
-              className={`flex h-full cursor-grab items-center rounded focus:outline-none active:cursor-grabbing ${
-                isMobile ? "px-1.5" : isTablet ? "gap-1.5 px-1.5" : "gap-2 px-2"
-              }`}
+              aria-label="Duplicate section"
+              title="Duplicate section"
+              onClick={onDuplicate}
+              className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#2847E0]`}
             >
-              <i
-                className={`icon-sidebar-drag-handler ${
-                  isMobile ? "text-[11px]" : isTablet ? "text-[12px]" : "text-[15px]"
-                } text-white/85`}
-              />
-              {!isMobile && (
-                <span className={`font-bold tracking-wide ${textSz}`}>
-                  {CATEGORY_LABELS[entry.category]}
-                </span>
-              )}
+              <GridDuplicateIcon width={iconSz} height={iconSz} />
             </button>
 
-            <span className={`${compact ? "mx-0.5 h-3.5" : "mx-1 h-5"} w-px bg-white/25`} />
-
             <button
               type="button"
-              aria-label="Shuffle this section"
-              title="Shuffle this section"
-              onClick={onShuffleSection}
-              className={`inline-flex h-[calc(100%-6px)] items-center justify-center rounded-md font-semibold text-white transition-colors hover:bg-white/15 ${
-                isMobile
-                  ? "w-[24px] px-0"
-                  : isTablet
-                    ? `gap-1.5 px-2 ${textSz}`
-                    : `gap-2 px-3 ${textSz}`
-              }`}
+              aria-label="Remove section"
+              title="Remove section"
+              onClick={onRemove}
+              className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#DF3C4B]`}
             >
-              <Image src="/assets/editor/shuffle.svg" alt="" width={iconSz} height={iconSz} unoptimized />
-              {!isMobile && <span>Shuffle</span>}
-            </button>
-          </div>
-        </div>
-
-        {/* Top-Right Pills: Down / Up, Duplicate, Trash */}
-        <div className={`pointer-events-auto flex items-center ${compact ? "gap-1" : "gap-2"}`}>
-          <div className={`inline-flex ${pillH} items-center rounded-lg bg-[#3758F9] px-0.5 shadow-lg`}>
-            <button
-              type="button"
-              disabled={index >= total - 1}
-              onClick={() => onMoveSection(1)}
-              aria-label="Move down"
-              title="Move down"
-              className={`flex h-[calc(100%-6px)] ${iconBtnW} items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-40`}
-            >
-              <Image src="/assets/editor/arrow-down.svg" alt="" width={iconSz} height={iconSz} unoptimized />
-            </button>
-            <button
-              type="button"
-              disabled={index <= 0}
-              onClick={() => onMoveSection(-1)}
-              aria-label="Move up"
-              title="Move up"
-              className={`flex h-[calc(100%-6px)] ${iconBtnW} items-center justify-center rounded-md text-white hover:bg-white/15 disabled:opacity-40`}
-            >
-              <Image src="/assets/editor/arrow-up.svg" alt="" width={iconSz} height={iconSz} unoptimized />
+              <Image src="/assets/editor/trash.svg" alt="" width={iconSz} height={iconSz} unoptimized />
             </button>
           </div>
-
-          <button
-            type="button"
-            aria-label="Duplicate section"
-            title="Duplicate section"
-            onClick={onDuplicate}
-            className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#2847E0]`}
-          >
-            <GridDuplicateIcon width={iconSz} height={iconSz} />
-          </button>
-
-          <button
-            type="button"
-            aria-label="Remove section"
-            title="Remove section"
-            onClick={onRemove}
-            className={`flex ${pillH} ${iconBtnW} items-center justify-center rounded-lg bg-[#3758F9] text-white shadow-lg transition-colors hover:bg-[#DF3C4B]`}
-          >
-            <Image src="/assets/editor/trash.svg" alt="" width={iconSz} height={iconSz} unoptimized />
-          </button>
         </div>
       </div>
 
