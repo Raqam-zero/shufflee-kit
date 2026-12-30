@@ -136,6 +136,23 @@ export interface SavedTemplate {
   config: SiteConfig;
 }
 
+export interface ProjectMetadata {
+  location?: string;
+  notes?: string;
+  sourceMode?: "manual" | "generated";
+  paletteName?: string;
+  uniquenessScore?: number;
+}
+
+export interface ShuffleProject {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  meta?: ProjectMetadata;
+  config: SiteConfig;
+}
+
 export interface SectionComponentProps {
   content: SiteContent;
   compact: boolean;

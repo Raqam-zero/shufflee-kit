@@ -9,12 +9,20 @@ import {
   sanitizeSiteConfig,
   serializeSnapshotForCookie,
 } from "@/lib/ssrState";
+import {
+  buildBrandedSiteContent,
+  createStarterProjectConfig,
+  makeUniqueUid,
+  ProjectSiteInputSpec,
+  rerollSingleProjectDesign,
+} from "@/lib/siteGenerator";
 import { getSectionById, pickDifferentVariant } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
   EditorThemeMode,
   PageSectionInstance,
   SectionRegistryEntry,
+  ShuffleProject,
   SiteConfig,
   SiteContent,
   SiteSettings,
@@ -26,10 +34,40 @@ function createUid(): string {
   return `sec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function sanitizeProjects(rawProjects: unknown): ShuffleProject[] {
+  if (!Array.isArray(rawProjects)) return [];
+  const valid: ShuffleProject[] = [];
+  for (const item of rawProjects) {
+    if (!item || typeof item !== "object") continue;
+    const candidate = item as Partial<ShuffleProject>;
+    if (!candidate.id || !candidate.name || !candidate.config) continue;
+    const sanitizedConfig = sanitizeSiteConfig(candidate.config, (id) =>
+      Boolean(getSectionById(id))
+    );
+    valid.push({
+      id: String(candidate.id),
+      name: String(candidate.name),
+      createdAt:
+        typeof candidate.createdAt === "number" ? candidate.createdAt : Date.now(),
+      updatedAt:
+        typeof candidate.updatedAt === "number" ? candidate.updatedAt : Date.now(),
+      meta: candidate.meta,
+      config: sanitizedConfig,
+    });
+  }
+  return valid;
+}
+
+export interface CreateProjectInput extends ProjectSiteInputSpec {
+  starterMode: "current" | "full-template" | "empty";
+}
+
 interface EditorStoreState {
   editorTheme: EditorThemeMode;
   device: DevicePreset;
   config: SiteConfig;
+  projects: ShuffleProject[];
+  activeProjectId: string | null;
   history: SiteConfig[];
   historyIdx: number;
   hasHydrated: boolean;
@@ -40,6 +78,17 @@ interface EditorStoreState {
   commitConfig: (updater: (prev: SiteConfig) => SiteConfig) => void;
   undo: () => void;
   redo: () => void;
+
+  createProject: (input: CreateProjectInput) => ShuffleProject;
+  updateProjectDetails: (projectId: string, details: ProjectSiteInputSpec) => void;
+  switchProject: (projectId: string) => void;
+  duplicateProject: (projectId: string) => ShuffleProject | null;
+  deleteProject: (projectId: string) => void;
+  addGeneratedProjects: (
+    generated: ShuffleProject[],
+    options?: { activateFirst?: boolean; replaceBatch?: boolean }
+  ) => void;
+  regenerateProjectDesign: (projectId: string) => ShuffleProject | null;
 
   insertSection: (entry: SectionRegistryEntry, targetUid?: string) => string;
   reorderSections: (activeUid: string, overUid: string) => void;
@@ -65,6 +114,8 @@ export const useEditorStore = create<EditorStoreState>()(
       editorTheme: "light",
       device: "desktop",
       config: DEFAULT_SITE_CONFIG,
+      projects: [],
+      activeProjectId: null,
       history: [DEFAULT_SITE_CONFIG],
       historyIdx: 0,
       hasHydrated: false,
@@ -79,8 +130,22 @@ export const useEditorStore = create<EditorStoreState>()(
           const next = updater(current);
           const sliced = state.history.slice(0, state.historyIdx + 1);
           const nextHistory = [...sliced, next];
+          const now = Date.now();
+          const nextProjects = state.activeProjectId
+            ? state.projects.map((p) =>
+                p.id === state.activeProjectId
+                  ? {
+                      ...p,
+                      name: next.content.siteName || p.name,
+                      updatedAt: now,
+                      config: next,
+                    }
+                  : p
+              )
+            : state.projects;
           return {
             config: next,
+            projects: nextProjects,
             history: nextHistory,
             historyIdx: nextHistory.length - 1,
           };
@@ -89,20 +154,234 @@ export const useEditorStore = create<EditorStoreState>()(
       undo: () =>
         set((state) => {
           const nextIdx = Math.max(0, state.historyIdx - 1);
+          const nextConfig = state.history[nextIdx] ?? state.config;
+          const nextProjects = state.activeProjectId
+            ? state.projects.map((p) =>
+                p.id === state.activeProjectId
+                  ? { ...p, updatedAt: Date.now(), config: nextConfig }
+                  : p
+              )
+            : state.projects;
           return {
             historyIdx: nextIdx,
-            config: state.history[nextIdx] ?? state.config,
+            config: nextConfig,
+            projects: nextProjects,
           };
         }),
 
       redo: () =>
         set((state) => {
           const nextIdx = Math.min(state.history.length - 1, state.historyIdx + 1);
+          const nextConfig = state.history[nextIdx] ?? state.config;
+          const nextProjects = state.activeProjectId
+            ? state.projects.map((p) =>
+                p.id === state.activeProjectId
+                  ? { ...p, updatedAt: Date.now(), config: nextConfig }
+                  : p
+              )
+            : state.projects;
           return {
             historyIdx: nextIdx,
-            config: state.history[nextIdx] ?? state.config,
+            config: nextConfig,
+            projects: nextProjects,
           };
         }),
+
+      createProject: (input) => {
+        const now = Date.now();
+        const currentConfig = get().config;
+        const starterConfig = createStarterProjectConfig(
+          input.starterMode,
+          currentConfig,
+          input
+        );
+        const newProject: ShuffleProject = {
+          id: makeUniqueUid("proj"),
+          name: starterConfig.content.siteName,
+          createdAt: now,
+          updatedAt: now,
+          meta: {
+            location: input.location?.trim() || undefined,
+            notes: input.notes?.trim() || undefined,
+            sourceMode: "manual",
+          },
+          config: starterConfig,
+        };
+        set((state) => ({
+          projects: [newProject, ...state.projects],
+          activeProjectId: newProject.id,
+          config: starterConfig,
+          history: [starterConfig],
+          historyIdx: 0,
+        }));
+        return newProject;
+      },
+
+      updateProjectDetails: (projectId, details) => {
+        set((state) => {
+          let updatedActiveConfig: SiteConfig | null = null;
+          const nextProjects = state.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            const nextContent = buildBrandedSiteContent(
+              p.config.content,
+              details,
+              0
+            );
+            const nextConfig: SiteConfig = {
+              ...p.config,
+              content: nextContent,
+            };
+            if (state.activeProjectId === projectId) {
+              updatedActiveConfig = nextConfig;
+            }
+            return {
+              ...p,
+              name: nextContent.siteName,
+              updatedAt: Date.now(),
+              meta: {
+                ...p.meta,
+                location: details.location?.trim() || undefined,
+                notes: details.notes?.trim() || undefined,
+              },
+              config: nextConfig,
+            };
+          });
+
+          if (updatedActiveConfig) {
+            const sliced = state.history.slice(0, state.historyIdx + 1);
+            const nextHistory = [...sliced, updatedActiveConfig];
+            return {
+              projects: nextProjects,
+              config: updatedActiveConfig,
+              history: nextHistory,
+              historyIdx: nextHistory.length - 1,
+            };
+          }
+          return { projects: nextProjects };
+        });
+      },
+
+      switchProject: (projectId) => {
+        const target = get().projects.find((p) => p.id === projectId);
+        if (!target) return;
+        const sanitizedConfig = sanitizeSiteConfig(target.config, (id) =>
+          Boolean(getSectionById(id))
+        );
+        set({
+          activeProjectId: target.id,
+          config: sanitizedConfig,
+          history: [sanitizedConfig],
+          historyIdx: 0,
+        });
+      },
+
+      duplicateProject: (projectId) => {
+        const state = get();
+        const target = state.projects.find((p) => p.id === projectId);
+        if (!target) return null;
+        const now = Date.now();
+        const copyName = `${target.name} (Copy)`;
+        const clonedConfig: SiteConfig = {
+          ...target.config,
+          sections: target.config.sections.map((s) => ({
+            ...s,
+            uid: createUid(),
+          })),
+          content: {
+            ...target.config.content,
+            siteName: copyName,
+            footerCopyright: `© 2026 ${copyName}. All rights reserved.`,
+          },
+        };
+        const cloned: ShuffleProject = {
+          ...target,
+          id: makeUniqueUid("proj"),
+          name: copyName,
+          createdAt: now,
+          updatedAt: now,
+          config: clonedConfig,
+        };
+        set((prev) => {
+          const idx = prev.projects.findIndex((p) => p.id === projectId);
+          const next = [...prev.projects];
+          next.splice(idx >= 0 ? idx + 1 : 0, 0, cloned);
+          return {
+            projects: next,
+            activeProjectId: cloned.id,
+            config: clonedConfig,
+            history: [clonedConfig],
+            historyIdx: 0,
+          };
+        });
+        return cloned;
+      },
+
+      deleteProject: (projectId) => {
+        set((state) => {
+          const remaining = state.projects.filter((p) => p.id !== projectId);
+          if (state.activeProjectId !== projectId) {
+            return { projects: remaining };
+          }
+          const fallback = remaining[0] ?? null;
+          if (!fallback) {
+            return {
+              projects: remaining,
+              activeProjectId: null,
+            };
+          }
+          return {
+            projects: remaining,
+            activeProjectId: fallback.id,
+            config: fallback.config,
+            history: [fallback.config],
+            historyIdx: 0,
+          };
+        });
+      },
+
+      addGeneratedProjects: (generated, options) => {
+        if (generated.length === 0) return;
+        const activateFirst = options?.activateFirst ?? true;
+        const replaceBatch = options?.replaceBatch ?? false;
+        set((state) => {
+          const baseExisting = replaceBatch
+            ? state.projects.filter((p) => p.meta?.sourceMode !== "generated")
+            : state.projects;
+          const nextProjects = [...generated, ...baseExisting];
+          if (!activateFirst) {
+            return { projects: nextProjects };
+          }
+          return {
+            projects: nextProjects,
+            activeProjectId: generated[0].id,
+            config: generated[0].config,
+            history: [generated[0].config],
+            historyIdx: 0,
+          };
+        });
+      },
+
+      regenerateProjectDesign: (projectId) => {
+        const state = get();
+        const target = state.projects.find((p) => p.id === projectId);
+        if (!target) return null;
+        const updated = rerollSingleProjectDesign(target, state.projects);
+        set((prev) => {
+          const nextProjects = prev.projects.map((p) =>
+            p.id === projectId ? updated : p
+          );
+          if (prev.activeProjectId === projectId) {
+            return {
+              projects: nextProjects,
+              config: updated.config,
+              history: [updated.config],
+              historyIdx: 0,
+            };
+          }
+          return { projects: nextProjects };
+        });
+        return updated;
+      },
 
       insertSection: (entry, targetUid) => {
         const newUid = createUid();
@@ -263,6 +542,8 @@ export const useEditorStore = create<EditorStoreState>()(
         editorTheme: state.editorTheme,
         device: state.device,
         config: state.config,
+        projects: state.projects,
+        activeProjectId: state.activeProjectId,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -270,7 +551,15 @@ export const useEditorStore = create<EditorStoreState>()(
             state.config,
             (id) => Boolean(getSectionById(id))
           );
+          const sanitizedProjects = sanitizeProjects(state.projects);
+          const activeId =
+            state.activeProjectId &&
+            sanitizedProjects.some((p) => p.id === state.activeProjectId)
+              ? state.activeProjectId
+              : null;
           state.config = sanitizedConfig;
+          state.projects = sanitizedProjects;
+          state.activeProjectId = activeId;
           state.history = [sanitizedConfig];
           state.historyIdx = 0;
           state.setHasHydrated(true);
@@ -308,7 +597,11 @@ function clearSnapshotCookie() {
 if (typeof window !== "undefined") {
   useEditorStore.subscribe((state) => {
     if (state.hasHydrated) {
-      writeSnapshotCookie(state);
+      writeSnapshotCookie({
+        editorTheme: state.editorTheme,
+        device: state.device,
+        config: state.config,
+      });
     }
   });
 }
@@ -325,6 +618,8 @@ export function hydrateEditorStoreSync(force = false): void {
         editorTheme: "light",
         device: "desktop",
         config: DEFAULT_SITE_CONFIG,
+        projects: [],
+        activeProjectId: null,
         history: [DEFAULT_SITE_CONFIG],
         historyIdx: 0,
         hasHydrated: true,
@@ -336,6 +631,8 @@ export function hydrateEditorStoreSync(force = false): void {
         editorTheme: EditorThemeMode;
         device: DevicePreset;
         config: SiteConfig;
+        projects: ShuffleProject[];
+        activeProjectId: string | null;
       }>;
     };
     const saved = parsed?.state;
@@ -347,6 +644,12 @@ export function hydrateEditorStoreSync(force = false): void {
     const sanitizedConfig = saved.config
       ? sanitizeSiteConfig(saved.config, (id) => Boolean(getSectionById(id)))
       : DEFAULT_SITE_CONFIG;
+    const sanitizedProjects = sanitizeProjects(saved.projects);
+    const activeProjectId =
+      saved.activeProjectId &&
+      sanitizedProjects.some((p) => p.id === saved.activeProjectId)
+        ? saved.activeProjectId
+        : null;
     const editorTheme: EditorThemeMode = saved.editorTheme === "dark" ? "dark" : "light";
     const device: DevicePreset =
       saved.device === "large" ||
@@ -360,12 +663,18 @@ export function hydrateEditorStoreSync(force = false): void {
       editorTheme,
       device,
       config: sanitizedConfig,
+      projects: sanitizedProjects,
+      activeProjectId,
       history: [sanitizedConfig],
       historyIdx: 0,
       hasHydrated: true,
     };
     useEditorStore.setState(nextState);
-    writeSnapshotCookie(nextState);
+    writeSnapshotCookie({
+      editorTheme,
+      device,
+      config: sanitizedConfig,
+    });
   } catch {
     useEditorStore.setState({ hasHydrated: true });
   }

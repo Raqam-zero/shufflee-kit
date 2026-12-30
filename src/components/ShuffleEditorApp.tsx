@@ -19,10 +19,17 @@ import {
   EditorThemeMode,
   SectionCategory,
   SectionRegistryEntry,
+  ShuffleProject,
+  SiteConfig,
   SiteSettings,
 } from "@/types/shufflekit";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
-import { hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
+import {
+  CreateProjectInput,
+  hydrateEditorStoreSync,
+  useEditorStore,
+} from "@/store/useEditorStore";
+import { ProjectSiteInputSpec } from "@/lib/siteGenerator";
 import { LeftSidebar } from "./editor/LeftSidebar";
 import { ComponentDrawer, SectionCardPreview } from "./editor/ComponentDrawer";
 import { TopToolbar } from "./editor/TopToolbar";
@@ -30,6 +37,12 @@ import { BottomBreadcrumbs } from "./editor/BottomBreadcrumbs";
 import { RightInspector } from "./editor/RightInspector";
 import { MobileResolutionGuard } from "./editor/MobileResolutionGuard";
 import { BrowserFrame } from "./canvas/BrowserFrame";
+import { EditorModals } from "./modals/EditorModals";
+import {
+  AllProjectsModal,
+  GenerateWebsitesModal,
+  ProjectDetailsModal,
+} from "./modals/ProjectModals";
 
 interface ShuffleEditorAppProps {
   initialSnapshot?: InitialEditorSnapshot | null;
@@ -39,6 +52,8 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const editorTheme = useEditorStore((s) => s.editorTheme);
   const device = useEditorStore((s) => s.device);
   const config = useEditorStore((s) => s.config);
+  const projects = useEditorStore((s) => s.projects);
+  const activeProjectId = useEditorStore((s) => s.activeProjectId);
   const history = useEditorStore((s) => s.history);
   const historyIdx = useEditorStore((s) => s.historyIdx);
   const hasHydrated = useEditorStore((s) => s.hasHydrated);
@@ -46,11 +61,23 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const activeEditorTheme = hasHydrated ? editorTheme : (initialSnapshot?.editorTheme ?? editorTheme);
   const activeDevice = hasHydrated ? device : (initialSnapshot?.device ?? device);
   const activeConfig = hasHydrated ? config : (initialSnapshot?.config ?? config);
+  const activeProject = useMemo(
+    () => (hasHydrated ? projects.find((p) => p.id === activeProjectId) ?? null : null),
+    [hasHydrated, projects, activeProjectId]
+  );
 
   const setEditorTheme = useEditorStore((s) => s.setEditorTheme);
   const setDevice = useEditorStore((s) => s.setDevice);
+  const storeCommitConfig = useEditorStore((s) => s.commitConfig);
   const storeUndo = useEditorStore((s) => s.undo);
   const storeRedo = useEditorStore((s) => s.redo);
+  const storeCreateProject = useEditorStore((s) => s.createProject);
+  const storeUpdateProjectDetails = useEditorStore((s) => s.updateProjectDetails);
+  const storeSwitchProject = useEditorStore((s) => s.switchProject);
+  const storeDuplicateProject = useEditorStore((s) => s.duplicateProject);
+  const storeDeleteProject = useEditorStore((s) => s.deleteProject);
+  const storeAddGeneratedProjects = useEditorStore((s) => s.addGeneratedProjects);
+  const storeRegenerateProjectDesign = useEditorStore((s) => s.regenerateProjectDesign);
   const storeInsertSection = useEditorStore((s) => s.insertSection);
   const storeReorderSections = useEditorStore((s) => s.reorderSections);
   const storeMoveSection = useEditorStore((s) => s.moveSection);
@@ -65,6 +92,13 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const [replayKey, setReplayKey] = useState(0);
   const [activeDragEntry, setActiveDragEntry] = useState<SectionRegistryEntry | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [generateModalOpen, setGenerateModalOpen] = useState(false);
+  const [allProjectsModalOpen, setAllProjectsModalOpen] = useState(false);
+  const [projectDetailsModal, setProjectDetailsModal] = useState<{
+    open: boolean;
+    editingProject: ShuffleProject | null;
+  }>({ open: false, editingProject: null });
 
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -281,6 +315,105 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     window.open("/preview", "_blank", "noopener,noreferrer");
   };
 
+  const handleCreateProject = useCallback(
+    (input: CreateProjectInput) => {
+      const created = storeCreateProject(input);
+      setSelectedSectionUid(null);
+      setReplayKey((k) => k + 1);
+      showToast(`Created project: ${created.name}`);
+    },
+    [storeCreateProject, showToast]
+  );
+
+  const handleUpdateProjectDetails = useCallback(
+    (projectId: string, details: ProjectSiteInputSpec) => {
+      storeUpdateProjectDetails(projectId, details);
+      setReplayKey((k) => k + 1);
+      showToast(`Updated details: ${details.name}`);
+    },
+    [storeUpdateProjectDetails, showToast]
+  );
+
+  const handleSwitchProject = useCallback(
+    (projectId: string) => {
+      const target = projects.find((p) => p.id === projectId);
+      storeSwitchProject(projectId);
+      setSelectedSectionUid(null);
+      setReplayKey((k) => k + 1);
+      if (target) showToast(`Opened ${target.name}`);
+    },
+    [projects, storeSwitchProject, showToast]
+  );
+
+  const handleDuplicateProject = useCallback(
+    (projectId: string) => {
+      const copy = storeDuplicateProject(projectId);
+      setSelectedSectionUid(null);
+      setReplayKey((k) => k + 1);
+      if (copy) showToast(`Duplicated as ${copy.name}`);
+    },
+    [storeDuplicateProject, showToast]
+  );
+
+  const handleDeleteProject = useCallback(
+    (projectId: string) => {
+      const target = projects.find((p) => p.id === projectId);
+      storeDeleteProject(projectId);
+      setSelectedSectionUid(null);
+      setReplayKey((k) => k + 1);
+      if (target) showToast(`Deleted ${target.name}`);
+    },
+    [projects, storeDeleteProject, showToast]
+  );
+
+  const handleGenerateBatch = useCallback(
+    (generated: ShuffleProject[], replaceBatch: boolean) => {
+      storeAddGeneratedProjects(generated, {
+        activateFirst: true,
+        replaceBatch,
+      });
+      setSelectedSectionUid(null);
+      setReplayKey((k) => k + 1);
+      showToast(`Generated ${generated.length} distinct websites`);
+    },
+    [storeAddGeneratedProjects, showToast]
+  );
+
+  const handleRerollProject = useCallback(
+    (projectId: string) => {
+      const updated = storeRegenerateProjectDesign(projectId);
+      setReplayKey((k) => k + 1);
+      if (updated) showToast(`Re-rolled design for ${updated.name}`);
+    },
+    [storeRegenerateProjectDesign, showToast]
+  );
+
+  const handlePreviewProject = useCallback(
+    (projectId: string) => {
+      storeSwitchProject(projectId);
+      setTimeout(() => {
+        window.open("/preview", "_blank", "noopener,noreferrer");
+      }, 60);
+    },
+    [storeSwitchProject]
+  );
+
+  const handleImportConfig = useCallback(
+    (nextConfig: SiteConfig) => {
+      storeCommitConfig(() => nextConfig);
+      setSelectedSectionUid(null);
+      setReplayKey((k) => k + 1);
+      showToast("Imported JSON config");
+    },
+    [storeCommitConfig, showToast]
+  );
+
+  const handleClearCanvas = useCallback(() => {
+    storeCommitConfig((prev) => ({ ...prev, sections: [] }));
+    setSelectedSectionUid(null);
+    showToast("Cleared canvas sections");
+  }, [storeCommitConfig, showToast]);
+
   return (
     <DndContext
       id="shufflekit-dnd"
@@ -331,10 +464,22 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
         <main id="main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <TopToolbar
             theme={activeEditorTheme}
+            projects={projects}
+            activeProject={activeProject}
             onChangeTheme={handleChangeEditorTheme}
             onShuffleAll={handleShuffleAll}
             onReplayAnimations={() => setReplayKey((k) => k + 1)}
             onPreviewNewTab={handlePreviewNewTab}
+            onOpenExport={() => setExportModalOpen(true)}
+            onOpenNewProject={() =>
+              setProjectDetailsModal({ open: true, editingProject: null })
+            }
+            onOpenEditProject={(proj) =>
+              setProjectDetailsModal({ open: true, editingProject: proj })
+            }
+            onOpenAllProjects={() => setAllProjectsModalOpen(true)}
+            onSwitchProject={handleSwitchProject}
+            onOpenGenerate={() => setGenerateModalOpen(true)}
           />
 
           <BrowserFrame
@@ -374,6 +519,64 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           settings={activeConfig.settings}
           onUpdateSettings={handleUpdateSettings}
           onReplayAnimations={() => setReplayKey((k) => k + 1)}
+        />
+
+        {/* Export / Import Single Project Modal */}
+        <EditorModals
+          theme={activeEditorTheme}
+          open={exportModalOpen}
+          config={activeConfig}
+          onClose={() => setExportModalOpen(false)}
+          onImportConfig={handleImportConfig}
+          onClearCanvas={handleClearCanvas}
+        />
+
+        {/* New / Edit Project Details Modal */}
+        <ProjectDetailsModal
+          theme={activeEditorTheme}
+          open={projectDetailsModal.open}
+          editingProject={projectDetailsModal.editingProject}
+          hasCanvasSections={activeConfig.sections.length > 0}
+          onClose={() =>
+            setProjectDetailsModal({ open: false, editingProject: null })
+          }
+          onCreateProject={handleCreateProject}
+          onUpdateProjectDetails={handleUpdateProjectDetails}
+        />
+
+        {/* Multi-Website Generate Batch Modal */}
+        <GenerateWebsitesModal
+          theme={activeEditorTheme}
+          open={generateModalOpen}
+          currentConfig={activeConfig}
+          projects={projects}
+          onClose={() => setGenerateModalOpen(false)}
+          onGenerateBatch={handleGenerateBatch}
+          onOpenProject={handleSwitchProject}
+          onPreviewProject={handlePreviewProject}
+          onRerollProject={handleRerollProject}
+          onNotify={showToast}
+        />
+
+        {/* All Projects Workspace Modal */}
+        <AllProjectsModal
+          theme={activeEditorTheme}
+          open={allProjectsModalOpen}
+          projects={projects}
+          activeProjectId={activeProjectId}
+          onClose={() => setAllProjectsModalOpen(false)}
+          onOpenProject={handleSwitchProject}
+          onEditProjectDetails={(proj) =>
+            setProjectDetailsModal({ open: true, editingProject: proj })
+          }
+          onDuplicateProject={handleDuplicateProject}
+          onDeleteProject={handleDeleteProject}
+          onRerollProject={handleRerollProject}
+          onOpenNewProject={() =>
+            setProjectDetailsModal({ open: true, editingProject: null })
+          }
+          onOpenGenerate={() => setGenerateModalOpen(true)}
+          onNotify={showToast}
         />
 
         {/* Toast Notification */}
