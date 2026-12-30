@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import JSZip from "jszip";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { EditorThemeMode, SiteConfig } from "@/types/shufflekit";
@@ -82,12 +83,14 @@ export function EditorModals({
   const [importError, setImportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
+  const [exportProgress, setExportProgress] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportDoneInfo, setExportDoneInfo] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setSelectedFormat(initialFormat);
+      setExportProgress(null);
       setExportError(null);
       setExportDoneInfo(null);
     }
@@ -123,6 +126,7 @@ export function EditorModals({
     }
 
     setExportingZip(true);
+    setExportProgress("Generating Next.js TSX files...");
     setExportError(null);
     setExportDoneInfo(null);
 
@@ -137,7 +141,7 @@ export function EditorModals({
       });
 
       if (!res.ok) {
-        let errMsg = "Failed to generate Next.js ZIP archive.";
+        let errMsg = "Failed to generate Next.js project bundle.";
         try {
           const data = (await res.json()) as { error?: string };
           if (data?.error) errMsg = data.error;
@@ -147,12 +151,52 @@ export function EditorModals({
         throw new Error(errMsg);
       }
 
-      const blob = await res.blob();
-      const disposition = res.headers.get("Content-Disposition") ?? "";
-      const filenameMatch = disposition.match(/filename="([^"]+)"/);
-      const downloadName = filenameMatch?.[1] ?? exportSummary.zipFilename;
-      const filesHeader = res.headers.get("X-Export-Files");
+      const bundle = (await res.json()) as {
+        filename: string;
+        files: Record<string, string>;
+        assetPaths: string[];
+        pageCount: number;
+        sectionCount: number;
+      };
 
+      const zip = new JSZip();
+      for (const [relPath, fileContent] of Object.entries(bundle.files)) {
+        zip.file(relPath, fileContent);
+      }
+
+      const assets = bundle.assetPaths ?? [];
+      let completedAssets = 0;
+      const BATCH_SIZE = 8;
+      for (let i = 0; i < assets.length; i += BATCH_SIZE) {
+        const batch = assets.slice(i, i + BATCH_SIZE);
+        setExportProgress(
+          `Packaging assets (${Math.min(i + batch.length, assets.length)}/${assets.length})...`
+        );
+        await Promise.all(
+          batch.map(async (assetPath) => {
+            try {
+              const assetRes = await fetch(assetPath);
+              if (!assetRes.ok) return;
+              const buf = await assetRes.arrayBuffer();
+              const cleanRel = assetPath.replace(/^\/+/, "");
+              zip.file(`public/${cleanRel}`, buf);
+            } catch {
+              // ignore missing optional asset
+            } finally {
+              completedAssets += 1;
+            }
+          })
+        );
+      }
+
+      setExportProgress("Compressing ZIP archive...");
+      const blob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 },
+      });
+
+      const downloadName = bundle.filename || exportSummary.zipFilename;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -162,9 +206,8 @@ export function EditorModals({
       a.remove();
       URL.revokeObjectURL(url);
 
-      const infoMsg = filesHeader
-        ? `Downloaded ${downloadName} (${filesHeader} files)`
-        : `Downloaded ${downloadName}`;
+      const totalFiles = Object.keys(zip.files).length;
+      const infoMsg = `Downloaded ${downloadName} (${totalFiles} files, ${completedAssets} assets)`;
       setExportDoneInfo(infoMsg);
       onNotify?.(infoMsg);
     } catch (err) {
@@ -173,6 +216,7 @@ export function EditorModals({
       );
     } finally {
       setExportingZip(false);
+      setExportProgress(null);
     }
   };
 
@@ -506,7 +550,7 @@ export function EditorModals({
                     <ZipProviderIcon width={15} height={15} />
                     <span>
                       {exportingZip
-                        ? "Bundling Next.js ZIP..."
+                        ? exportProgress || "Bundling Next.js ZIP..."
                         : "Download Next.js (.tsx) ZIP"}
                     </span>
                   </button>

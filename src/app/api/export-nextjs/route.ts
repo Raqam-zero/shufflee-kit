@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildNextJsZipArchive } from "@/lib/nextjsExporter";
+import { buildNextJsExportBundle } from "@/lib/nextjsExporter";
 import { SiteConfig } from "@/types/shufflekit";
 
 export const runtime = "nodejs";
@@ -32,16 +32,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await buildNextJsZipArchive(body.config, body.projectName);
+    const bundle = await buildNextJsExportBundle(body.config, body.projectName);
 
-    return new NextResponse(new Uint8Array(result.buffer), {
+    return NextResponse.json(bundle, {
       status: 200,
       headers: {
-        "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${result.filename}"`,
-        "X-Export-Files": String(result.fileCount),
-        "X-Export-Pages": String(result.pageCount),
-        "X-Export-Sections": String(result.sectionCount),
         "Cache-Control": "no-store",
       },
     });

@@ -1,6 +1,5 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import JSZip from "jszip";
 import { sanitizeSiteConfig } from "@/lib/ssrState";
 import { SiteConfig, SitePage } from "@/types/shufflekit";
 
@@ -532,10 +531,15 @@ function extractExternalPackages(source: string): string[] {
 
 function extractPublicAssetPaths(text: string): string[] {
   const found = new Set<string>();
-  const assetRe = /["'`](\/(?:images|videos|icons|assets)\/[^"'`\s)]+\.(?:png|jpg|jpeg|webp|svg|mp4|webm|gif|ico))["'`]/gi;
+  const assetRe =
+    /["'`(](\/(?:images|videos|icons|assets)\/[^"'`\s)]+\.(?:png|jpg|jpeg|webp|svg|mp4|webm|gif|ico))["'`)]/gi;
   let m: RegExpExecArray | null;
   while ((m = assetRe.exec(text)) !== null) {
     found.add(m[1]);
+  }
+  const fontRe = /["'`(](?:\/|(?:\.\.\/)*public\/)(fonts\/[^"'`\s)]+\.woff2)["'`)]/gi;
+  while ((m = fontRe.exec(text)) !== null) {
+    found.add(`/${m[1]}`);
   }
   return Array.from(found);
 }
@@ -979,18 +983,18 @@ npm run start
 `;
 }
 
-export interface ExportNextJsSummary {
+export interface ExportNextJsBundle {
   filename: string;
-  buffer: Buffer;
-  fileCount: number;
+  files: Record<string, string>;
+  assetPaths: string[];
   pageCount: number;
   sectionCount: number;
 }
 
-export async function buildNextJsZipArchive(
+export async function buildNextJsExportBundle(
   rawConfig: SiteConfig,
   projectName?: string
-): Promise<ExportNextJsSummary> {
+): Promise<ExportNextJsBundle> {
   const rootDir = process.cwd();
   const sanitized = sanitizeSiteConfig(rawConfig, (id) =>
     Boolean(EXPORT_SECTION_META[id])
@@ -1007,7 +1011,7 @@ export async function buildNextJsZipArchive(
     throw new Error("No visible sections to export. Add at least one section first.");
   }
 
-  const zip = new JSZip();
+  const files: Record<string, string> = {};
   const effectiveName = (projectName || sanitized.content.siteName || "shufflekit-site").trim();
   const projectSlug = slugifyProjectName(effectiveName);
 
@@ -1033,7 +1037,7 @@ export async function buildNextJsZipArchive(
   const visitedFiles = new Map<string, string>();
   const queue = Array.from(seedFiles);
   const externalPackages = new Set<string>();
-  const publicAssets = new Set<string>();
+  const publicAssets = new Set<string>(["/favicon.ico"]);
 
   while (queue.length > 0) {
     const relPath = queue.shift()!;
@@ -1074,56 +1078,47 @@ export async function buildNextJsZipArchive(
     }
   }
 
-  // Special case: HeaderRegistryWrappers imports all Navbar01..15; keep them all cleanly resolved (BFS already handles it),
-  // or if HeaderRegistryWrappers was included, its Navbar imports are already in visitedFiles.
-
-  // Also scan siteConfig JSON for any custom /images /videos /icons /assets URLs
+  // Scan siteConfig JSON for any custom /images /videos /icons /assets URLs
   const configJson = JSON.stringify(sanitized);
   for (const asset of extractPublicAssetPaths(configJson)) {
     publicAssets.add(asset);
   }
 
-  // Write all traced source files into zip
+  // Write all traced source files
   for (const [relPath, content] of visitedFiles.entries()) {
-    zip.file(relPath, content);
+    files[relPath] = content;
   }
 
-  // Write tailored sectionRegistry.ts
-  zip.file(
-    "src/registry/sectionRegistry.ts",
-    generateExportedSectionRegistry(usedSectionIds)
-  );
+  // Tailored sectionRegistry.ts
+  files["src/registry/sectionRegistry.ts"] =
+    generateExportedSectionRegistry(usedSectionIds);
 
-  // Write baked siteConfig.ts
+  // Baked siteConfig.ts
   const normalizedExportConfig: SiteConfig = {
     ...sanitized,
     pages,
     activePageId: pages[0]?.id,
     sections: pages[0]?.sections ?? sanitized.sections,
   };
-  zip.file(
-    "src/data/siteConfig.ts",
+  files["src/data/siteConfig.ts"] =
     `import type { SiteConfig } from "@/types/shufflekit";\n\nexport const siteConfig: SiteConfig = ${JSON.stringify(
       normalizedExportConfig,
       null,
       2
-    )};\n`
-  );
+    )};\n`;
 
-  // Write PageRenderer.tsx
-  zip.file("src/components/PageRenderer.tsx", generatePageRendererSource());
+  // PageRenderer.tsx
+  files["src/components/PageRenderer.tsx"] = generatePageRendererSource();
 
   // Determine index page & additional pages
   const indexPage =
     pages.find((p) => pageFilenameToRouteSegments(p.filename).length === 0) ??
     pages[0];
 
-  zip.file(
-    "src/app/page.tsx",
+  files["src/app/page.tsx"] =
     `import { PageRenderer } from "@/components/PageRenderer";\n\nexport default function HomePage() {\n  return <PageRenderer pageId=${JSON.stringify(
       indexPage.id
-    )} />;\n}\n`
-  );
+    )} />;\n}\n`;
 
   const generatedRoutes = new Set<string>(["/"]);
   for (const p of pages) {
@@ -1134,26 +1129,31 @@ export async function buildNextJsZipArchive(
     if (generatedRoutes.has(routeKey)) continue;
     generatedRoutes.add(routeKey);
 
-    zip.file(
-      `src/app/${segments.join("/")}/page.tsx`,
+    files[`src/app/${segments.join("/")}/page.tsx`] =
       `import { PageRenderer } from "@/components/PageRenderer";\n\nexport default function Page() {\n  return <PageRenderer pageId=${JSON.stringify(
         p.id
-      )} />;\n}\n`
-    );
+      )} />;\n}\n`;
   }
 
   // Layout & globals.css
   const rawLayout = await fs.readFile(path.join(rootDir, "src/app/layout.tsx"), "utf8");
-  zip.file(
-    "src/app/layout.tsx",
-    generateLayoutSource(rawLayout, effectiveName, sanitized.content.tagline)
+  for (const asset of extractPublicAssetPaths(rawLayout)) {
+    publicAssets.add(asset);
+  }
+  files["src/app/layout.tsx"] = generateLayoutSource(
+    rawLayout,
+    effectiveName,
+    sanitized.content.tagline
   );
 
   const rawGlobalsCss = await fs.readFile(
     path.join(rootDir, "src/app/globals.css"),
     "utf8"
   );
-  zip.file("src/app/globals.css", rawGlobalsCss);
+  for (const asset of extractPublicAssetPaths(rawGlobalsCss)) {
+    publicAssets.add(asset);
+  }
+  files["src/app/globals.css"] = rawGlobalsCss;
 
   // Config files
   const rootPkgRaw = await fs.readFile(path.join(rootDir, "package.json"), "utf8");
@@ -1162,73 +1162,39 @@ export async function buildNextJsZipArchive(
     devDependencies?: Record<string, string>;
   };
 
-  zip.file(
-    "package.json",
-    generatePackageJson(projectSlug, rootPkg, externalPackages)
+  files["package.json"] = generatePackageJson(
+    projectSlug,
+    rootPkg,
+    externalPackages
   );
 
+  files["next.config.ts"] = `import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  images: {
+    unoptimized: true,
+  },
+};
+
+export default nextConfig;
+`;
+
   for (const cfgFile of [
-    "next.config.ts",
     "tsconfig.json",
     "tailwind.config.ts",
     "postcss.config.mjs",
     "eslint.config.mjs",
   ]) {
     try {
-      const cfgContent = await fs.readFile(path.join(rootDir, cfgFile), "utf8");
-      zip.file(cfgFile, cfgContent);
+      files[cfgFile] = await fs.readFile(path.join(rootDir, cfgFile), "utf8");
     } catch {
       // optional
     }
   }
 
-  zip.file(
-    ".gitignore",
-    `# dependencies\n/node_modules\n/.pnp\n.pnp.*\n\n# next.js\n/.next/\n/out/\n\n# production\n/build\n\n# misc\n.DS_Store\n*.pem\nnpm-debug.log*\n.env*.local\n.vercel\n*.tsbuildinfo\nnext-env.d.ts\n`
-  );
-  zip.file("README.md", generateReadme(effectiveName, pages));
-
-  // Copy fonts (used by layout.tsx & globals.css)
-  try {
-    const fontFiles = await fs.readdir(path.join(rootDir, "public/fonts"));
-    for (const f of fontFiles) {
-      const full = path.join(rootDir, "public/fonts", f);
-      const st = await fs.stat(full);
-      if (st.isFile()) {
-        zip.file(`public/fonts/${f}`, await fs.readFile(full));
-      }
-    }
-  } catch {
-    // ignore
-  }
-
-  // Copy favicon if present
-  try {
-    const fav = await fs.readFile(path.join(rootDir, "public/favicon.ico"));
-    zip.file("public/favicon.ico", fav);
-  } catch {
-    // ignore
-  }
-
-  // Copy referenced public assets
-  for (const assetWebPath of publicAssets) {
-    const relPublic = assetWebPath.replace(/^\/+/, "");
-    const absPublic = path.join(rootDir, "public", relPublic);
-    try {
-      const st = await fs.stat(absPublic);
-      if (st.isFile()) {
-        zip.file(`public/${relPublic}`, await fs.readFile(absPublic));
-      }
-    } catch {
-      // ignore missing optional asset
-    }
-  }
-
-  const buffer = await zip.generateAsync({
-    type: "nodebuffer",
-    compression: "DEFLATE",
-    compressionOptions: { level: 6 },
-  });
+  files[".gitignore"] =
+    `# dependencies\n/node_modules\n/.pnp\n.pnp.*\n\n# next.js\n/.next/\n/out/\n\n# production\n/build\n\n# misc\n.DS_Store\n*.pem\nnpm-debug.log*\n.env*.local\n.vercel\n*.tsbuildinfo\nnext-env.d.ts\n`;
+  files["README.md"] = generateReadme(effectiveName, pages);
 
   const totalSections = pages.reduce(
     (sum, p) => sum + p.sections.filter((s) => !s.hidden).length,
@@ -1237,8 +1203,8 @@ export async function buildNextJsZipArchive(
 
   return {
     filename: `${projectSlug}-nextjs-tsx.zip`,
-    buffer,
-    fileCount: Object.keys(zip.files).length,
+    files,
+    assetPaths: Array.from(publicAssets).sort(),
     pageCount: pages.length,
     sectionCount: totalSections,
   };
