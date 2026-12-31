@@ -69,7 +69,9 @@ export function RrFooterSection() {
           {/* Bottom Legal & Live UTC Clock Row */}
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-current/20 pt-5 text-[14px] font-medium opacity-95">
             <span>Rep Republic Club</span>
-            <span>Privacy Policy</span>
+            <a href="#privacy-policy" className="hover:underline">
+              Privacy Policy
+            </a>
             <span>© 2026 All rights reserved</span>
             <span>Based in NYC</span>
             <span className="font-semibold tabular-nums" suppressHydrationWarning>

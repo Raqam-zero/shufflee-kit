@@ -100,11 +100,22 @@ export function ShiftFooterSection() {
           <div className="space-y-3">
             <p className={`${styles.shEyebrow} text-white/60`}>Explore</p>
             <ul className="space-y-1.5 text-white/65">
-              <li>Classes</li>
-              <li>Schedule</li>
-              <li>Pricing</li>
-              <li>Trainers</li>
-              <li>About</li>
+              {[
+                { label: "Classes", href: "#sh-classes" },
+                { label: "Schedule", href: "#sh-timetable" },
+                { label: "Pricing", href: "#sh-pricing" },
+                { label: "Trainers", href: "#sh-trainers" },
+                { label: "About", href: "#sh-manifesto" },
+              ].map((item) => (
+                <li key={item.label}>
+                  <a
+                    href={item.href}
+                    className="transition-colors hover:text-white"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 

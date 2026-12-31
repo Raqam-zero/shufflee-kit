@@ -3,6 +3,7 @@ import { PageSectionInstance, SitePage } from "@/types/shufflekit";
 export interface HeaderNavLinkOption {
   label: string;
   slug: string;
+  source?: "header" | "footer";
 }
 
 const AR_LABEL_TO_SLUG: Record<string, string> = {
@@ -15,6 +16,9 @@ const AR_LABEL_TO_SLUG: Record<string, string> = {
   "مواعيد العمل": "schedule",
   "من نحن": "about",
   "تواصل معنا": "contact",
+  "الخصوصية": "privacy",
+  "الشروط": "terms",
+  "الاسترجاع": "refund",
 };
 
 const KNOWN_PREFIX_RE =
@@ -43,7 +47,10 @@ function toDisplayLabel(raw: string): string {
   return trimmed;
 }
 
-function makeNavOptions(labels: readonly string[]): HeaderNavLinkOption[] {
+function makeNavOptions(
+  labels: readonly string[],
+  source: "header" | "footer" = "header"
+): HeaderNavLinkOption[] {
   const seen = new Set<string>();
   const out: HeaderNavLinkOption[] = [];
   for (const raw of labels) {
@@ -52,62 +59,105 @@ function makeNavOptions(labels: readonly string[]): HeaderNavLinkOption[] {
     const slug = rawSlug === "home" ? "index" : rawSlug;
     if (!slug || seen.has(slug)) continue;
     seen.add(slug);
-    out.push({ label, slug });
+    out.push({ label, slug, source });
   }
   return out;
 }
 
 export const HEADER_NAV_LINKS: Record<string, HeaderNavLinkOption[]> = {
-  "sx-header-1": makeNavOptions(["Home", "Services", "Trainers", "Branches", "Pricing", "FAQ"]),
-  "sx-header-2": makeNavOptions(["Services", "Schedule", "Pricing", "Trainers", "About", "Contact"]),
-  "hs-header-1": makeNavOptions(["Classes", "Coaches", "Membership", "Contact"]),
-  "rr-header-1": makeNavOptions(["About", "Programs", "Process", "Locations", "Blog"]),
-  "sh-header-1": makeNavOptions(["Classes", "Schedule", "Pricing", "Trainers", "About", "Contact"]),
-  "fm-header-01": makeNavOptions(["WORK", "STUDIO", "SERVICES", "JOURNAL", "CONTACT"]),
-  "fm-header-02": makeNavOptions(["Home", "Features", "Benefits", "Pricing", "Testimonials", "FAQ", "Contact"]),
-  "fm-header-03": makeNavOptions(["Features", "Use Cases", "Integrations", "Pricing", "Customers", "Blog"]),
-  "fm-header-04": makeNavOptions(["Shop", "Journal", "About", "Gift cards", "Help"]),
-  "fm-header-05": makeNavOptions(["MENU", "OUR STORY", "PRIVATE DINING", "VISIT"]),
-  "fm-header-06": makeNavOptions(["Work", "About", "Experience", "Contact"]),
-  "fm-header-07": makeNavOptions(["Projects", "About", "Lab", "Contact"]),
-  "fm-header-08": makeNavOptions(["Features", "Integrations", "Pricing", "About", "Blog", "Contact"]),
-  "fm-header-09": makeNavOptions(["Home", "About", "Programs", "Tuition", "Journal", "Contact"]),
-  "fm-header-10": makeNavOptions(["Projects", "Impact", "Methodology", "Insights", "Contact"]),
-  "fm-header-11": makeNavOptions(["Home", "Articles", "Categories", "About", "Contact"]),
-  "fm-header-12": makeNavOptions(["Classes", "Schedule", "Teachers", "Pricing", "About"]),
-  "fm-header-13": makeNavOptions(["HOODIES", "TEES", "ACCESSORIES"]),
-  "fm-header-14": makeNavOptions(["HOME", "ABOUT", "SERVICES", "PROJECTS", "REVIEWS", "BLOG", "CONTACT"]),
-  "fm-header-15": makeNavOptions(["Projects", "Architecture", "Practice", "Journal", "Contact"]),
+  "sx-header-1": makeNavOptions(["Home", "Services", "Trainers", "Branches", "Pricing", "FAQ"], "header"),
+  "sx-header-2": makeNavOptions(["Services", "Schedule", "Pricing", "Trainers", "About", "Contact"], "header"),
+  "hs-header-1": makeNavOptions(["Classes", "Coaches", "Membership", "Contact"], "header"),
+  "rr-header-1": makeNavOptions(["About", "Programs", "Process", "Locations", "Blog"], "header"),
+  "sh-header-1": makeNavOptions(["Classes", "Schedule", "Pricing", "Trainers", "About", "Contact"], "header"),
+  "fm-header-01": makeNavOptions(["WORK", "STUDIO", "SERVICES", "JOURNAL", "CONTACT"], "header"),
+  "fm-header-02": makeNavOptions(["Home", "Features", "Benefits", "Pricing", "Testimonials", "FAQ", "Contact"], "header"),
+  "fm-header-03": makeNavOptions(["Features", "Use Cases", "Integrations", "Pricing", "Customers", "Blog"], "header"),
+  "fm-header-04": makeNavOptions(["Shop", "Journal", "About", "Gift cards", "Help"], "header"),
+  "fm-header-05": makeNavOptions(["MENU", "OUR STORY", "PRIVATE DINING", "VISIT"], "header"),
+  "fm-header-06": makeNavOptions(["Work", "About", "Experience", "Contact"], "header"),
+  "fm-header-07": makeNavOptions(["Projects", "About", "Lab", "Contact"], "header"),
+  "fm-header-08": makeNavOptions(["Features", "Integrations", "Pricing", "About", "Blog", "Contact"], "header"),
+  "fm-header-09": makeNavOptions(["Home", "About", "Programs", "Tuition", "Journal", "Contact"], "header"),
+  "fm-header-10": makeNavOptions(["Projects", "Impact", "Methodology", "Insights", "Contact"], "header"),
+  "fm-header-11": makeNavOptions(["Home", "Articles", "Categories", "About", "Contact"], "header"),
+  "fm-header-12": makeNavOptions(["Classes", "Schedule", "Teachers", "Pricing", "About"], "header"),
+  "fm-header-13": makeNavOptions(["HOODIES", "TEES", "ACCESSORIES"], "header"),
+  "fm-header-14": makeNavOptions(["HOME", "ABOUT", "SERVICES", "PROJECTS", "REVIEWS", "BLOG", "CONTACT"], "header"),
+  "fm-header-15": makeNavOptions(["Projects", "Architecture", "Practice", "Journal", "Contact"], "header"),
 };
+
+export const FOOTER_NAV_LINKS: Record<string, HeaderNavLinkOption[]> = {
+  "sx-footer-1": makeNavOptions(
+    ["Services", "Schedule", "Gym", "About", "Trainers", "Pricing", "Branches", "Contact", "Privacy", "Terms", "Refund"],
+    "footer"
+  ),
+  "hs-footer-1": makeNavOptions(
+    ["Classes", "Coaches", "Membership", "Free trial", "Contact", "Privacy"],
+    "footer"
+  ),
+  "rr-footer-1": makeNavOptions(
+    ["About", "Programs", "Testimonials", "Locations", "Gallery", "Privacy Policy"],
+    "footer"
+  ),
+  "sh-footer-1": makeNavOptions(
+    ["Classes", "Schedule", "Pricing", "Trainers", "About"],
+    "footer"
+  ),
+};
+
+export function getSiteNavLinksForCanvas(
+  activeSections: PageSectionInstance[],
+  allPages?: SitePage[]
+): HeaderNavLinkOption[] {
+  const seen = new Set<string>();
+  const headerItems: HeaderNavLinkOption[] = [];
+  const footerItems: HeaderNavLinkOption[] = [];
+
+  const scanMap = (
+    secs: PageSectionInstance[],
+    map: Record<string, HeaderNavLinkOption[]>,
+    target: HeaderNavLinkOption[]
+  ) => {
+    for (const s of secs) {
+      if (s.hidden) continue;
+      const list = map[s.sectionId];
+      if (!list) continue;
+      for (const item of list) {
+        if (seen.has(item.slug)) continue;
+        seen.add(item.slug);
+        target.push(item);
+      }
+    }
+  };
+
+  // 1. Collect Header links first (from active page, falling back to other pages)
+  scanMap(activeSections, HEADER_NAV_LINKS, headerItems);
+  if (headerItems.length === 0 && allPages) {
+    for (const p of allPages) {
+      scanMap(p.sections, HEADER_NAV_LINKS, headerItems);
+      if (headerItems.length > 0) break;
+    }
+  }
+
+  // 2. Collect Footer links next, skipping any slug already in header (no duplicates)
+  scanMap(activeSections, FOOTER_NAV_LINKS, footerItems);
+  if (footerItems.length === 0 && allPages) {
+    const prevSize = seen.size;
+    for (const p of allPages) {
+      scanMap(p.sections, FOOTER_NAV_LINKS, footerItems);
+      if (seen.size > prevSize && footerItems.length > 0) break;
+    }
+  }
+
+  return [...headerItems, ...footerItems];
+}
 
 export function getHeaderNavLinksForCanvas(
   activeSections: PageSectionInstance[],
   allPages?: SitePage[]
 ): HeaderNavLinkOption[] {
-  const seen = new Set<string>();
-  const collected: HeaderNavLinkOption[] = [];
-
-  const scan = (secs: PageSectionInstance[]) => {
-    for (const s of secs) {
-      if (s.hidden) continue;
-      const list = HEADER_NAV_LINKS[s.sectionId];
-      if (!list) continue;
-      for (const item of list) {
-        if (seen.has(item.slug)) continue;
-        seen.add(item.slug);
-        collected.push(item);
-      }
-    }
-  };
-
-  scan(activeSections);
-  if (collected.length === 0 && allPages) {
-    for (const p of allPages) {
-      scan(p.sections);
-      if (collected.length > 0) break;
-    }
-  }
-  return collected;
+  return getSiteNavLinksForCanvas(activeSections, allPages);
 }
 
 function getVisibleTextWithoutAriaHidden(el: HTMLElement): string {

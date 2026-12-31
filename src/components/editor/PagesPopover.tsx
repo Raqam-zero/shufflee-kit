@@ -306,96 +306,131 @@ export function PagesPanelContent({
           {/* Hairline Divider */}
           <div className={`h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`} />
 
-          {/* Bottom Add Page Action (Select from Header Links + Custom Page option) */}
+          {/* Bottom Add Page Action (Select from Header & Footer Links + Custom Page option) */}
           {addingNew ? (
             <div className="space-y-2 p-2.5">
-              {headerLinks.length > 0 && (
-                <div>
-                  <Select.Root
-                    value={selectedChoice}
-                    onValueChange={(val) => setSelectedChoice(val)}
-                  >
-                    <Select.Trigger
-                      data-testid="add-page-select-trigger"
-                      aria-label="Choose page from header links or custom"
-                      className={`flex h-[32px] w-full items-center justify-between rounded-md border px-2.5 text-[12.5px] font-medium focus:border-[#3758F9] focus:outline-none ${
-                        isDark
-                          ? "border-[#3D3D3D] bg-[#141414] text-white"
-                          : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E]"
-                      }`}
+              {headerLinks.length > 0 && (() => {
+                const headerGroup = headerLinks.filter(
+                  (item) => item.source !== "footer"
+                );
+                const footerGroup = headerLinks.filter(
+                  (item) => item.source === "footer"
+                );
+
+                const renderOption = (item: HeaderNavLinkOption) => {
+                  const alreadyAdded = existingSlugs.has(item.slug);
+                  return (
+                    <Select.Item
+                      key={item.slug}
+                      value={item.slug}
+                      disabled={alreadyAdded}
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-[12px] outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
                     >
-                      <Select.Value placeholder="Choose header link or custom..." />
-                      <Select.Icon>
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path
-                            d="M4 6l4 4 4-4"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </Select.Icon>
-                    </Select.Trigger>
-                    <Select.Portal>
-                      <Select.Content
-                        position="popper"
-                        sideOffset={4}
-                        className={`z-[140] max-h-[240px] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-xl ${
+                      <span className="truncate font-medium">
+                        <Select.ItemText>{item.label}</Select.ItemText>
+                      </span>
+                      <span className="shrink-0 text-[10px] opacity-70">
+                        {alreadyAdded
+                          ? "Added"
+                          : item.slug === "index"
+                            ? "/"
+                            : `/${item.slug}`}
+                      </span>
+                    </Select.Item>
+                  );
+                };
+
+                return (
+                  <div>
+                    <Select.Root
+                      value={selectedChoice}
+                      onValueChange={(val) => setSelectedChoice(val)}
+                    >
+                      <Select.Trigger
+                        data-testid="add-page-select-trigger"
+                        aria-label="Choose page from navigation links or custom"
+                        className={`flex h-[32px] w-full items-center justify-between rounded-md border px-2.5 text-[12.5px] font-medium focus:border-[#3758F9] focus:outline-none ${
                           isDark
-                            ? "border-[#333333] bg-[#242424] text-white"
-                            : "border-[#E4EAEE] bg-white text-[#161E2E]"
+                            ? "border-[#3D3D3D] bg-[#141414] text-white"
+                            : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E]"
                         }`}
                       >
-                        <Select.Viewport>
-                          <Select.Group>
-                            <Select.Label
-                              className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${
-                                isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
-                              }`}
-                            >
-                              Header Links
-                            </Select.Label>
-                            {headerLinks.map((item) => {
-                              const alreadyAdded = existingSlugs.has(item.slug);
-                              return (
-                                <Select.Item
-                                  key={item.slug}
-                                  value={item.slug}
-                                  disabled={alreadyAdded}
-                                  className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-[12px] outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
+                        <Select.Value placeholder="Choose page link or custom..." />
+                        <Select.Icon>
+                          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path
+                              d="M4 6l4 4 4-4"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </Select.Icon>
+                      </Select.Trigger>
+                      <Select.Portal>
+                        <Select.Content
+                          position="popper"
+                          sideOffset={4}
+                          className={`z-[140] max-h-[260px] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-xl ${
+                            isDark
+                              ? "border-[#333333] bg-[#242424] text-white"
+                              : "border-[#E4EAEE] bg-white text-[#161E2E]"
+                          }`}
+                        >
+                          <Select.Viewport className="shuffle-scroll max-h-[250px] overflow-y-auto">
+                            {headerGroup.length > 0 && (
+                              <Select.Group>
+                                <Select.Label
+                                  className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                                    isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                                  }`}
                                 >
-                                  <span className="truncate font-medium">
-                                    <Select.ItemText>{item.label}</Select.ItemText>
-                                  </span>
-                                  <span className="shrink-0 text-[10px] opacity-70">
-                                    {alreadyAdded
-                                      ? "Added"
-                                      : item.slug === "index"
-                                        ? "/"
-                                        : `/${item.slug}`}
-                                  </span>
-                                </Select.Item>
-                              );
-                            })}
-                          </Select.Group>
-                          <Select.Separator
-                            className={`my-1 h-px ${
-                              isDark ? "bg-[#333333]" : "bg-[#EEF1F4]"
-                            }`}
-                          />
-                          <Select.Item
-                            value="__custom__"
-                            className="flex cursor-pointer items-center justify-between rounded px-2 py-1.5 text-[12px] font-semibold text-[#3758F9] outline-none data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
-                          >
-                            <Select.ItemText>+ Custom page...</Select.ItemText>
-                          </Select.Item>
-                        </Select.Viewport>
-                      </Select.Content>
-                    </Select.Portal>
-                  </Select.Root>
-                </div>
-              )}
+                                  Header Links
+                                </Select.Label>
+                                {headerGroup.map(renderOption)}
+                              </Select.Group>
+                            )}
+
+                            {headerGroup.length > 0 && footerGroup.length > 0 && (
+                              <Select.Separator
+                                className={`my-1 h-px ${
+                                  isDark ? "bg-[#333333]" : "bg-[#EEF1F4]"
+                                }`}
+                              />
+                            )}
+
+                            {footerGroup.length > 0 && (
+                              <Select.Group>
+                                <Select.Label
+                                  className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                                    isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                                  }`}
+                                >
+                                  Footer Links
+                                </Select.Label>
+                                {footerGroup.map(renderOption)}
+                              </Select.Group>
+                            )}
+
+                            <Select.Separator
+                              className={`my-1 h-px ${
+                                isDark ? "bg-[#333333]" : "bg-[#EEF1F4]"
+                              }`}
+                            />
+                            <Select.Item
+                              value="__custom__"
+                              className="flex cursor-pointer items-center justify-between rounded px-2 py-1.5 text-[12px] font-semibold text-[#3758F9] outline-none data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
+                            >
+                              <Select.ItemText>+ Custom page...</Select.ItemText>
+                            </Select.Item>
+                          </Select.Viewport>
+                        </Select.Content>
+                      </Select.Portal>
+                    </Select.Root>
+                  </div>
+                );
+              })()}
 
               {(headerLinks.length === 0 || selectedChoice === "__custom__") && (
                 <input
@@ -468,6 +503,7 @@ export function PagesPopover({
   theme,
   pages,
   activePageId,
+  headerLinks,
   open,
   onOpenChange,
   onSwitchPage,
@@ -530,6 +566,7 @@ export function PagesPopover({
             theme={theme}
             pages={pages}
             activePageId={activePageId}
+            headerLinks={headerLinks}
             onSwitchPage={onSwitchPage}
             onAddPage={onAddPage}
             onDuplicatePage={onDuplicatePage}
