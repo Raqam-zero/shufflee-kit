@@ -2,7 +2,6 @@
 
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { flushSync } from "react-dom";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
@@ -859,6 +858,46 @@ runImport();
 `;
 }
 
+async function waitForMountedCanvas(
+  pageMount: HTMLElement
+): Promise<HTMLElement | null> {
+  for (let i = 0; i < 12; i++) {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+    const el = pageMount.firstElementChild as HTMLElement | null;
+    if (el) {
+      el.querySelectorAll(".sk-motion").forEach((m) => {
+        m.classList.add("sk-in-view");
+      });
+      const imgs = Array.from(el.querySelectorAll("img"));
+      if (imgs.some((img) => !img.complete)) {
+        await Promise.race([
+          Promise.all(
+            imgs
+              .filter((img) => !img.complete)
+              .map(
+                (img) =>
+                  new Promise<void>((res) => {
+                    img.addEventListener("load", () => res(), { once: true });
+                    img.addEventListener("error", () => res(), { once: true });
+                  })
+              )
+          ),
+          new Promise<void>((res) => setTimeout(res, 1200)),
+        ]);
+      }
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve())
+      );
+      if (el.getBoundingClientRect().height > 0) {
+        return el;
+      }
+    }
+  }
+  return pageMount.firstElementChild as HTMLElement | null;
+}
+
 export async function buildFigmaExportBundle(
   config: SiteConfig,
   projectName?: string
@@ -869,6 +908,9 @@ export async function buildFigmaExportBundle(
     throw new Error("No visible sections to export to Figma. Add at least one section first.");
   }
 
+  // Yield outside any active React commit/effect phase before creating offscreen roots
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
   const effectiveName = (projectName || config.content.siteName || "Design").trim();
   const projectSlug = slugifyProjectName(effectiveName);
 
@@ -877,8 +919,14 @@ export async function buildFigmaExportBundle(
 
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
+  host.setAttribute("data-figma-capture", "true");
   host.style.cssText =
     "position:fixed;left:-20000px;top:0;width:1440px;opacity:0;pointer-events:none;z-index:-1;";
+
+  const styleGuard = document.createElement("style");
+  styleGuard.textContent =
+    "[data-figma-capture] *, [data-figma-capture] .sk-motion { transition: none !important; animation: none !important; } [data-figma-capture] .sk-motion { opacity: 1 !important; filter: none !important; transform: none !important; }";
+  host.appendChild(styleGuard);
   document.body.appendChild(host);
 
   const rootsToUnmount: ReturnType<typeof createRoot>[] = [];
@@ -900,15 +948,13 @@ export async function buildFigmaExportBundle(
 
       const root = createRoot(pageMount);
       rootsToUnmount.push(root);
-      flushSync(() => {
-        root.render(
-          <LanguageProvider initialLang="en">
-            <FigmaCanvasPageView page={page} config={config} />
-          </LanguageProvider>
-        );
-      });
+      root.render(
+        <LanguageProvider initialLang="en">
+          <FigmaCanvasPageView page={page} config={config} />
+        </LanguageProvider>
+      );
 
-      const canvasRoot = pageMount.firstElementChild as HTMLElement | null;
+      const canvasRoot = await waitForMountedCanvas(pageMount);
       if (canvasRoot) {
         const scene = await extractSceneFromRenderedCanvas(
           canvasRoot,
@@ -931,6 +977,10 @@ export async function buildFigmaExportBundle(
       }
     }
 
+    if (pageItems.length === 0) {
+      throw new Error("Could not render pages for Figma export. Please refresh and try again.");
+    }
+
     const files: Record<string, string> = {};
     for (const item of pageItems) {
       files[item.svgFilename] = item.svg;
@@ -940,14 +990,16 @@ export async function buildFigmaExportBundle(
     files["figma-plugin/code.js"] = generateFigmaPluginCode(scenes);
     files["README.md"] = `# ${effectiveName} — Figma Export
 
-## Option 1: Instant Copy & Paste
-Copy any page SVG from the Export modal (or drag \`pages/<page>.svg\` from this folder directly onto any Figma canvas). Every container, text block, vector icon, and image opens as editable Figma layers.
+## Option 1: Copy & Paste Directly into Figma (Fastest)
+1. Click **"Copy SVG for Figma"** next to any page in ShuffleKit (or drag any \`pages/<page>.svg\` file from this folder into Figma).
+2. In Figma (Web or Desktop), press **Ctrl+V** (Windows) or **Cmd+V** (Mac).
+3. Your page appears immediately with editable Frames, Rectangles, Text layers, Vectors, and Images.
 
-## Option 2: Import All Pages at Once via Figma Plugin
-1. Extract this ZIP archive.
-2. In **Figma Desktop**, open **Plugins -> Development -> Import plugin from manifest...**
-3. Choose \`figma-plugin/manifest.json\`.
-4. Run the plugin to place all **${pageItems.length}** page(s) side-by-side as native editable Figma Frames.
+## Option 2: Import All ${pageItems.length} Page(s) Together via Figma Plugin (Figma Desktop)
+1. Extract this ZIP archive to a folder on your computer.
+2. Open **Figma Desktop** -> **Plugins** -> **Development** -> **Import plugin from manifest...**
+3. Select \`figma-plugin/manifest.json\` inside the extracted folder.
+4. Run the imported plugin (**${effectiveName} Importer**) to generate all **${pageItems.length}** page frame(s) side-by-side on your Figma canvas.
 `;
 
     const totalSections = pageItems.reduce((sum, p) => sum + p.sectionCount, 0);

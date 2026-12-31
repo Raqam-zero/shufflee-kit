@@ -2,7 +2,6 @@
 
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { flushSync } from "react-dom";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
@@ -696,6 +695,8 @@ export async function buildHtmlExportBundle(
 
   const rootsToUnmount: ReturnType<typeof createRoot>[] = [];
 
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
   try {
     for (const page of nonEmptyPages) {
       const pageMount = document.createElement("div");
@@ -703,13 +704,18 @@ export async function buildHtmlExportBundle(
 
       const root = createRoot(pageMount);
       rootsToUnmount.push(root);
-      flushSync(() => {
-        root.render(
-          <LanguageProvider initialLang="en">
-            <StaticCanvasPageView page={page} config={config} />
-          </LanguageProvider>
+      root.render(
+        <LanguageProvider initialLang="en">
+          <StaticCanvasPageView page={page} config={config} />
+        </LanguageProvider>
+      );
+
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         );
-      });
+        if (pageMount.firstElementChild) break;
+      }
 
       const canvasRoot = pageMount.firstElementChild as HTMLElement | null;
       if (canvasRoot) {

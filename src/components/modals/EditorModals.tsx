@@ -564,30 +564,37 @@ export function EditorModals({
     }
   };
 
-  const ensureFigmaBundle = useCallback(async () => {
-    if (exportSummary.totalVisible === 0) {
-      setExportError("Add at least one visible section before exporting to Figma.");
-      return null;
-    }
-    if (figmaBundle) return figmaBundle;
-    setFigmaLoading(true);
-    setExportError(null);
-    try {
-      const built = await buildFigmaExportBundle(
-        config,
-        projectName || config.content.siteName
-      );
-      setFigmaBundle(built);
-      return built;
-    } catch (err) {
-      setExportError(
-        err instanceof Error ? err.message : "Failed to generate Figma export."
-      );
-      return null;
-    } finally {
-      setFigmaLoading(false);
-    }
-  }, [config, projectName, exportSummary.totalVisible, figmaBundle]);
+  const ensureFigmaBundle = useCallback(
+    async (forceRefresh = false) => {
+      if (exportSummary.totalVisible === 0) {
+        setExportError(
+          "Add at least one visible section before exporting to Figma."
+        );
+        return null;
+      }
+      if (!forceRefresh && figmaBundle && figmaBundle.pages.length > 0) {
+        return figmaBundle;
+      }
+      setFigmaLoading(true);
+      setExportError(null);
+      try {
+        const built = await buildFigmaExportBundle(
+          config,
+          projectName || config.content.siteName
+        );
+        setFigmaBundle(built);
+        return built;
+      } catch (err) {
+        setExportError(
+          err instanceof Error ? err.message : "Failed to generate Figma export."
+        );
+        return null;
+      } finally {
+        setFigmaLoading(false);
+      }
+    },
+    [config, projectName, exportSummary.totalVisible, figmaBundle]
+  );
 
   useEffect(() => {
     if (
@@ -596,6 +603,7 @@ export function EditorModals({
       selectedDestination === "figma" &&
       !figmaBundle &&
       !figmaLoading &&
+      !exportError &&
       exportSummary.totalVisible > 0
     ) {
       ensureFigmaBundle();
@@ -606,6 +614,7 @@ export function EditorModals({
     selectedDestination,
     figmaBundle,
     figmaLoading,
+    exportError,
     exportSummary.totalVisible,
     ensureFigmaBundle,
   ]);
@@ -617,12 +626,12 @@ export function EditorModals({
     if (!target) return;
     await navigator.clipboard.writeText(target.svg);
     setFigmaCopiedPageId(pageId);
-    onNotify?.(`Copied ${target.name} SVG — paste into Figma (Ctrl/Cmd+V)`);
-    setTimeout(() => setFigmaCopiedPageId(null), 2000);
+    onNotify?.(`Copied ${target.name} — paste inside Figma with Ctrl/Cmd+V`);
+    setTimeout(() => setFigmaCopiedPageId(null), 2500);
   };
 
   const handleDownloadFigmaZip = async () => {
-    const bundle = await ensureFigmaBundle();
+    const bundle = await ensureFigmaBundle(true);
     if (!bundle) return;
     setExportingZip(true);
     try {
@@ -1339,7 +1348,7 @@ export function EditorModals({
                           isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
                         }`}
                       >
-                        Copy any page SVG and paste directly onto a Figma canvas (Ctrl/Cmd+V), or download the Figma Package with a built-in importer plugin for all pages.
+                        Export every canvas page as editable Figma frames, shapes, text layers, and images.
                       </div>
                     </div>
                     <Button
@@ -1347,22 +1356,55 @@ export function EditorModals({
                       variant="outline"
                       size="sm"
                       disabled={figmaLoading}
-                      onClick={() => {
-                        setFigmaBundle(null);
-                        setTimeout(() => ensureFigmaBundle(), 0);
-                      }}
+                      onClick={() => ensureFigmaBundle(true)}
                       className={`text-[11.5px] font-semibold ${outlineBtnCls}`}
                     >
                       {figmaLoading ? "Rendering..." : "Refresh Pages"}
                     </Button>
                   </div>
 
+                  {/* Quick How-to Box */}
+                  <div
+                    className={`mb-3 grid gap-2 rounded-lg border p-3 text-[11.5px] sm:grid-cols-2 ${
+                      isDark
+                        ? "border-[#2A2A2A] bg-[#1A1A1A] text-[#D4D4D4]"
+                        : "border-[#E2E8F0] bg-white text-[#475569]"
+                    }`}
+                  >
+                    <div>
+                      <div className="font-bold text-[#3758F9]">
+                        1. Instant Copy &amp; Paste (Web &amp; Desktop)
+                      </div>
+                      <p className="mt-0.5 leading-relaxed">
+                        Click <strong>Copy for Figma</strong> on any page below, open your Figma file, and press{" "}
+                        <code className="rounded bg-black/10 px-1 py-0.5 font-mono text-[10.5px] dark:bg-white/10">
+                          Ctrl+V
+                        </code>{" "}
+                        /{" "}
+                        <code className="rounded bg-black/10 px-1 py-0.5 font-mono text-[10.5px] dark:bg-white/10">
+                          Cmd+V
+                        </code>
+                        .
+                      </p>
+                    </div>
+                    <div>
+                      <div className="font-bold text-[#3758F9]">
+                        2. All Pages at Once (Figma Package ZIP)
+                      </div>
+                      <p className="mt-0.5 leading-relaxed">
+                        Extract the ZIP and either drag <code className="font-mono">pages/*.svg</code> into Figma, or in Figma Desktop go to{" "}
+                        <strong>Plugins → Development → Import plugin from manifest…</strong> and pick{" "}
+                        <code className="font-mono">figma-plugin/manifest.json</code>.
+                      </p>
+                    </div>
+                  </div>
+
                   {figmaLoading ? (
                     <div className="py-6 text-center text-[12.5px] opacity-70">
                       Rendering canvas pages into editable Figma layers &amp; SVGs...
                     </div>
-                  ) : figmaBundle ? (
-                    <div className="shuffle-scroll max-h-[240px] space-y-2 overflow-y-auto pr-1">
+                  ) : figmaBundle && figmaBundle.pages.length > 0 ? (
+                    <div className="shuffle-scroll max-h-[220px] space-y-2 overflow-y-auto pr-1">
                       {figmaBundle.pages.map((page) => (
                         <div
                           key={page.id}
@@ -1388,7 +1430,7 @@ export function EditorModals({
                           >
                             {figmaCopiedPageId === page.id
                               ? "Copied! Paste in Figma"
-                              : "Copy SVG for Figma"}
+                              : "Copy for Figma"}
                           </Button>
                         </div>
                       ))}
