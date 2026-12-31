@@ -24,6 +24,7 @@ import { SortableCanvasSection } from "./SortableCanvasSection";
 import { CanvasScrollProvider } from "./CanvasScrollContext";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import { PageStructurePopover } from "@/components/editor/PageStructurePopover";
+import { matchHeaderClickToPage } from "@/lib/headerNavLinks";
 import { SitePage } from "@/types/shufflekit";
 
 interface BrowserFrameProps {
@@ -488,6 +489,21 @@ export function BrowserFrame({
                 data-header-sticky={(settings.headerSticky ?? false) ? "true" : "false"}
                 data-sk-divider={settings.sectionDivider ?? "none"}
                 data-sk-custom-py={settings.sectionPadding !== 88 ? "true" : undefined}
+                onClickCapture={(e) => {
+                  const targetEl = e.target as HTMLElement | null;
+                  if (targetEl?.closest('[data-testid="section-hover-toolbar"]')) {
+                    return;
+                  }
+                  const matched = matchHeaderClickToPage(e.target, pages);
+                  if (matched) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (matched.id !== activePageId) {
+                      onSwitchPage(matched.id);
+                    }
+                    viewportRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }}
                 style={{
                   width: `${scaledWidth}px`,
                   "--sk-stage-h": `${unzoomedStageHeight}px`,

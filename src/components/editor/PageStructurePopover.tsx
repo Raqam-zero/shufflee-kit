@@ -16,6 +16,7 @@ import {
   SitePage,
 } from "@/types/shufflekit";
 import { GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
+import { getHeaderNavLinksForCanvas } from "@/lib/headerNavLinks";
 import { AddPageListIcon, PagesPanelContent } from "./PagesPopover";
 
 interface PageStructurePopoverProps {
@@ -586,6 +587,7 @@ export function PageStructurePopover({
                 theme={theme}
                 pages={pages!}
                 activePageId={activePageId!}
+                headerLinks={getHeaderNavLinksForCanvas(sections, pages)}
                 onSwitchPage={onSwitchPage!}
                 onAddPage={onAddPage!}
                 onDuplicatePage={onDuplicatePage!}

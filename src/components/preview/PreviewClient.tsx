@@ -6,9 +6,15 @@ import Link from "next/link";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { buildTokenStyle, computeHeroHeaderOffset, getCanvasButtonDataAttrs } from "@/lib/tokens";
 import { CATEGORY_LABELS, getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
+import { matchHeaderClickToPage } from "@/lib/headerNavLinks";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { DevicePreset } from "@/types/shufflekit";
-import { EDITOR_STORE_KEY, hydrateEditorStoreSync, useEditorStore } from "@/store/useEditorStore";
+import {
+  EDITOR_STORE_KEY,
+  hydrateEditorStoreSync,
+  resolveConfigPages,
+  useEditorStore,
+} from "@/store/useEditorStore";
 import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
@@ -47,6 +53,7 @@ export function PreviewClient({
   const [viewportHeight, setViewportHeight] = useState(846);
   const [replayKey, setReplayKey] = useState(0);
   const [focusedSectionUid, setFocusedSectionUid] = useState<string | null>(null);
+  const [previewPageId, setPreviewPageId] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     hydrateEditorStoreSync();
@@ -87,9 +94,24 @@ export function PreviewClient({
     return baseTokenStyle;
   }, [baseTokenStyle, device]);
 
+  const { pages: previewPages, activePageId: defaultPreviewPageId } = useMemo(
+    () => resolveConfigPages(activeConfig),
+    [activeConfig]
+  );
+
+  const currentPreviewPage = useMemo(() => {
+    if (previewPageId) {
+      const found = previewPages.find((p) => p.id === previewPageId);
+      if (found) return found;
+    }
+    return (
+      previewPages.find((p) => p.id === defaultPreviewPageId) ?? previewPages[0]
+    );
+  }, [previewPages, previewPageId, defaultPreviewPageId]);
+
   const visibleSections = useMemo(
-    () => activeConfig.sections.filter((s) => !s.hidden),
-    [activeConfig.sections]
+    () => (currentPreviewPage?.sections ?? activeConfig.sections).filter((s) => !s.hidden),
+    [currentPreviewPage, activeConfig.sections]
   );
 
   const presetWidth = DEVICE_PRESETS.find((d) => d.id === device)?.width ?? null;
@@ -392,12 +414,30 @@ export function PreviewClient({
                 <p className="mb-5 text-[13.5px] opacity-75">
                   Add sections to your page inside the editor, then reopen Preview to inspect the live site.
                 </p>
-                <Link
-                  href="/"
-                  className="inline-flex items-center justify-center rounded-lg bg-[#3758F9] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#2847E0]"
-                >
-                  Back to Editor
-                </Link>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {previewPages.length > 1 && previewPages[0] && currentPreviewPage?.id !== previewPages[0].id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewPageId(previewPages[0].id);
+                        setReplayKey((k) => k + 1);
+                      }}
+                      className={`inline-flex items-center justify-center rounded-lg border px-4 py-2.5 text-[13.5px] font-semibold transition-colors ${
+                        isDark
+                          ? "border-[#383838] bg-[#262626] text-white hover:bg-[#303030]"
+                          : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E] hover:bg-[#EEF1F4]"
+                      }`}
+                    >
+                      Back to {previewPages[0].filename.replace(/\.html?$/i, "") || "index"}
+                    </button>
+                  )}
+                  <Link
+                    href="/"
+                    className="inline-flex items-center justify-center rounded-lg bg-[#3758F9] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#2847E0]"
+                  >
+                    Back to Editor
+                  </Link>
+                </div>
               </div>
             </div>
           )
@@ -408,6 +448,17 @@ export function PreviewClient({
             data-header-sticky={(activeConfig.settings.headerSticky ?? false) ? "true" : "false"}
             data-sk-divider={activeConfig.settings.sectionDivider ?? "none"}
             data-sk-custom-py={activeConfig.settings.sectionPadding !== 88 ? "true" : undefined}
+            onClickCapture={(e) => {
+              const matched = matchHeaderClickToPage(e.target, previewPages);
+              if (matched) {
+                e.preventDefault();
+                if (matched.id !== currentPreviewPage?.id) {
+                  setPreviewPageId(matched.id);
+                  setReplayKey((k) => k + 1);
+                }
+                viewportRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            }}
             className={`sk-canvas relative shrink-0 overflow-clip transition-[width,border-radius,box-shadow] duration-200 ${
               isFramed ? "rounded-lg shadow-xl" : "w-full"
             }`}

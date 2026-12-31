@@ -2133,6 +2133,7 @@ function generatePageRendererSource(): string {
   return `"use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { siteConfig } from "@/data/siteConfig";
 import {
   buildTokenStyle,
@@ -2144,10 +2145,131 @@ import { CanvasScrollProvider } from "@/components/ui/CanvasScrollContext";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
 import { MotionWrapper } from "@/components/ui/MotionWrapper";
 
+const AR_HEADER_SLUG_MAP: Record<string, string> = {
+  "الرئيسية": "index",
+  "الخدمات": "services",
+  "المدربون": "trainers",
+  "الفروع": "branches",
+  "الباقات والأسعار": "pricing",
+  "الأسئلة الشائعة": "faq",
+  "مواعيد العمل": "schedule",
+  "من نحن": "about",
+  "تواصل معنا": "contact",
+};
+
+const HEADER_HASH_PREFIX_RE =
+  /^(?:cintra|platform|aiventra|sorbet|morelle|velia|spector|finvero|kidolia|greenshift|editora|sabi|shade|agel|norda|sh|rr|hs)-/i;
+
+function normalizeExportPageSlug(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/\\.html?$/i, "")
+    .replace(/^\\/+|\\/+$/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!cleaned || cleaned === "index") return "index";
+  return cleaned;
+}
+
+function getExportPageRoute(filename: string): string {
+  const slug = normalizeExportPageSlug(filename);
+  return slug === "index" ? "/" : \`/\${slug}\`;
+}
+
+function getVisibleHeaderElText(el: HTMLElement): string {
+  const clone = el.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+  return (clone.textContent || "").replace(/\\s+/g, " ").trim();
+}
+
+function resolveRouteForHeaderElement(
+  el: HTMLElement,
+  pages: { filename: string }[]
+): string | null {
+  const aria = (el.getAttribute("aria-label") || "").toLowerCase();
+  if (
+    aria.includes("menu") ||
+    aria.includes("close") ||
+    aria.includes("toggle") ||
+    aria.includes("language")
+  ) {
+    return null;
+  }
+
+  const label = getVisibleHeaderElText(el);
+  if (
+    el.tagName === "BUTTON" &&
+    (!label ||
+      label.toLowerCase() === "menu" ||
+      label.toLowerCase() === "close" ||
+      label.toLowerCase() === "ar" ||
+      label.toLowerCase() === "en")
+  ) {
+    return null;
+  }
+
+  const candidates: string[] = [];
+  const pushSlug = (s: string | null | undefined) => {
+    if (s && !candidates.includes(s)) candidates.push(s);
+  };
+
+  if (el.hasAttribute("data-fm-brand")) {
+    pushSlug("index");
+  }
+
+  if (label) {
+    const mapped = AR_HEADER_SLUG_MAP[label] ?? normalizeExportPageSlug(label);
+    pushSlug(mapped);
+    if (mapped === "home") pushSlug("index");
+  }
+
+  const href = el.getAttribute("href")?.trim();
+  if (href) {
+    if (
+      href === "/" ||
+      href === "#top" ||
+      href === "#hero-section" ||
+      href === "#sh-hero"
+    ) {
+      pushSlug("index");
+    } else if (href.startsWith("/")) {
+      pushSlug(normalizeExportPageSlug(href));
+    } else if (href.startsWith("#")) {
+      const stripped = href.slice(1).replace(HEADER_HASH_PREFIX_RE, "");
+      if (
+        stripped === "top" ||
+        stripped === "hero" ||
+        stripped === "hero-section"
+      ) {
+        pushSlug("index");
+      } else if (stripped === "our-services") {
+        pushSlug("services");
+      } else if (stripped === "about-us" || stripped === "manifesto") {
+        pushSlug("about");
+      } else if (stripped === "contact-us" || stripped === "footer") {
+        pushSlug("contact");
+      } else if (stripped === "timetable") {
+        pushSlug("schedule");
+      } else {
+        pushSlug(normalizeExportPageSlug(stripped));
+      }
+    }
+  }
+
+  for (const cand of candidates) {
+    const match = pages.find((p) => normalizeExportPageSlug(p.filename) === cand);
+    if (match) return getExportPageRoute(match.filename);
+  }
+  return null;
+}
+
 export function PageRenderer({ pageId }: { pageId?: string }) {
+  const router = useRouter();
   // Keep scrollContainerRef.current === null so all scroll listeners attach to window
   // and IntersectionObserver observes against the browser viewport.
   const windowScrollRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(1440);
 
   useEffect(() => {
@@ -2159,25 +2281,46 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
     return () => window.removeEventListener("resize", updateWidth);
   }, []);
 
+  const exportPages = useMemo(
+    () =>
+      siteConfig.pages && siteConfig.pages.length > 0
+        ? siteConfig.pages
+        : [
+            {
+              id: "page_index",
+              filename: "index",
+              sections: siteConfig.sections,
+            },
+          ],
+    []
+  );
+
   const targetPage = useMemo(() => {
-    if (siteConfig.pages && siteConfig.pages.length > 0) {
-      if (pageId) {
-        const match = siteConfig.pages.find((p) => p.id === pageId);
-        if (match) return match;
-      }
-      return siteConfig.pages[0];
+    if (pageId) {
+      const match = exportPages.find((p) => p.id === pageId);
+      if (match) return match;
     }
-    return {
-      id: "page_index",
-      filename: "index",
-      sections: siteConfig.sections,
-    };
-  }, [pageId]);
+    return exportPages[0];
+  }, [pageId, exportPages]);
 
   const visibleSections = useMemo(
     () => targetPage.sections.filter((s) => !s.hidden),
     [targetPage.sections]
   );
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const anchors = root.querySelectorAll<HTMLAnchorElement>(
+      '[data-sk-section-cat="header"] a'
+    );
+    anchors.forEach((a) => {
+      const route = resolveRouteForHeaderElement(a, exportPages);
+      if (route) {
+        a.setAttribute("href", route);
+      }
+    });
+  }, [exportPages, visibleSections]);
 
   const tokenStyle = useMemo(() => {
     const base = buildTokenStyle(siteConfig.settings);
@@ -2292,11 +2435,24 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
 
   return (
     <div
+      ref={rootRef}
       {...getCanvasButtonDataAttrs(siteConfig.settings)}
       data-header-overlay={hasOverlayHeader ? overlayMode : "stacked"}
       data-header-sticky={headerSticky ? "true" : "false"}
       data-sk-divider={siteConfig.settings.sectionDivider ?? "none"}
       data-sk-custom-py={siteConfig.settings.sectionPadding !== 88 ? "true" : undefined}
+      onClickCapture={(e) => {
+        if (!(e.target instanceof HTMLElement)) return;
+        const headerRoot = e.target.closest('[data-sk-section-cat="header"]');
+        if (!headerRoot) return;
+        const clickable = e.target.closest("a, button") as HTMLElement | null;
+        if (!clickable || !headerRoot.contains(clickable)) return;
+        const route = resolveRouteForHeaderElement(clickable, exportPages);
+        if (route) {
+          e.preventDefault();
+          router.push(route);
+        }
+      }}
       className="sk-canvas min-h-screen w-full overflow-x-clip"
       style={
         {

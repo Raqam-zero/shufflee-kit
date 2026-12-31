@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
+import * as Select from "@radix-ui/react-select";
 import { EditorThemeMode, SitePage } from "@/types/shufflekit";
+import { HeaderNavLinkOption, normalizePageSlug } from "@/lib/headerNavLinks";
 import {
   GridDuplicateIcon,
   PageSettingsGearIcon,
@@ -12,6 +14,7 @@ export interface PagesPanelContentProps {
   theme: EditorThemeMode;
   pages: SitePage[];
   activePageId: string;
+  headerLinks?: HeaderNavLinkOption[];
   onSwitchPage: (pageId: string) => void;
   onAddPage: (filename?: string) => void;
   onDuplicatePage: (pageId: string) => void;
@@ -59,6 +62,7 @@ export function PagesPanelContent({
   theme,
   pages,
   activePageId,
+  headerLinks = [],
   onSwitchPage,
   onAddPage,
   onDuplicatePage,
@@ -70,7 +74,12 @@ export function PagesPanelContent({
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [addingNew, setAddingNew] = useState(false);
+  const [selectedChoice, setSelectedChoice] = useState<string>("__custom__");
   const [newPageName, setNewPageName] = useState("");
+
+  const existingSlugs = new Set(
+    pages.map((p) => normalizePageSlug(p.filename))
+  );
 
   const getSuggestedPageName = () => {
     const existing = new Set(
@@ -79,6 +88,14 @@ export function PagesPanelContent({
     let num = pages.length + 1;
     while (existing.has(`page-${num}`)) num++;
     return `page-${num}`;
+  };
+
+  const openAddMode = () => {
+    setEditingPageId(null);
+    setNewPageName("");
+    const firstUnused = headerLinks.find((h) => !existingSlugs.has(h.slug));
+    setSelectedChoice(firstUnused ? firstUnused.slug : "__custom__");
+    setAddingNew(true);
   };
 
   const handleOpenSettings = (e: React.MouseEvent, page: SitePage) => {
@@ -97,8 +114,11 @@ export function PagesPanelContent({
   };
 
   const commitAddPage = () => {
-    const clean = newPageName.trim().replace(/\.html?$/i, "");
-    onAddPage(clean || undefined);
+    const chosen =
+      headerLinks.length > 0 && selectedChoice !== "__custom__"
+        ? selectedChoice
+        : newPageName.trim().replace(/\.html?$/i, "");
+    onAddPage(chosen || undefined);
     setNewPageName("");
     setAddingNew(false);
     onClose();
@@ -286,60 +306,150 @@ export function PagesPanelContent({
           {/* Hairline Divider */}
           <div className={`h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`} />
 
-          {/* Bottom Add Page Action (matching PageStructurePopover's Add section footer) */}
+          {/* Bottom Add Page Action (Select from Header Links + Custom Page option) */}
           {addingNew ? (
-            <div className="flex h-[46px] items-center gap-1.5 px-2.5">
-              <input
-                type="text"
-                value={newPageName}
-                autoFocus
-                placeholder={getSuggestedPageName()}
-                onChange={(e) => setNewPageName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitAddPage();
-                  if (e.key === "Escape") {
+            <div className="space-y-2 p-2.5">
+              {headerLinks.length > 0 && (
+                <div>
+                  <Select.Root
+                    value={selectedChoice}
+                    onValueChange={(val) => setSelectedChoice(val)}
+                  >
+                    <Select.Trigger
+                      data-testid="add-page-select-trigger"
+                      aria-label="Choose page from header links or custom"
+                      className={`flex h-[32px] w-full items-center justify-between rounded-md border px-2.5 text-[12.5px] font-medium focus:border-[#3758F9] focus:outline-none ${
+                        isDark
+                          ? "border-[#3D3D3D] bg-[#141414] text-white"
+                          : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E]"
+                      }`}
+                    >
+                      <Select.Value placeholder="Choose header link or custom..." />
+                      <Select.Icon>
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M4 6l4 4 4-4"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </Select.Icon>
+                    </Select.Trigger>
+                    <Select.Portal>
+                      <Select.Content
+                        position="popper"
+                        sideOffset={4}
+                        className={`z-[140] max-h-[240px] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-xl ${
+                          isDark
+                            ? "border-[#333333] bg-[#242424] text-white"
+                            : "border-[#E4EAEE] bg-white text-[#161E2E]"
+                        }`}
+                      >
+                        <Select.Viewport>
+                          <Select.Group>
+                            <Select.Label
+                              className={`px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                                isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                              }`}
+                            >
+                              Header Links
+                            </Select.Label>
+                            {headerLinks.map((item) => {
+                              const alreadyAdded = existingSlugs.has(item.slug);
+                              return (
+                                <Select.Item
+                                  key={item.slug}
+                                  value={item.slug}
+                                  disabled={alreadyAdded}
+                                  className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1.5 text-[12px] outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45 data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
+                                >
+                                  <span className="truncate font-medium">
+                                    <Select.ItemText>{item.label}</Select.ItemText>
+                                  </span>
+                                  <span className="shrink-0 text-[10px] opacity-70">
+                                    {alreadyAdded
+                                      ? "Added"
+                                      : item.slug === "index"
+                                        ? "/"
+                                        : `/${item.slug}`}
+                                  </span>
+                                </Select.Item>
+                              );
+                            })}
+                          </Select.Group>
+                          <Select.Separator
+                            className={`my-1 h-px ${
+                              isDark ? "bg-[#333333]" : "bg-[#EEF1F4]"
+                            }`}
+                          />
+                          <Select.Item
+                            value="__custom__"
+                            className="flex cursor-pointer items-center justify-between rounded px-2 py-1.5 text-[12px] font-semibold text-[#3758F9] outline-none data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
+                          >
+                            <Select.ItemText>+ Custom page...</Select.ItemText>
+                          </Select.Item>
+                        </Select.Viewport>
+                      </Select.Content>
+                    </Select.Portal>
+                  </Select.Root>
+                </div>
+              )}
+
+              {(headerLinks.length === 0 || selectedChoice === "__custom__") && (
+                <input
+                  type="text"
+                  data-testid="custom-page-name-input"
+                  value={newPageName}
+                  autoFocus
+                  placeholder={getSuggestedPageName()}
+                  onChange={(e) => setNewPageName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commitAddPage();
+                    if (e.key === "Escape") {
+                      setAddingNew(false);
+                      setNewPageName("");
+                    }
+                  }}
+                  className={`h-[30px] w-full rounded-md border px-2.5 text-[12.5px] font-medium focus:border-[#3758F9] focus:outline-none ${
+                    isDark
+                      ? "border-[#3D3D3D] bg-[#141414] text-white placeholder:text-[#737373]"
+                      : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E] placeholder:text-[#94A3B8]"
+                  }`}
+                />
+              )}
+
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
                     setAddingNew(false);
                     setNewPageName("");
-                  }
-                }}
-                className={`h-[30px] min-w-0 flex-1 rounded-md border px-2.5 text-[12.5px] font-medium focus:border-[#3758F9] focus:outline-none ${
-                  isDark
-                    ? "border-[#3D3D3D] bg-[#141414] text-white placeholder:text-[#737373]"
-                    : "border-[#CBD5E1] bg-[#F8FAFC] text-[#161E2E] placeholder:text-[#94A3B8]"
-                }`}
-              />
-              <button
-                type="button"
-                data-testid="confirm-add-page-btn"
-                onClick={commitAddPage}
-                className="h-[30px] rounded-md bg-[#3758F9] px-3 text-[12px] font-semibold text-white hover:bg-[#2847E0]"
-              >
-                Add
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddingNew(false);
-                  setNewPageName("");
-                }}
-                className={`h-[30px] rounded-md px-2 text-[11.5px] font-medium ${
-                  isDark
-                    ? "text-[#A3A3A3] hover:bg-white/10"
-                    : "text-[#64748B] hover:bg-black/5"
-                }`}
-              >
-                Cancel
-              </button>
+                  }}
+                  className={`h-[28px] rounded-md px-2.5 text-[11.5px] font-medium ${
+                    isDark
+                      ? "text-[#A3A3A3] hover:bg-white/10"
+                      : "text-[#64748B] hover:bg-black/5"
+                  }`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  data-testid="confirm-add-page-btn"
+                  onClick={commitAddPage}
+                  className="h-[28px] rounded-md bg-[#3758F9] px-3 text-[12px] font-semibold text-white hover:bg-[#2847E0]"
+                >
+                  Add
+                </button>
+              </div>
             </div>
           ) : (
             <button
               type="button"
               data-testid="add-page-btn"
-              onClick={() => {
-                setEditingPageId(null);
-                setNewPageName("");
-                setAddingNew(true);
-              }}
+              onClick={openAddMode}
               className={`flex h-[46px] w-full items-center justify-center gap-2 text-[13.5px] font-medium transition-colors ${
                 isDark
                   ? "text-[#E5E5E5] hover:bg-[#262626]"
