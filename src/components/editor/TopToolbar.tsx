@@ -665,11 +665,7 @@ export function TopToolbar({
                             <span className="text-[14px] font-semibold leading-tight">
                               {label}
                             </span>
-                            {available ? (
-                              <span className="rounded bg-[#10B981]/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[#10B981]">
-                                Active
-                              </span>
-                            ) : (
+                            {!available && (
                               <span className="rounded bg-black/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase opacity-70 dark:bg-white/10">
                                 Soon
                               </span>
@@ -771,11 +767,7 @@ export function TopToolbar({
                             <span className="text-[14px] font-semibold leading-tight">
                               {label}
                             </span>
-                            {available ? (
-                              <span className="rounded bg-[#10B981]/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[#10B981]">
-                                Active
-                              </span>
-                            ) : (
+                            {!available && (
                               <span className="rounded bg-black/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase opacity-70 dark:bg-white/10">
                                 Soon
                               </span>

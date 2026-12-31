@@ -823,7 +823,7 @@ export function EditorModals({
                         type="button"
                         data-testid={`export-dest-${id}-btn`}
                         onClick={() => handleSelectDestination(id)}
-                        className={`flex items-center justify-between rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors ${
+                        className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors ${
                           active
                             ? "border-2 border-[#3758F9] bg-[#3758F9]/10 text-[#3758F9]"
                             : isDark
@@ -831,19 +831,8 @@ export function EditorModals({
                               : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
                         }`}
                       >
-                        <span className="flex items-center gap-1.5 truncate">
-                          <Icon width={14} height={14} />
-                          <span className="truncate">{label}</span>
-                        </span>
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9.5px] ${
-                            active
-                              ? "bg-[#3758F9] text-white"
-                              : "bg-[#10B981]/15 text-[#10B981]"
-                          }`}
-                        >
-                          Active
-                        </span>
+                        <Icon width={14} height={14} />
+                        <span className="truncate">{label}</span>
                       </button>
                     );
                   })}
