@@ -39,7 +39,11 @@ export function StrongXQuickPillsHeader({
       className={styles.headerWrap}
     >
       <div className={styles.headerInner}>
-        <div className={styles.brandWrap}>
+        <a
+          href="#hero-section"
+          data-sk-brand="true"
+          className={styles.brandWrap}
+        >
           {customBrand ? (
             <span className="inline-flex items-center gap-2">
               <span className={styles.brandDot} />
@@ -48,7 +52,7 @@ export function StrongXQuickPillsHeader({
           ) : (
             <StrongXLogo compact={compact} />
           )}
-        </div>
+        </a>
 
         <nav
           className={styles.quickNav}

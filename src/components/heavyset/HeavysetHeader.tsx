@@ -29,6 +29,7 @@ export function HeavysetHeader() {
         {/* Brand */}
         <a
           href="#top"
+          data-sk-brand="true"
           className="inline-flex items-center gap-2.5 shrink-0 group"
           aria-label={`${brandLabel} Home`}
         >

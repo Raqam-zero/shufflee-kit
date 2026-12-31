@@ -27,6 +27,7 @@ export function RrHeaderSection() {
       <div className={`${styles.rrContainerWide} ${styles.rrHeaderInner}`}>
         <a
           href="#top"
+          data-sk-brand="true"
           aria-label={`${brandLabel} Home`}
           className="inline-flex items-center gap-2 shrink-0"
           style={{ color: "var(--color-accent, #fff569)" }}

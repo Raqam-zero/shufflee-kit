@@ -45,7 +45,7 @@ export function RrFooterSection() {
         <div className={`${styles.rrContainerWide} pt-10 pb-6`}>
           {/* Upper Footer: Giant Wordmark + Rolling Nav Links */}
           <div className={styles.rrFooterUpper}>
-            <div className="min-w-0 flex-1">
+            <a href="#top" data-sk-brand="true" className="min-w-0 flex-1 block">
               <div
                 className={`${styles.rrDisplay} flex items-baseline whitespace-nowrap text-[clamp(36px,9.4cqw,148px)] font-bold leading-[0.88] tracking-[-0.045em]`}
               >
@@ -55,7 +55,7 @@ export function RrFooterSection() {
                 </span>
                 <span>REPUBLIC</span>
               </div>
-            </div>
+            </a>
 
             <nav aria-label="Footer Navigation" className={styles.rrFooterNav}>
               {FOOTER_LINKS.map((link) => (

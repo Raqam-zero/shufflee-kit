@@ -19,6 +19,7 @@ export function ShiftHeaderSection() {
       <div className={`${styles.shContainer} ${styles.shHeaderInner}`}>
         <a
           href="#sh-hero"
+          data-sk-brand="true"
           className={`${styles.shDisplay} inline-flex items-start text-[22px] font-bold tracking-[-0.03em] leading-none`}
           style={{ color: "var(--color-text, #f6f6f3)" }}
         >

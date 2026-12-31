@@ -40,7 +40,11 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
           paddingInline: "var(--sk-pad-x, 32px)",
         }}
       >
-        <div className="flex shrink-0 items-center">
+        <a
+          href="#hero-section"
+          data-sk-brand="true"
+          className="flex shrink-0 items-center"
+        >
           {customBrand ? (
             <span
               className="inline-flex items-center gap-2 text-[20px] font-bold uppercase tracking-[-0.02em]"
@@ -58,18 +62,19 @@ export function StrongXHeader({ compact = false }: { compact?: boolean }) {
           ) : (
             <StrongXLogo compact={compact} />
           )}
-        </div>
+        </a>
 
         {!compact && (
           <nav className="flex items-center gap-6 text-[13.5px] font-medium">
             {NAV_LINKS.map((link) => (
-              <span
+              <a
                 key={link.en}
+                href={link.href}
                 className="cursor-pointer transition-colors hover:opacity-100"
                 style={{ color: "var(--color-gray-100, #dcdcdc)" }}
               >
                 {t(link.ar, link.en)}
-              </span>
+              </a>
             ))}
           </nav>
         )}

@@ -62,6 +62,111 @@ export function resolveConfigPages(config: SiteConfig): {
   };
 }
 
+function findIndexPage(pages: SitePage[]): SitePage {
+  return (
+    pages.find((p) => {
+      const slug = stripHtmlExt(p.filename).toLowerCase();
+      return slug === "" || slug === "index";
+    }) ?? pages[0]
+  );
+}
+
+function syncSharedHeaderFooterFromIndex(
+  prevConfig: SiteConfig,
+  nextConfig: SiteConfig
+): SiteConfig {
+  const prevRes = resolveConfigPages(prevConfig);
+  const nextRes = resolveConfigPages(nextConfig);
+  if (nextRes.pages.length <= 1) return nextConfig;
+
+  const prevIndex = findIndexPage(prevRes.pages);
+  const nextIndex = findIndexPage(nextRes.pages);
+
+  const findVisibleByCat = (
+    secs: PageSectionInstance[],
+    cat: "header" | "footer"
+  ) =>
+    secs.find(
+      (s) => !s.hidden && getSectionById(s.sectionId)?.category === cat
+    );
+
+  const prevHeader = findVisibleByCat(prevIndex.sections, "header");
+  const nextHeader = findVisibleByCat(nextIndex.sections, "header");
+  const prevFooter = findVisibleByCat(prevIndex.sections, "footer");
+  const nextFooter = findVisibleByCat(nextIndex.sections, "footer");
+
+  const headerChanged =
+    (prevHeader?.sectionId ?? null) !== (nextHeader?.sectionId ?? null);
+  const footerChanged =
+    (prevFooter?.sectionId ?? null) !== (nextFooter?.sectionId ?? null);
+
+  if (!headerChanged && !footerChanged) return nextConfig;
+
+  const updatedPages = nextRes.pages.map((p) => {
+    if (p.id === nextIndex.id) return p;
+    let secs = [...p.sections];
+
+    if (headerChanged) {
+      if (nextHeader) {
+        const existingIdx = secs.findIndex(
+          (s) => getSectionById(s.sectionId)?.category === "header"
+        );
+        if (existingIdx >= 0) {
+          secs[existingIdx] = {
+            ...secs[existingIdx],
+            sectionId: nextHeader.sectionId,
+            hidden: false,
+          };
+        } else {
+          secs = [
+            { ...nextHeader, uid: createUid(), hidden: false },
+            ...secs,
+          ];
+        }
+      } else {
+        secs = secs.filter(
+          (s) => getSectionById(s.sectionId)?.category !== "header"
+        );
+      }
+    }
+
+    if (footerChanged) {
+      if (nextFooter) {
+        const existingIdx = secs.findIndex(
+          (s) => getSectionById(s.sectionId)?.category === "footer"
+        );
+        if (existingIdx >= 0) {
+          secs[existingIdx] = {
+            ...secs[existingIdx],
+            sectionId: nextFooter.sectionId,
+            hidden: false,
+          };
+        } else {
+          secs = [
+            ...secs,
+            { ...nextFooter, uid: createUid(), hidden: false },
+          ];
+        }
+      } else {
+        secs = secs.filter(
+          (s) => getSectionById(s.sectionId)?.category !== "footer"
+        );
+      }
+    }
+
+    return { ...p, sections: secs };
+  });
+
+  const activeUpdated =
+    updatedPages.find((p) => p.id === nextRes.activePageId) ?? updatedPages[0];
+  return {
+    ...nextConfig,
+    pages: updatedPages,
+    activePageId: nextRes.activePageId,
+    sections: activeUpdated?.sections ?? nextConfig.sections,
+  };
+}
+
 function sanitizeProjects(rawProjects: unknown): ShuffleProject[] {
   if (!Array.isArray(rawProjects)) return [];
   const valid: ShuffleProject[] = [];
@@ -170,7 +275,7 @@ export const useEditorStore = create<EditorStoreState>()(
         set((state) => {
           const current = state.history[state.historyIdx] ?? state.config;
           const rawNext = updater(current);
-          const next =
+          const syncedActive =
             rawNext.pages &&
             rawNext.pages.length > 0 &&
             rawNext.pages === current.pages &&
@@ -184,6 +289,7 @@ export const useEditorStore = create<EditorStoreState>()(
                   ),
                 }
               : rawNext;
+          const next = syncSharedHeaderFooterFromIndex(current, syncedActive);
           const sliced = state.history.slice(0, state.historyIdx + 1);
           const nextHistory = [...sliced, next];
           const now = Date.now();
@@ -629,7 +735,7 @@ export const useEditorStore = create<EditorStoreState>()(
       addPage: (filename) => {
         let created!: SitePage;
         get().commitConfig((prev) => {
-          const { pages, activePageId } = resolveConfigPages(prev);
+          const { pages } = resolveConfigPages(prev);
           const existingNames = new Set(
             pages.map((p) => stripHtmlExt(p.filename).toLowerCase())
           );
@@ -640,10 +746,10 @@ export const useEditorStore = create<EditorStoreState>()(
             nextName = `page-${num}`;
           }
 
-          const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+          const indexPage = findIndexPage(pages);
           const searchOrder = [
-            ...(activePage ? [activePage] : []),
-            ...pages.filter((p) => p.id !== activePage?.id),
+            indexPage,
+            ...pages.filter((p) => p.id !== indexPage.id),
           ];
 
           let templateHeader: PageSectionInstance | undefined;

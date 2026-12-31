@@ -122,7 +122,15 @@ export function extractCandidateSlugsFromNavEl(el: HTMLElement): string[] {
     if (slug && !candidates.includes(slug)) candidates.push(slug);
   };
 
-  if (el.hasAttribute("data-fm-brand")) {
+  const rawHref = el.getAttribute("href")?.trim();
+  if (
+    rawHref &&
+    /^(?:https?:|mailto:|tel:)/i.test(rawHref)
+  ) {
+    return [];
+  }
+
+  if (el.hasAttribute("data-fm-brand") || el.hasAttribute("data-sk-brand")) {
     add("index");
   }
 
@@ -137,7 +145,7 @@ export function extractCandidateSlugsFromNavEl(el: HTMLElement): string[] {
     }
   }
 
-  const href = el.getAttribute("href")?.trim();
+  const href = rawHref;
   if (href) {
     if (href === "/" || href === "#top" || href === "#hero-section" || href === "#sh-hero") {
       add("index");
@@ -169,11 +177,13 @@ export function matchHeaderClickToPage(
   pages: SitePage[]
 ): SitePage | null {
   if (!(clickedTarget instanceof HTMLElement)) return null;
-  const headerRoot = clickedTarget.closest('[data-sk-section-cat="header"]');
-  if (!headerRoot) return null;
+  const navRoot = clickedTarget.closest(
+    '[data-sk-section-cat="header"], [data-sk-section-cat="footer"]'
+  );
+  if (!navRoot) return null;
 
   const clickable = clickedTarget.closest("a, button") as HTMLElement | null;
-  if (!clickable || !headerRoot.contains(clickable)) return null;
+  if (!clickable || !navRoot.contains(clickable)) return null;
 
   const aria = (clickable.getAttribute("aria-label") || "").toLowerCase();
   if (

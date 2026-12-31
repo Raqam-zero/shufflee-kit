@@ -2209,12 +2209,17 @@ function resolveRouteForHeaderElement(
     return null;
   }
 
+  const rawHref = el.getAttribute("href")?.trim();
+  if (rawHref && /^(?:https?:|mailto:|tel:)/i.test(rawHref)) {
+    return null;
+  }
+
   const candidates: string[] = [];
   const pushSlug = (s: string | null | undefined) => {
     if (s && !candidates.includes(s)) candidates.push(s);
   };
 
-  if (el.hasAttribute("data-fm-brand")) {
+  if (el.hasAttribute("data-fm-brand") || el.hasAttribute("data-sk-brand")) {
     pushSlug("index");
   }
 
@@ -2224,7 +2229,7 @@ function resolveRouteForHeaderElement(
     if (mapped === "home") pushSlug("index");
   }
 
-  const href = el.getAttribute("href")?.trim();
+  const href = rawHref;
   if (href) {
     if (
       href === "/" ||
@@ -2312,7 +2317,7 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
     const root = rootRef.current;
     if (!root) return;
     const anchors = root.querySelectorAll<HTMLAnchorElement>(
-      '[data-sk-section-cat="header"] a'
+      '[data-sk-section-cat="header"] a, [data-sk-section-cat="footer"] a'
     );
     anchors.forEach((a) => {
       const route = resolveRouteForHeaderElement(a, exportPages);
@@ -2443,10 +2448,12 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
       data-sk-custom-py={siteConfig.settings.sectionPadding !== 88 ? "true" : undefined}
       onClickCapture={(e) => {
         if (!(e.target instanceof HTMLElement)) return;
-        const headerRoot = e.target.closest('[data-sk-section-cat="header"]');
-        if (!headerRoot) return;
+        const navRoot = e.target.closest(
+          '[data-sk-section-cat="header"], [data-sk-section-cat="footer"]'
+        );
+        if (!navRoot) return;
         const clickable = e.target.closest("a, button") as HTMLElement | null;
-        if (!clickable || !headerRoot.contains(clickable)) return;
+        if (!clickable || !navRoot.contains(clickable)) return;
         const route = resolveRouteForHeaderElement(clickable, exportPages);
         if (route) {
           e.preventDefault();
