@@ -457,6 +457,15 @@ export const useEditorStore = create<EditorStoreState>()(
             } else {
               next.push(item);
             }
+          } else if (entry.category !== "footer") {
+            const footerIdx = next.findIndex(
+              (s) => getSectionById(s.sectionId)?.category === "footer"
+            );
+            if (footerIdx >= 0) {
+              next.splice(footerIdx, 0, item);
+            } else {
+              next.push(item);
+            }
           } else {
             next.push(item);
           }
@@ -620,7 +629,7 @@ export const useEditorStore = create<EditorStoreState>()(
       addPage: (filename) => {
         let created!: SitePage;
         get().commitConfig((prev) => {
-          const { pages } = resolveConfigPages(prev);
+          const { pages, activePageId } = resolveConfigPages(prev);
           const existingNames = new Set(
             pages.map((p) => stripHtmlExt(p.filename).toLowerCase())
           );
@@ -630,16 +639,59 @@ export const useEditorStore = create<EditorStoreState>()(
             while (existingNames.has(`page-${num}`)) num++;
             nextName = `page-${num}`;
           }
+
+          const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+          const searchOrder = [
+            ...(activePage ? [activePage] : []),
+            ...pages.filter((p) => p.id !== activePage?.id),
+          ];
+
+          let templateHeader: PageSectionInstance | undefined;
+          let templateFooter: PageSectionInstance | undefined;
+          for (const page of searchOrder) {
+            if (!templateHeader) {
+              templateHeader = page.sections.find(
+                (s) =>
+                  !s.hidden &&
+                  getSectionById(s.sectionId)?.category === "header"
+              );
+            }
+            if (!templateFooter) {
+              templateFooter = page.sections.find(
+                (s) =>
+                  !s.hidden &&
+                  getSectionById(s.sectionId)?.category === "footer"
+              );
+            }
+            if (templateHeader && templateFooter) break;
+          }
+
+          const initialSections: PageSectionInstance[] = [];
+          if (templateHeader) {
+            initialSections.push({
+              ...templateHeader,
+              uid: createUid(),
+              hidden: false,
+            });
+          }
+          if (templateFooter) {
+            initialSections.push({
+              ...templateFooter,
+              uid: createUid(),
+              hidden: false,
+            });
+          }
+
           created = {
             id: makeUniqueUid("page"),
             filename: nextName,
-            sections: [],
+            sections: initialSections,
           };
           return {
             ...prev,
             pages: [...pages, created],
             activePageId: created.id,
-            sections: [],
+            sections: initialSections,
           };
         });
         return created;
