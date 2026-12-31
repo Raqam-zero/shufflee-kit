@@ -547,7 +547,7 @@ export function PageStructurePopover({
           ) : hasPagesSupport && activeView === "pages" ? (
             <>
               <div
-                className={`flex h-[38px] items-center justify-between border-b px-2.5 ${
+                className={`grid h-[38px] grid-cols-[1fr_auto_1fr] items-center border-b px-2.5 ${
                   isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
                 }`}
               >
@@ -555,7 +555,7 @@ export function PageStructurePopover({
                   type="button"
                   data-testid="popover-back-to-menu-btn"
                   onClick={() => setActiveView("menu")}
-                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1 justify-self-start rounded-md px-1.5 py-1 text-[11.5px] font-medium transition-colors ${
                     isDark
                       ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
                       : "text-[#536387] hover:bg-[#F4F6FA] hover:text-[#161E2E]"
@@ -572,9 +572,11 @@ export function PageStructurePopover({
                   </svg>
                   <span>Back</span>
                 </button>
-                <span className="text-[12px] font-semibold">Pages</span>
+                <span className="justify-self-center text-[12px] font-semibold">
+                  Pages
+                </span>
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  className={`justify-self-end rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     isDark
                       ? "bg-[#2C2C2C] text-[#A3A3A3]"
                       : "bg-[#EEF1F4] text-[#475569]"
@@ -600,7 +602,7 @@ export function PageStructurePopover({
             <>
               {hasPagesSupport && (
                 <div
-                  className={`flex h-[38px] items-center justify-between border-b px-2.5 ${
+                  className={`grid h-[38px] grid-cols-[1fr_auto_1fr] items-center border-b px-2.5 ${
                     isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
                   }`}
                 >
@@ -608,7 +610,7 @@ export function PageStructurePopover({
                     type="button"
                     data-testid="popover-back-to-menu-btn"
                     onClick={() => setActiveView("menu")}
-                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium transition-colors ${
+                    className={`inline-flex items-center gap-1 justify-self-start rounded-md px-1.5 py-1 text-[11.5px] font-medium transition-colors ${
                       isDark
                         ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
                         : "text-[#536387] hover:bg-[#F4F6FA] hover:text-[#161E2E]"
@@ -625,9 +627,11 @@ export function PageStructurePopover({
                     </svg>
                     <span>Back</span>
                   </button>
-                  <span className="text-[12px] font-semibold">Sections</span>
+                  <span className="justify-self-center text-[12px] font-semibold">
+                    Sections
+                  </span>
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    className={`justify-self-end rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                       isDark
                         ? "bg-[#2C2C2C] text-[#A3A3A3]"
                         : "bg-[#EEF1F4] text-[#475569]"
