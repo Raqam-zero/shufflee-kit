@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { sanitizeSiteConfig } from "@/lib/ssrState";
-import { getFontPairing } from "@/lib/tokens";
+import { buildTokenStyle, getFontPairing } from "@/lib/tokens";
 import { SiteConfig, SitePage } from "@/types/shufflekit";
 
 interface SectionMeta {
@@ -922,10 +922,20 @@ function generatePrunedGlobalsCss({
   usedSectionIds: string[];
   visitedFiles: Map<string, string>;
 }): string {
+  const tokenMap = buildTokenStyle(settings) as Record<string, string>;
+  const siteBg = tokenMap["--color-bg"] || "#000000";
+  const siteText = tokenMap["--color-text"] || "#ffffff";
+  const siteAccent = tokenMap["--color-accent"] || "#3758f9";
+
   const blocks: string[] = [
     `@tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, ${siteText} 28%, transparent) ${siteBg};
+}
 
 html,
 body {
@@ -934,7 +944,34 @@ body {
   width: 100%;
   min-height: 100%;
   overflow-x: clip;
+  background-color: ${siteBg};
   -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: ${siteBg};
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, ${siteText} 26%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background-color 160ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: ${siteAccent};
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
 }`,
   ];
 

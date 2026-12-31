@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import {
   SortableContext,
@@ -13,12 +13,21 @@ import {
   EditorThemeMode,
   PageSectionInstance,
   SectionDropIndicator,
+  SitePage,
 } from "@/types/shufflekit";
 import { GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
+import { AddPageListIcon, PagesPanelContent } from "./PagesPopover";
 
 interface PageStructurePopoverProps {
   theme: EditorThemeMode;
   sections: PageSectionInstance[];
+  pages?: SitePage[];
+  activePageId?: string;
+  onSwitchPage?: (pageId: string) => void;
+  onAddPage?: (filename?: string) => void;
+  onDuplicatePage?: (pageId: string) => void;
+  onRenamePage?: (pageId: string, filename: string) => void;
+  onDeletePage?: (pageId: string) => void;
   selectedSectionUid: string | null;
   dropIndicator: SectionDropIndicator | null;
   open: boolean;
@@ -328,6 +337,13 @@ function SortableStructureRow({
 export function PageStructurePopover({
   theme,
   sections,
+  pages,
+  activePageId,
+  onSwitchPage,
+  onAddPage,
+  onDuplicatePage,
+  onRenamePage,
+  onDeletePage,
   selectedSectionUid,
   dropIndicator,
   open,
@@ -346,16 +362,33 @@ export function PageStructurePopover({
 }: PageStructurePopoverProps) {
   const isDark = theme === "dark";
   const hiddenCount = sections.filter((s) => s.hidden).length;
+  const hasPagesSupport = Boolean(
+    pages &&
+      activePageId &&
+      onSwitchPage &&
+      onAddPage &&
+      onDuplicatePage &&
+      onRenamePage &&
+      onDeletePage
+  );
+  const [activeView, setActiveView] = useState<"menu" | "pages" | "sections">("menu");
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setActiveView("menu");
+    }
+    onOpenChange(next);
+  };
 
   return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild>
         {trigger ?? (
           <button
             type="button"
             data-testid="page-layout-popover-trigger"
             data-keep-selection="true"
-            title="Open Page Sections"
+            title="Open Page & Sections"
             className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors ${
               open
                 ? "border-[#3758F9] bg-[#3758F9]/12 text-[#3758F9]"
@@ -408,80 +441,277 @@ export function PageStructurePopover({
               : "border-[#EAEEF2] bg-white text-[#161E2E] shadow-[0_10px_30px_rgba(15,23,42,0.10)]"
           }`}
         >
-          {sections.length === 0 ? (
-            <div
-              className={`px-4 py-5 text-center text-[12.5px] ${
-                isDark ? "text-[#9CA3AF]" : "text-[#64748B]"
-              }`}
-            >
-              No sections added yet
-            </div>
-          ) : (
-            <div className="shuffle-scroll max-h-[300px] space-y-0.5 overflow-y-auto p-1.5">
-              <SortableContext
-                items={sections.map((s) => `struct::${s.uid}`)}
-                strategy={verticalListSortingStrategy}
+          {hasPagesSupport && activeView === "menu" ? (
+            <div>
+              <button
+                type="button"
+                data-testid="menu-add-pages-btn"
+                onClick={() => setActiveView("pages")}
+                className={`group flex h-[48px] w-full items-center justify-between px-3.5 text-[13.5px] font-medium transition-colors ${
+                  isDark
+                    ? "text-[#E5E5E5] hover:bg-[#262626]"
+                    : "text-[#161E2E] hover:bg-[#F8FAFC]"
+                }`}
               >
-                {sections.map((sec, idx) => (
-                  <SortableStructureRow
-                    key={sec.uid}
-                    sec={sec}
-                    index={idx}
-                    total={sections.length}
-                    isDark={isDark}
-                    isSelected={selectedSectionUid === sec.uid}
-                    dropPosition={
-                      dropIndicator?.targetUid === `struct::${sec.uid}`
-                        ? dropIndicator.position
-                        : null
+                <span className="flex items-center gap-2.5">
+                  <AddPageListIcon
+                    className={
+                      isDark
+                        ? "text-[#9CA3AF] group-hover:text-[#3758F9]"
+                        : "text-[#64748B] group-hover:text-[#3758F9]"
                     }
-                    onSelect={() => {
-                      if (sec.hidden && onToggleHide) onToggleHide(sec.uid);
-                      onSelectAndScroll(sec.uid);
-                      onOpenChange(false);
-                    }}
-                    onMove={(dir) => onMoveSection(sec.uid, dir)}
-                    onShuffle={() => onShuffleSection(sec.uid)}
-                    onDuplicate={() => onDuplicateSection(sec.uid)}
-                    onRemove={() => onRemoveSection(sec.uid)}
                   />
-                ))}
-              </SortableContext>
+                  <span>Add pages</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      isDark
+                        ? "bg-[#2C2C2C] text-[#A3A3A3]"
+                        : "bg-[#EEF1F4] text-[#475569]"
+                    }`}
+                  >
+                    {pages?.length ?? 1}
+                  </span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    className={isDark ? "text-[#6E6E6E]" : "text-[#94A3B8]"}
+                  >
+                    <path
+                      d="M6 4L10 8L6 12"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              </button>
 
-              {hiddenCount > 0 && onShowAllSections && (
-                <div className="px-2 pt-1">
+              <div className={`h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`} />
+
+              <button
+                type="button"
+                data-testid="menu-sections-btn"
+                onClick={() => setActiveView("sections")}
+                className={`group flex h-[48px] w-full items-center justify-between px-3.5 text-[13.5px] font-medium transition-colors ${
+                  isDark
+                    ? "text-[#E5E5E5] hover:bg-[#262626]"
+                    : "text-[#161E2E] hover:bg-[#F8FAFC]"
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <AddSectionListIcon
+                    className={
+                      isDark
+                        ? "text-[#9CA3AF] group-hover:text-[#3758F9]"
+                        : "text-[#64748B] group-hover:text-[#3758F9]"
+                    }
+                  />
+                  <span>Sections</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      isDark
+                        ? "bg-[#2C2C2C] text-[#A3A3A3]"
+                        : "bg-[#EEF1F4] text-[#475569]"
+                    }`}
+                  >
+                    {sections.length}
+                  </span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    className={isDark ? "text-[#6E6E6E]" : "text-[#94A3B8]"}
+                  >
+                    <path
+                      d="M6 4L10 8L6 12"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              </button>
+            </div>
+          ) : hasPagesSupport && activeView === "pages" ? (
+            <>
+              <div
+                className={`flex h-[38px] items-center justify-between border-b px-2.5 ${
+                  isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
+                }`}
+              >
+                <button
+                  type="button"
+                  data-testid="popover-back-to-menu-btn"
+                  onClick={() => setActiveView("menu")}
+                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium transition-colors ${
+                    isDark
+                      ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
+                      : "text-[#536387] hover:bg-[#F4F6FA] hover:text-[#161E2E]"
+                  }`}
+                >
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M10 4L6 8L10 12"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>Back</span>
+                </button>
+                <span className="text-[12px] font-semibold">Pages</span>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    isDark
+                      ? "bg-[#2C2C2C] text-[#A3A3A3]"
+                      : "bg-[#EEF1F4] text-[#475569]"
+                  }`}
+                >
+                  {pages?.length ?? 1}
+                </span>
+              </div>
+              <PagesPanelContent
+                theme={theme}
+                pages={pages!}
+                activePageId={activePageId!}
+                onSwitchPage={onSwitchPage!}
+                onAddPage={onAddPage!}
+                onDuplicatePage={onDuplicatePage!}
+                onRenamePage={onRenamePage!}
+                onDeletePage={onDeletePage!}
+                onClose={() => handleOpenChange(false)}
+              />
+            </>
+          ) : (
+            <>
+              {hasPagesSupport && (
+                <div
+                  className={`flex h-[38px] items-center justify-between border-b px-2.5 ${
+                    isDark ? "border-[#2E2E2E]" : "border-[#EEF1F4]"
+                  }`}
+                >
                   <button
                     type="button"
-                    onClick={onShowAllSections}
-                    className="w-full rounded-md bg-amber-500/12 py-1 text-[11px] font-semibold text-amber-500 hover:bg-amber-500/20"
+                    data-testid="popover-back-to-menu-btn"
+                    onClick={() => setActiveView("menu")}
+                    className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium transition-colors ${
+                      isDark
+                        ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
+                        : "text-[#536387] hover:bg-[#F4F6FA] hover:text-[#161E2E]"
+                    }`}
                   >
-                    Show {hiddenCount} hidden section{hiddenCount > 1 ? "s" : ""}
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M10 4L6 8L10 12"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>Back</span>
                   </button>
+                  <span className="text-[12px] font-semibold">Sections</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      isDark
+                        ? "bg-[#2C2C2C] text-[#A3A3A3]"
+                        : "bg-[#EEF1F4] text-[#475569]"
+                    }`}
+                  >
+                    {sections.length}
+                  </span>
                 </div>
               )}
-            </div>
+
+              {sections.length === 0 ? (
+                <div
+                  className={`px-4 py-5 text-center text-[12.5px] ${
+                    isDark ? "text-[#9CA3AF]" : "text-[#64748B]"
+                  }`}
+                >
+                  No sections added yet
+                </div>
+              ) : (
+                <div className="shuffle-scroll max-h-[300px] space-y-0.5 overflow-y-auto p-1.5">
+                  <SortableContext
+                    items={sections.map((s) => `struct::${s.uid}`)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {sections.map((sec, idx) => (
+                      <SortableStructureRow
+                        key={sec.uid}
+                        sec={sec}
+                        index={idx}
+                        total={sections.length}
+                        isDark={isDark}
+                        isSelected={selectedSectionUid === sec.uid}
+                        dropPosition={
+                          dropIndicator?.targetUid === `struct::${sec.uid}`
+                            ? dropIndicator.position
+                            : null
+                        }
+                        onSelect={() => {
+                          if (sec.hidden && onToggleHide) onToggleHide(sec.uid);
+                          onSelectAndScroll(sec.uid);
+                          handleOpenChange(false);
+                        }}
+                        onMove={(dir) => onMoveSection(sec.uid, dir)}
+                        onShuffle={() => onShuffleSection(sec.uid)}
+                        onDuplicate={() => onDuplicateSection(sec.uid)}
+                        onRemove={() => onRemoveSection(sec.uid)}
+                      />
+                    ))}
+                  </SortableContext>
+
+                  {hiddenCount > 0 && onShowAllSections && (
+                    <div className="px-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={onShowAllSections}
+                        className="w-full rounded-md bg-amber-500/12 py-1 text-[11px] font-semibold text-amber-500 hover:bg-amber-500/20"
+                      >
+                        Show {hiddenCount} hidden section{hiddenCount > 1 ? "s" : ""}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Hairline Divider */}
+              <div className={`h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`} />
+
+              {/* Centered Add section Footer Button */}
+              <button
+                type="button"
+                data-testid="add-section-popover-btn"
+                onClick={() => {
+                  handleOpenChange(false);
+                  onOpenLibrary();
+                }}
+                className={`flex h-[46px] w-full items-center justify-center gap-2 text-[13.5px] font-medium transition-colors ${
+                  isDark
+                    ? "text-[#E5E5E5] hover:bg-[#262626]"
+                    : "text-[#161E2E] hover:bg-[#F8FAFC]"
+                }`}
+              >
+                <AddSectionListIcon />
+                <span>Add section</span>
+              </button>
+            </>
           )}
-
-          {/* Hairline Divider */}
-          <div className={`h-px ${isDark ? "bg-[#2E2E2E]" : "bg-[#EEF1F4]"}`} />
-
-          {/* Centered Add section Footer Button */}
-          <button
-            type="button"
-            data-testid="add-section-popover-btn"
-            onClick={() => {
-              onOpenChange(false);
-              onOpenLibrary();
-            }}
-            className={`flex h-[46px] w-full items-center justify-center gap-2 text-[13.5px] font-medium transition-colors ${
-              isDark
-                ? "text-[#E5E5E5] hover:bg-[#262626]"
-                : "text-[#161E2E] hover:bg-[#F8FAFC]"
-            }`}
-          >
-            <AddSectionListIcon />
-            <span>Add section</span>
-          </button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

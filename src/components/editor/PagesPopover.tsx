@@ -8,17 +8,21 @@ import {
   PageSettingsGearIcon,
 } from "@/components/icons/ShuffleIcons";
 
-interface PagesPopoverProps {
+export interface PagesPanelContentProps {
   theme: EditorThemeMode;
   pages: SitePage[];
   activePageId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   onSwitchPage: (pageId: string) => void;
   onAddPage: (filename?: string) => void;
   onDuplicatePage: (pageId: string) => void;
   onRenamePage: (pageId: string, filename: string) => void;
   onDeletePage: (pageId: string) => void;
+  onClose: () => void;
+}
+
+interface PagesPopoverProps extends Omit<PagesPanelContentProps, "onClose"> {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   trigger?: React.ReactNode;
   side?: "top" | "bottom";
   align?: "start" | "center" | "end";
@@ -30,7 +34,7 @@ function formatPageLabel(filename: string): string {
 }
 
 /** List-plus glyph matching PageStructurePopover's footer row icon */
-function AddPageListIcon({ className }: { className?: string }) {
+export function AddPageListIcon({ className }: { className?: string }) {
   return (
     <svg
       width="16"
@@ -51,30 +55,22 @@ function AddPageListIcon({ className }: { className?: string }) {
   );
 }
 
-export function PagesPopover({
+export function PagesPanelContent({
   theme,
   pages,
   activePageId,
-  open,
-  onOpenChange,
   onSwitchPage,
   onAddPage,
   onDuplicatePage,
   onRenamePage,
   onDeletePage,
-  trigger,
-  side = "bottom",
-  align = "center",
-  alignOffset = 0,
-}: PagesPopoverProps) {
+  onClose,
+}: PagesPanelContentProps) {
   const isDark = theme === "dark";
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [addingNew, setAddingNew] = useState(false);
   const [newPageName, setNewPageName] = useState("");
-
-  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
-  const activeName = formatPageLabel(activePage?.filename ?? "index");
 
   const getSuggestedPageName = () => {
     const existing = new Set(
@@ -105,63 +101,13 @@ export function PagesPopover({
     onAddPage(clean || undefined);
     setNewPageName("");
     setAddingNew(false);
-    onOpenChange(false);
+    onClose();
   };
 
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setEditingPageId(null);
-          setAddingNew(false);
-          setNewPageName("");
-        }
-        onOpenChange(next);
-      }}
-    >
-      <Popover.Trigger asChild>
-        {trigger ?? (
-          <button
-            type="button"
-            data-testid="add-pages-popover-trigger"
-            title="Pages"
-            className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] border transition-colors focus:outline-none ${
-              isDark
-                ? "border-[#363636] bg-[#262626] text-[#A3A3A3] hover:text-white"
-                : "border-[#E2E8F0]/80 bg-[#F4F6FA] text-[#536387] hover:text-[#161E2E]"
-            }`}
-          >
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M8 3.25V12.75M3.25 8H12.75"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="sr-only">{activeName}</span>
-          </button>
-        )}
-      </Popover.Trigger>
-
-      <Popover.Portal>
-        <Popover.Content
-          side={side}
-          align={align}
-          alignOffset={alignOffset}
-          sideOffset={6}
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          data-keep-selection="true"
-          data-testid="pages-dropdown-popover"
-          className={`z-[110] w-[300px] sm:w-[340px] xl:w-[376px] max-w-[94vw] overflow-hidden rounded-[10px] border p-0 outline-none ${
-            isDark
-              ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5] shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
-              : "border-[#EAEEF2] bg-white text-[#161E2E] shadow-[0_10px_30px_rgba(15,23,42,0.10)]"
-          }`}
-        >
-          {/* Pages List (matching PageStructurePopover row layout) */}
-          <div className="shuffle-scroll max-h-[300px] space-y-0.5 overflow-y-auto p-1.5">
+    <>
+      {/* Pages List (matching PageStructurePopover row layout) */}
+      <div className="shuffle-scroll max-h-[300px] space-y-0.5 overflow-y-auto p-1.5">
             {pages.map((page, index) => {
               const isEditing = editingPageId === page.id;
               const isActive = page.id === activePageId;
@@ -219,7 +165,7 @@ export function PagesPopover({
                   data-testid={`page-row-${page.id}`}
                   onClick={() => {
                     onSwitchPage(page.id);
-                    onOpenChange(false);
+                    onClose();
                   }}
                   className={`group/page-row flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-[7px] px-2.5 py-1.5 transition-colors ${
                     isActive
@@ -404,6 +350,83 @@ export function PagesPopover({
               <span>Add page</span>
             </button>
           )}
+    </>
+  );
+}
+
+export function PagesPopover({
+  theme,
+  pages,
+  activePageId,
+  open,
+  onOpenChange,
+  onSwitchPage,
+  onAddPage,
+  onDuplicatePage,
+  onRenamePage,
+  onDeletePage,
+  trigger,
+  side = "bottom",
+  align = "center",
+  alignOffset = 0,
+}: PagesPopoverProps) {
+  const isDark = theme === "dark";
+  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+  const activeName = formatPageLabel(activePage?.filename ?? "index");
+
+  return (
+    <Popover.Root open={open} onOpenChange={onOpenChange}>
+      <Popover.Trigger asChild>
+        {trigger ?? (
+          <button
+            type="button"
+            data-testid="add-pages-popover-trigger"
+            title="Pages"
+            className={`inline-flex h-[26px] w-[26px] items-center justify-center rounded-[6px] border transition-colors focus:outline-none ${
+              isDark
+                ? "border-[#363636] bg-[#262626] text-[#A3A3A3] hover:text-white"
+                : "border-[#E2E8F0]/80 bg-[#F4F6FA] text-[#536387] hover:text-[#161E2E]"
+            }`}
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M8 3.25V12.75M3.25 8H12.75"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="sr-only">{activeName}</span>
+          </button>
+        )}
+      </Popover.Trigger>
+
+      <Popover.Portal>
+        <Popover.Content
+          side={side}
+          align={align}
+          alignOffset={alignOffset}
+          sideOffset={6}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          data-keep-selection="true"
+          data-testid="pages-dropdown-popover"
+          className={`z-[110] w-[300px] sm:w-[340px] xl:w-[376px] max-w-[94vw] overflow-hidden rounded-[10px] border p-0 outline-none ${
+            isDark
+              ? "border-[#303030] bg-[#1F1F1F] text-[#E5E5E5] shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+              : "border-[#EAEEF2] bg-white text-[#161E2E] shadow-[0_10px_30px_rgba(15,23,42,0.10)]"
+          }`}
+        >
+          <PagesPanelContent
+            theme={theme}
+            pages={pages}
+            activePageId={activePageId}
+            onSwitchPage={onSwitchPage}
+            onAddPage={onAddPage}
+            onDuplicatePage={onDuplicatePage}
+            onRenamePage={onRenamePage}
+            onDeletePage={onDeletePage}
+            onClose={() => onOpenChange(false)}
+          />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
