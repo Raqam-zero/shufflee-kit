@@ -41,7 +41,12 @@ import {
 import { ProjectSiteInputSpec } from "@/lib/siteGenerator";
 import { LeftSidebar } from "./editor/LeftSidebar";
 import { ComponentDrawer, SectionCardPreview } from "./editor/ComponentDrawer";
-import { EditorViewMode, TopToolbar } from "./editor/TopToolbar";
+import {
+  EditorViewMode,
+  ExportDestinationId,
+  ExportFormatId,
+  TopToolbar,
+} from "./editor/TopToolbar";
 import { BottomBreadcrumbs } from "./editor/BottomBreadcrumbs";
 import { RightInspector } from "./editor/RightInspector";
 import { MobileResolutionGuard } from "./editor/MobileResolutionGuard";
@@ -128,6 +133,9 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormatId>("tsx");
+  const [exportDestination, setExportDestination] =
+    useState<ExportDestinationId>("zip");
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [allProjectsModalOpen, setAllProjectsModalOpen] = useState(false);
   const [projectDetailsModal, setProjectDetailsModal] = useState<{
@@ -845,6 +853,10 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             hasSections={activeConfig.sections.length > 0}
             projects={projects}
             activeProject={activeProject}
+            exportFormat={exportFormat}
+            exportDestination={exportDestination}
+            onChangeExportFormat={setExportFormat}
+            onChangeExportDestination={setExportDestination}
             onChangeTheme={handleChangeEditorTheme}
             onChangeViewMode={setViewMode}
             onShuffleAll={handleShuffleAll}
@@ -1002,7 +1014,12 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           open={exportModalOpen}
           config={activeConfig}
           projectName={activeProject?.name}
-          initialFormat="tsx"
+          initialFormat={exportFormat}
+          initialDestination={exportDestination}
+          onChangeFormat={(fmt) => {
+            if (fmt !== "json") setExportFormat(fmt);
+          }}
+          onChangeDestination={setExportDestination}
           onClose={() => setExportModalOpen(false)}
           onImportConfig={handleImportConfig}
           onClearCanvas={handleClearCanvas}

@@ -11,21 +11,18 @@ import {
   GitProviderIcon,
   GridDeleteIcon,
   GridViewIcon,
-  HostingProviderIcon,
   HtmlFormatIcon,
   JsxFormatIcon,
-  LaravelFormatIcon,
   NextJsFormatIcon,
   OpenTabIcon,
-  PugFormatIcon,
-  SshProviderIcon,
-  SymfonyFormatIcon,
   TailwindSlidersIcon,
   ToolsAgentIcon,
   ZipProviderIcon,
 } from "@/components/icons/ShuffleIcons";
 
 export type EditorViewMode = "browser" | "grid";
+export type ExportFormatId = "tsx" | "jsx" | "html";
+export type ExportDestinationId = "zip" | "git" | "figma";
 
 interface TopToolbarProps {
   theme: EditorThemeMode;
@@ -33,6 +30,10 @@ interface TopToolbarProps {
   hasSections?: boolean;
   projects: ShuffleProject[];
   activeProject: ShuffleProject | null;
+  exportFormat?: ExportFormatId;
+  exportDestination?: ExportDestinationId;
+  onChangeExportFormat?: (format: ExportFormatId) => void;
+  onChangeExportDestination?: (destination: ExportDestinationId) => void;
   onChangeTheme: (theme: EditorThemeMode) => void;
   onChangeViewMode: (mode: EditorViewMode) => void;
   onShuffleAll: () => void;
@@ -61,35 +62,14 @@ const EXPORT_FORMATS = [
     label: "Next.js (JSX)",
     description: "React components in JavaScript",
     Icon: JsxFormatIcon,
-    available: false,
+    available: true,
   },
   {
     id: "html",
     label: "HTML",
-    description: "Static files ready for web deployment",
+    description: "Static multi-page HTML, CSS & JS",
     Icon: HtmlFormatIcon,
-    available: false,
-  },
-  {
-    id: "pug",
-    label: "Pug",
-    description: "Clean, indented templates",
-    Icon: PugFormatIcon,
-    available: false,
-  },
-  {
-    id: "laravel",
-    label: "Laravel",
-    description: "PHP project with Blade templates",
-    Icon: LaravelFormatIcon,
-    available: false,
-  },
-  {
-    id: "symfony",
-    label: "Symfony",
-    description: "PHP project with Twig templates",
-    Icon: SymfonyFormatIcon,
-    available: false,
+    available: true,
   },
 ] as const;
 
@@ -104,35 +84,18 @@ const EXPORT_DESTINATIONS = [
   {
     id: "git",
     label: "Git repository",
-    description: "Push code to your connected repo",
+    description: "Push to GitHub account or org",
     Icon: GitProviderIcon,
-    available: false,
-  },
-  {
-    id: "ssh",
-    label: "SSH server",
-    description: "Deploy directly to your own server",
-    Icon: SshProviderIcon,
-    available: false,
-  },
-  {
-    id: "hosting",
-    label: "Shuffle hosting",
-    description: "Publish instantly with a public URL",
-    Icon: HostingProviderIcon,
-    available: false,
+    available: true,
   },
   {
     id: "figma",
     label: "Figma",
     description: "Send your pages to Figma",
     Icon: FigmaProviderIcon,
-    available: false,
+    available: true,
   },
 ] as const;
-
-type FormatId = (typeof EXPORT_FORMATS)[number]["id"];
-type DestinationId = (typeof EXPORT_DESTINATIONS)[number]["id"];
 
 function ChevronDown({ className }: { className?: string }) {
   return (
@@ -161,6 +124,10 @@ export function TopToolbar({
   hasSections = false,
   projects,
   activeProject,
+  exportFormat,
+  exportDestination,
+  onChangeExportFormat,
+  onChangeExportDestination,
   onChangeTheme,
   onChangeViewMode,
   onShuffleAll,
@@ -176,8 +143,22 @@ export function TopToolbar({
   onOpenMobileInspector,
 }: TopToolbarProps) {
   const isDark = theme === "dark";
-  const [selectedFormat, setSelectedFormat] = useState<FormatId>("tsx");
-  const [selectedDestination, setSelectedDestination] = useState<DestinationId>("zip");
+  const [localFormat, setLocalFormat] = useState<ExportFormatId>("tsx");
+  const [localDestination, setLocalDestination] =
+    useState<ExportDestinationId>("zip");
+
+  const selectedFormat = exportFormat ?? localFormat;
+  const selectedDestination = exportDestination ?? localDestination;
+
+  const setSelectedFormat = (next: ExportFormatId) => {
+    setLocalFormat(next);
+    onChangeExportFormat?.(next);
+  };
+
+  const setSelectedDestination = (next: ExportDestinationId) => {
+    setLocalDestination(next);
+    onChangeExportDestination?.(next);
+  };
 
   const activeFormatMeta =
     EXPORT_FORMATS.find((f) => f.id === selectedFormat) ?? EXPORT_FORMATS[0];

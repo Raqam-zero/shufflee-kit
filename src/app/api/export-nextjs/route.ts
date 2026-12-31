@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as {
       config?: unknown;
       projectName?: string;
+      format?: string;
     };
 
     if (!isValidSiteConfig(body?.config)) {
@@ -32,7 +33,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const bundle = await buildNextJsExportBundle(body.config, body.projectName);
+    const format = body?.format === "jsx" ? "jsx" : "tsx";
+    const bundle = await buildNextJsExportBundle(
+      body.config,
+      body.projectName,
+      format
+    );
 
     return NextResponse.json(bundle, {
       status: 200,

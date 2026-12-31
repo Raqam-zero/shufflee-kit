@@ -1,23 +1,28 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import JSZip from "jszip";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tabs from "@radix-ui/react-tabs";
 import { EditorThemeMode, SiteConfig } from "@/types/shufflekit";
 import { resolveConfigPages } from "@/store/useEditorStore";
+import { buildHtmlExportBundle } from "@/lib/htmlExporter";
+import {
+  buildFigmaExportBundle,
+  FigmaExportBundle,
+} from "@/lib/figmaExporter";
 import {
   CloseModalIcon,
+  FigmaProviderIcon,
   GitProviderIcon,
-  HostingProviderIcon,
   HtmlFormatIcon,
   JsxFormatIcon,
   NextJsFormatIcon,
-  SshProviderIcon,
   ZipProviderIcon,
 } from "@/components/icons/ShuffleIcons";
 
-export type ActiveExportFormat = "tsx" | "json";
+export type ActiveExportFormat = "tsx" | "jsx" | "html" | "json";
+export type ActiveExportDestination = "zip" | "git" | "figma";
 
 interface ExportModalProps {
   theme: EditorThemeMode;
@@ -25,21 +30,63 @@ interface ExportModalProps {
   config: SiteConfig;
   projectName?: string;
   initialFormat?: ActiveExportFormat;
+  initialDestination?: ActiveExportDestination;
+  onChangeFormat?: (format: ActiveExportFormat) => void;
+  onChangeDestination?: (destination: ActiveExportDestination) => void;
   onClose: () => void;
   onImportConfig: (nextConfig: SiteConfig) => void;
   onClearCanvas: () => void;
   onNotify?: (message: string) => void;
 }
 
-const DISABLED_FORMATS = [
-  { id: "jsx", label: "Next.js (JSX)", Icon: JsxFormatIcon },
-  { id: "html", label: "Static HTML", Icon: HtmlFormatIcon },
+interface GitHubUser {
+  login: string;
+  name: string;
+  avatarUrl: string;
+  htmlUrl?: string;
+}
+
+interface GitHubOwnerOption {
+  login: string;
+  name: string;
+  type: "user" | "org";
+  avatarUrl: string;
+}
+
+interface GitHubRepoItem {
+  name: string;
+  fullName: string;
+  owner: string;
+  private: boolean;
+  defaultBranch: string;
+  htmlUrl: string;
+}
+
+const FORMAT_OPTIONS = [
+  {
+    id: "tsx" as const,
+    label: "Next.js (TSX)",
+    badge: "TS",
+    Icon: NextJsFormatIcon,
+  },
+  {
+    id: "jsx" as const,
+    label: "Next.js (JSX)",
+    badge: "JS",
+    Icon: JsxFormatIcon,
+  },
+  {
+    id: "html" as const,
+    label: "HTML",
+    badge: "Static",
+    Icon: HtmlFormatIcon,
+  },
 ] as const;
 
-const DISABLED_DESTINATIONS = [
-  { id: "git", label: "Git Repo", Icon: GitProviderIcon },
-  { id: "ssh", label: "SSH Server", Icon: SshProviderIcon },
-  { id: "hosting", label: "Hosting", Icon: HostingProviderIcon },
+const DESTINATION_OPTIONS = [
+  { id: "zip" as const, label: "ZIP archive", Icon: ZipProviderIcon },
+  { id: "git" as const, label: "Git repository", Icon: GitProviderIcon },
+  { id: "figma" as const, label: "Figma", Icon: FigmaProviderIcon },
 ] as const;
 
 function isValidSiteConfig(obj: unknown): obj is SiteConfig {
@@ -55,12 +102,18 @@ function isValidSiteConfig(obj: unknown): obj is SiteConfig {
   );
 }
 
-function filenameToRoute(filename: string): string {
+function filenameToRoute(
+  filename: string,
+  format: ActiveExportFormat
+): string {
   const cleaned = filename
     .trim()
     .replace(/\.html?$/i, "")
     .replace(/^\/+|\/+$/g, "")
     .toLowerCase();
+  if (format === "html") {
+    return !cleaned || cleaned === "index" ? "index.html" : `${cleaned}.html`;
+  }
   if (!cleaned || cleaned === "index") return "/";
   return `/${cleaned}`;
 }
@@ -71,6 +124,9 @@ export function EditorModals({
   config,
   projectName,
   initialFormat = "tsx",
+  initialDestination = "zip",
+  onChangeFormat,
+  onChangeDestination,
   onClose,
   onImportConfig,
   onClearCanvas,
@@ -79,22 +135,45 @@ export function EditorModals({
   const isDark = theme === "dark";
   const [selectedFormat, setSelectedFormat] =
     useState<ActiveExportFormat>(initialFormat);
+  const [selectedDestination, setSelectedDestination] =
+    useState<ActiveExportDestination>(initialDestination);
+
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
   const [exportingZip, setExportingZip] = useState(false);
   const [exportProgress, setExportProgress] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportDoneInfo, setExportDoneInfo] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setSelectedFormat(initialFormat);
-      setExportProgress(null);
-      setExportError(null);
-      setExportDoneInfo(null);
-    }
-  }, [open, initialFormat]);
+  // GitHub destination state
+  const [ghLoading, setGhLoading] = useState(false);
+  const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
+  const [ghTokenInput, setGhTokenInput] = useState("");
+  const [ghConnecting, setGhConnecting] = useState(false);
+  const [ghOwners, setGhOwners] = useState<GitHubOwnerOption[]>([]);
+  const [ghRepos, setGhRepos] = useState<GitHubRepoItem[]>([]);
+  const [ghSelectedOwner, setGhSelectedOwner] = useState<string>("");
+  const [ghRepoMode, setGhRepoMode] = useState<"existing" | "new">("new");
+  const [ghSelectedRepo, setGhSelectedRepo] = useState<string>("");
+  const [ghNewRepoName, setGhNewRepoName] = useState<string>("");
+  const [ghIsPrivate, setGhIsPrivate] = useState(false);
+  const [ghBranch, setGhBranch] = useState("main");
+  const [ghCommitMsg, setGhCommitMsg] = useState("Export site from ShuffleKit");
+  const [ghPushing, setGhPushing] = useState(false);
+  const [ghResult, setGhResult] = useState<{
+    repoFullName: string;
+    repoUrl: string;
+    commitUrl: string;
+    branch: string;
+    fileCount: number;
+  } | null>(null);
+
+  // Figma destination state
+  const [figmaLoading, setFigmaLoading] = useState(false);
+  const [figmaBundle, setFigmaBundle] = useState<FigmaExportBundle | null>(null);
+  const [figmaCopiedPageId, setFigmaCopiedPageId] = useState<string | null>(null);
 
   const jsonString = useMemo(() => JSON.stringify(config, null, 2), [config]);
 
@@ -102,69 +181,231 @@ export function EditorModals({
     const { pages } = resolveConfigPages(config);
     const routes = pages.map((p) => ({
       id: p.id,
-      route: filenameToRoute(p.filename),
+      route: filenameToRoute(p.filename, selectedFormat),
       visibleCount: p.sections.filter((s) => !s.hidden).length,
     }));
     const totalVisible = routes.reduce((sum, r) => sum + r.visibleCount, 0);
-    const slug = (projectName || config.content.siteName || "shufflekit-site")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "shufflekit-site";
+    const slug =
+      (projectName || config.content.siteName || "shufflekit-site")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "shufflekit-site";
+
+    const zipFilename =
+      selectedFormat === "jsx"
+        ? `${slug}-nextjs-jsx.zip`
+        : selectedFormat === "html"
+          ? `${slug}-html.zip`
+          : `${slug}-nextjs-tsx.zip`;
 
     return {
       slug,
-      zipFilename: `${slug}-nextjs-tsx.zip`,
+      zipFilename,
       routes,
       totalVisible,
     };
-  }, [config, projectName]);
+  }, [config, projectName, selectedFormat]);
 
-  const handleDownloadNextJsZip = async () => {
+  useEffect(() => {
+    if (open) {
+      setSelectedFormat(initialFormat);
+      setSelectedDestination(initialDestination);
+      setExportProgress(null);
+      setExportError(null);
+      setExportDoneInfo(null);
+      setGhResult(null);
+      setFigmaBundle(null);
+      setGhNewRepoName(exportSummary.slug);
+    }
+  }, [open, initialFormat, initialDestination, exportSummary.slug]);
+
+  const handleSelectFormat = (fmt: ActiveExportFormat) => {
+    setSelectedFormat(fmt);
+    setExportError(null);
+    setExportDoneInfo(null);
+    setGhResult(null);
+    onChangeFormat?.(fmt);
+  };
+
+  const handleSelectDestination = (dest: ActiveExportDestination) => {
+    setSelectedDestination(dest);
+    setExportError(null);
+    setExportDoneInfo(null);
+    setGhResult(null);
+    onChangeDestination?.(dest);
+  };
+
+  const loadGitHubSession = useCallback(async () => {
+    setGhLoading(true);
+    try {
+      const authRes = await fetch("/api/github/auth", { cache: "no-store" });
+      const authData = (await authRes.json()) as {
+        connected?: boolean;
+        user?: GitHubUser;
+      };
+      if (!authData.connected || !authData.user) {
+        setGhUser(null);
+        setGhOwners([]);
+        setGhRepos([]);
+        return;
+      }
+
+      setGhUser(authData.user);
+      const reposRes = await fetch("/api/github/repos", { cache: "no-store" });
+      if (reposRes.ok) {
+        const data = (await reposRes.json()) as {
+          owners?: GitHubOwnerOption[];
+          repos?: GitHubRepoItem[];
+        };
+        const owners = data.owners ?? [];
+        const repos = data.repos ?? [];
+        setGhOwners(owners);
+        setGhRepos(repos);
+        if (owners.length > 0) {
+          setGhSelectedOwner((prev) => prev || owners[0].login);
+        }
+        if (repos.length > 0) {
+          setGhSelectedRepo((prev) => prev || repos[0].name);
+        }
+      }
+    } catch {
+      // ignore initial check errors
+    } finally {
+      setGhLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open && selectedFormat !== "json" && selectedDestination === "git") {
+      loadGitHubSession();
+    }
+  }, [open, selectedFormat, selectedDestination, loadGitHubSession]);
+
+  const ownerRepos = useMemo(() => {
+    if (!ghSelectedOwner) return ghRepos;
+    return ghRepos.filter(
+      (r) => r.owner.toLowerCase() === ghSelectedOwner.toLowerCase()
+    );
+  }, [ghRepos, ghSelectedOwner]);
+
+  useEffect(() => {
+    if (ownerRepos.length > 0) {
+      const exists = ownerRepos.some((r) => r.name === ghSelectedRepo);
+      if (!exists) {
+        setGhSelectedRepo(ownerRepos[0].name);
+        setGhBranch(ownerRepos[0].defaultBranch || "main");
+      }
+    }
+  }, [ownerRepos, ghSelectedRepo]);
+
+  const handleConnectGitHub = async () => {
+    if (!ghTokenInput.trim()) {
+      setExportError("Enter your GitHub Personal Access Token.");
+      return;
+    }
+    setGhConnecting(true);
+    setExportError(null);
+    try {
+      const res = await fetch("/api/github/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: ghTokenInput.trim() }),
+      });
+      const data = (await res.json()) as {
+        connected?: boolean;
+        user?: GitHubUser;
+        error?: string;
+      };
+      if (!res.ok || !data.connected) {
+        throw new Error(data.error || "Failed to connect GitHub account.");
+      }
+      setGhTokenInput("");
+      await loadGitHubSession();
+      onNotify?.(`Connected GitHub as @${data.user?.login}`);
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Failed to connect GitHub account."
+      );
+    } finally {
+      setGhConnecting(false);
+    }
+  };
+
+  const handleDisconnectGitHub = async () => {
+    await fetch("/api/github/auth", { method: "DELETE" });
+    setGhUser(null);
+    setGhOwners([]);
+    setGhRepos([]);
+    setGhResult(null);
+    onNotify?.("Disconnected GitHub account");
+  };
+
+  const handleDownloadZip = async () => {
     if (exportSummary.totalVisible === 0) {
       setExportError("Add at least one visible section before exporting.");
       return;
     }
 
     setExportingZip(true);
-    setExportProgress("Generating Next.js TSX files...");
     setExportError(null);
     setExportDoneInfo(null);
 
     try {
-      const res = await fetch("/api/export-nextjs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          config,
-          projectName: projectName || config.content.siteName,
-        }),
-      });
+      let files: Record<string, string> = {};
+      let assets: { sourceUrl: string; zipPath: string }[] = [];
+      let filename = exportSummary.zipFilename;
 
-      if (!res.ok) {
-        let errMsg = "Failed to generate Next.js project bundle.";
-        try {
-          const data = (await res.json()) as { error?: string };
-          if (data?.error) errMsg = data.error;
-        } catch {
-          // ignore
+      if (selectedFormat === "html") {
+        setExportProgress("Rendering static HTML pages & CSS...");
+        const htmlBundle = await buildHtmlExportBundle(
+          config,
+          projectName || config.content.siteName
+        );
+        files = htmlBundle.files;
+        assets = htmlBundle.assets;
+        filename = htmlBundle.filename;
+      } else {
+        setExportProgress(
+          selectedFormat === "jsx"
+            ? "Generating Next.js JSX files..."
+            : "Generating Next.js TSX files..."
+        );
+        const res = await fetch("/api/export-nextjs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            config,
+            projectName: projectName || config.content.siteName,
+            format: selectedFormat === "jsx" ? "jsx" : "tsx",
+          }),
+        });
+
+        if (!res.ok) {
+          let errMsg = "Failed to generate Next.js project bundle.";
+          try {
+            const data = (await res.json()) as { error?: string };
+            if (data?.error) errMsg = data.error;
+          } catch {
+            // ignore
+          }
+          throw new Error(errMsg);
         }
-        throw new Error(errMsg);
+
+        const bundle = (await res.json()) as {
+          filename: string;
+          files: Record<string, string>;
+          assets: { sourceUrl: string; zipPath: string }[];
+        };
+        files = bundle.files;
+        assets = bundle.assets ?? [];
+        filename = bundle.filename || filename;
       }
 
-      const bundle = (await res.json()) as {
-        filename: string;
-        files: Record<string, string>;
-        assets: { sourceUrl: string; zipPath: string }[];
-        pageCount: number;
-        sectionCount: number;
-      };
-
       const zip = new JSZip();
-      for (const [relPath, fileContent] of Object.entries(bundle.files)) {
+      for (const [relPath, fileContent] of Object.entries(files)) {
         zip.file(relPath, fileContent);
       }
 
-      const assets = bundle.assets ?? [];
       let completedAssets = 0;
       const BATCH_SIZE = 8;
       for (let i = 0; i < assets.length; i += BATCH_SIZE) {
@@ -180,7 +421,7 @@ export function EditorModals({
               const buf = await assetRes.arrayBuffer();
               zip.file(asset.zipPath, buf);
             } catch {
-              // ignore missing optional asset
+              // ignore optional asset fetch failures
             } finally {
               completedAssets += 1;
             }
@@ -195,27 +436,217 @@ export function EditorModals({
         compressionOptions: { level: 6 },
       });
 
-      const downloadName = bundle.filename || exportSummary.zipFilename;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = downloadName;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
 
       const totalFiles = Object.keys(zip.files).length;
-      const infoMsg = `Downloaded ${downloadName} (${totalFiles} files, ${completedAssets} assets)`;
+      const infoMsg = `Downloaded ${filename} (${totalFiles} files, ${completedAssets} assets)`;
       setExportDoneInfo(infoMsg);
       onNotify?.(infoMsg);
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : "Failed to export Next.js ZIP."
+        err instanceof Error ? err.message : "Failed to export ZIP archive."
       );
     } finally {
       setExportingZip(false);
       setExportProgress(null);
+    }
+  };
+
+  const handlePushToGitHub = async () => {
+    if (exportSummary.totalVisible === 0) {
+      setExportError("Add at least one visible section before pushing.");
+      return;
+    }
+    const ownerObj =
+      ghOwners.find((o) => o.login === ghSelectedOwner) ?? ghOwners[0];
+    if (!ownerObj) {
+      setExportError("Select a GitHub account or organization.");
+      return;
+    }
+    const repoName =
+      ghRepoMode === "new" ? ghNewRepoName.trim() : ghSelectedRepo.trim();
+    if (!repoName) {
+      setExportError("Enter or select a target repository.");
+      return;
+    }
+
+    setGhPushing(true);
+    setExportError(null);
+    setGhResult(null);
+
+    try {
+      const targetFmt =
+        selectedFormat === "html" || selectedFormat === "jsx"
+          ? selectedFormat
+          : "tsx";
+
+      let htmlBundle:
+        | {
+            files: Record<string, string>;
+            assets: { sourceUrl: string; zipPath: string }[];
+          }
+        | undefined;
+
+      if (targetFmt === "html") {
+        setExportProgress("Rendering static HTML pages for push...");
+        const built = await buildHtmlExportBundle(
+          config,
+          projectName || config.content.siteName
+        );
+        htmlBundle = { files: built.files, assets: built.assets };
+      } else {
+        setExportProgress(
+          `Uploading ${targetFmt.toUpperCase()} project files to ${ownerObj.login}/${repoName}...`
+        );
+      }
+
+      const res = await fetch("/api/github/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          owner: ownerObj.login,
+          ownerType: ownerObj.type,
+          repoName,
+          createNew: ghRepoMode === "new",
+          isPrivate: ghIsPrivate,
+          branch: ghBranch.trim() || "main",
+          commitMessage: ghCommitMsg.trim(),
+          format: targetFmt,
+          projectName: projectName || config.content.siteName,
+          config: targetFmt === "html" ? undefined : config,
+          htmlBundle,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        repoFullName?: string;
+        repoUrl?: string;
+        commitUrl?: string;
+        branch?: string;
+        fileCount?: number;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "GitHub push failed.");
+      }
+
+      setGhResult({
+        repoFullName: data.repoFullName || `${ownerObj.login}/${repoName}`,
+        repoUrl: data.repoUrl || `https://github.com/${ownerObj.login}/${repoName}`,
+        commitUrl: data.commitUrl || "",
+        branch: data.branch || "main",
+        fileCount: data.fileCount || 0,
+      });
+      await loadGitHubSession();
+      onNotify?.(`Pushed to ${ownerObj.login}/${repoName}`);
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Failed to push to GitHub."
+      );
+    } finally {
+      setGhPushing(false);
+      setExportProgress(null);
+    }
+  };
+
+  const ensureFigmaBundle = useCallback(async () => {
+    if (exportSummary.totalVisible === 0) {
+      setExportError("Add at least one visible section before exporting to Figma.");
+      return null;
+    }
+    if (figmaBundle) return figmaBundle;
+    setFigmaLoading(true);
+    setExportError(null);
+    try {
+      const built = await buildFigmaExportBundle(
+        config,
+        projectName || config.content.siteName
+      );
+      setFigmaBundle(built);
+      return built;
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Failed to generate Figma export."
+      );
+      return null;
+    } finally {
+      setFigmaLoading(false);
+    }
+  }, [config, projectName, exportSummary.totalVisible, figmaBundle]);
+
+  useEffect(() => {
+    if (
+      open &&
+      selectedFormat !== "json" &&
+      selectedDestination === "figma" &&
+      !figmaBundle &&
+      !figmaLoading &&
+      exportSummary.totalVisible > 0
+    ) {
+      ensureFigmaBundle();
+    }
+  }, [
+    open,
+    selectedFormat,
+    selectedDestination,
+    figmaBundle,
+    figmaLoading,
+    exportSummary.totalVisible,
+    ensureFigmaBundle,
+  ]);
+
+  const handleCopyPageSvgForFigma = async (pageId: string) => {
+    const bundle = await ensureFigmaBundle();
+    if (!bundle) return;
+    const target = bundle.pages.find((p) => p.id === pageId);
+    if (!target) return;
+    await navigator.clipboard.writeText(target.svg);
+    setFigmaCopiedPageId(pageId);
+    onNotify?.(`Copied ${target.name} SVG — paste into Figma (Ctrl/Cmd+V)`);
+    setTimeout(() => setFigmaCopiedPageId(null), 2000);
+  };
+
+  const handleDownloadFigmaZip = async () => {
+    const bundle = await ensureFigmaBundle();
+    if (!bundle) return;
+    setExportingZip(true);
+    try {
+      const zip = new JSZip();
+      for (const [relPath, fileContent] of Object.entries(bundle.files)) {
+        zip.file(relPath, fileContent);
+      }
+      const blob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 },
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = bundle.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setExportDoneInfo(
+        `Downloaded ${bundle.filename} (${bundle.pageCount} SVG pages + Figma Plugin)`
+      );
+      onNotify?.(`Downloaded ${bundle.filename}`);
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Failed to package Figma ZIP."
+      );
+    } finally {
+      setExportingZip(false);
     }
   };
 
@@ -270,12 +701,23 @@ export function EditorModals({
     ? "bg-[#1D1D1D] text-[#DFDFDF] border border-[#2E2E2E]"
     : "bg-white text-[#161E2E]";
 
+  const inputCls = isDark
+    ? "w-full rounded-lg border border-[#333333] bg-[#141414] px-3 py-2 text-[12.5px] text-white focus:border-[#3758F9] focus:outline-none"
+    : "w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-[12.5px] text-[#0F172A] focus:border-[#3758F9] focus:outline-none";
+
+  const formatSubtitle =
+    selectedFormat === "jsx"
+      ? "Next.js 15 App Router · JavaScript (.jsx) · Tailwind CSS · Theme & Button Tokens"
+      : selectedFormat === "html"
+        ? "Static Multi-Page HTML5 · CSS3 Stylesheet · Vanilla JS Animations & Navigation"
+        : "Next.js 15 App Router · TypeScript (.tsx) · Tailwind CSS · Theme & Button Tokens";
+
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[240] bg-[#0F172A]/50 backdrop-blur-[5px] animate-fade-in" />
         <Dialog.Content
-          className={`animate-modal-in fixed left-1/2 top-1/2 z-[240] w-[92vw] max-w-[760px] rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
+          className={`animate-modal-in fixed left-1/2 top-1/2 z-[240] max-h-[90vh] w-[92vw] max-w-[780px] overflow-y-auto rounded-[16px] p-6 shadow-shuffle-modal focus:outline-none ${surfaceCls}`}
         >
           <div className="mb-4 flex items-start justify-between">
             <div>
@@ -287,7 +729,7 @@ export function EditorModals({
                   isDark ? "text-[#A3A3A3]" : "text-[#536387]"
                 }`}
               >
-                Export a complete Next.js (TSX) project as a ZIP archive, or export/restore JSON config.
+                Export as Next.js (TSX / JSX) or Static HTML to ZIP, GitHub, or Figma — or manage JSON config.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -301,45 +743,51 @@ export function EditorModals({
             </Dialog.Close>
           </div>
 
-          {/* Format Selector Row */}
-          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <button
-              type="button"
-              data-testid="export-format-tsx-btn"
-              onClick={() => setSelectedFormat("tsx")}
-              className={`flex items-center justify-between rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors ${
-                selectedFormat === "tsx"
-                  ? "border-2 border-[#3758F9] bg-[#3758F9]/10 text-[#3758F9]"
-                  : isDark
-                  ? "border border-[#303030] bg-[#242424] text-[#DFDFDF] hover:border-[#404040]"
-                  : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
-              }`}
-            >
-              <span className="flex items-center gap-1.5 truncate">
-                <NextJsFormatIcon width={14} height={14} />
-                <span className="truncate">Next.js (TSX)</span>
-              </span>
-              <span
-                className={`shrink-0 rounded px-1.5 py-0.5 text-[9.5px] ${
-                  selectedFormat === "tsx"
-                    ? "bg-[#3758F9] text-white"
-                    : "bg-[#10B981]/15 text-[#10B981]"
-                }`}
-              >
-                ZIP
-              </span>
-            </button>
+          {/* Format Selector Row (TSX / JSX / HTML / JSON) */}
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {FORMAT_OPTIONS.map(({ id, label, badge, Icon }) => {
+              const active = selectedFormat === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-testid={`export-format-${id}-btn`}
+                  onClick={() => handleSelectFormat(id)}
+                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors ${
+                    active
+                      ? "border-2 border-[#3758F9] bg-[#3758F9]/10 text-[#3758F9]"
+                      : isDark
+                        ? "border border-[#303030] bg-[#242424] text-[#DFDFDF] hover:border-[#404040]"
+                        : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 truncate">
+                    <Icon width={14} height={14} />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  <span
+                    className={`shrink-0 rounded px-1.5 py-0.5 text-[9.5px] ${
+                      active
+                        ? "bg-[#3758F9] text-white"
+                        : "bg-[#10B981]/15 text-[#10B981]"
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                </button>
+              );
+            })}
 
             <button
               type="button"
               data-testid="export-format-json-btn"
-              onClick={() => setSelectedFormat("json")}
+              onClick={() => handleSelectFormat("json")}
               className={`flex items-center justify-between rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors ${
                 selectedFormat === "json"
                   ? "border-2 border-[#3758F9] bg-[#3758F9]/10 text-[#3758F9]"
                   : isDark
-                  ? "border border-[#303030] bg-[#242424] text-[#DFDFDF] hover:border-[#404040]"
-                  : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
+                    ? "border border-[#303030] bg-[#242424] text-[#DFDFDF] hover:border-[#404040]"
+                    : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
               }`}
             >
               <span className="truncate">JSON Config</span>
@@ -353,32 +801,11 @@ export function EditorModals({
                 Config
               </span>
             </button>
-
-            {DISABLED_FORMATS.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                disabled
-                className={`flex cursor-not-allowed items-center justify-between rounded-lg border px-2.5 py-2 text-[11.5px] opacity-50 ${
-                  isDark
-                    ? "border-[#303030] bg-[#242424]"
-                    : "border-[#E4EAEE] bg-[#F8FAFC]"
-                }`}
-              >
-                <span className="flex items-center gap-1.5 truncate">
-                  <Icon width={13} height={13} />
-                  <span className="truncate">{label}</span>
-                </span>
-                <span className="shrink-0 text-[9px] font-semibold uppercase opacity-75">
-                  Soon
-                </span>
-              </button>
-            ))}
           </div>
 
-          {selectedFormat === "tsx" ? (
+          {selectedFormat !== "json" ? (
             <div className="space-y-4">
-              {/* Destination Row (ZIP Active, others Soon) */}
+              {/* Destination Selector Row (ZIP / Git repository / Figma) */}
               <div>
                 <div
                   className={`mb-2 text-[11px] font-bold uppercase tracking-[0.06em] ${
@@ -387,119 +814,504 @@ export function EditorModals({
                 >
                   Destination
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div className="flex items-center justify-between rounded-lg border-2 border-[#3758F9] bg-[#3758F9]/10 px-3 py-2 text-[12px] font-semibold text-[#3758F9]">
-                    <span className="flex items-center gap-1.5 truncate">
-                      <ZipProviderIcon width={14} height={14} />
-                      <span className="truncate">ZIP archive</span>
-                    </span>
-                    <span className="rounded bg-[#3758F9] px-1.5 py-0.5 text-[9.5px] text-white">
-                      Active
-                    </span>
-                  </div>
-                  {DISABLED_DESTINATIONS.map(({ id, label, Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      disabled
-                      className={`flex cursor-not-allowed items-center justify-between rounded-lg border px-2.5 py-2 text-[11.5px] opacity-50 ${
-                        isDark
-                          ? "border-[#303030] bg-[#242424]"
-                          : "border-[#E4EAEE] bg-[#F8FAFC]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-1.5 truncate">
-                        <Icon width={13} height={13} />
-                        <span className="truncate">{label}</span>
-                      </span>
-                      <span className="shrink-0 text-[9px] font-semibold uppercase opacity-75">
-                        Soon
-                      </span>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-3 gap-2">
+                  {DESTINATION_OPTIONS.map(({ id, label, Icon }) => {
+                    const active = selectedDestination === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-testid={`export-dest-${id}-btn`}
+                        onClick={() => handleSelectDestination(id)}
+                        className={`flex items-center justify-between rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors ${
+                          active
+                            ? "border-2 border-[#3758F9] bg-[#3758F9]/10 text-[#3758F9]"
+                            : isDark
+                              ? "border border-[#303030] bg-[#242424] text-[#DFDFDF] hover:border-[#404040]"
+                              : "border border-[#E4EAEE] bg-[#F8FAFC] text-[#161E2E] hover:border-[#CBD5E1]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 truncate">
+                          <Icon width={14} height={14} />
+                          <span className="truncate">{label}</span>
+                        </span>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9.5px] ${
+                            active
+                              ? "bg-[#3758F9] text-white"
+                              : "bg-[#10B981]/15 text-[#10B981]"
+                          }`}
+                        >
+                          Active
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Export Bundle Preview */}
-              <div
-                className={`rounded-xl border p-4 ${
-                  isDark
-                    ? "border-[#2D2D2D] bg-[#141414]"
-                    : "border-[#E4EAEE] bg-[#F8FAFC]"
-                }`}
-              >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[13px] font-bold">
-                      {exportSummary.zipFilename}
-                    </div>
-                    <div
-                      className={`text-[11.5px] ${
-                        isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
-                      }`}
-                    >
-                      Next.js 15 App Router · TypeScript (.tsx) · Tailwind CSS · Theme &amp; Button Tokens
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-md bg-[#3758F9]/15 px-2 py-0.5 text-[11px] font-semibold text-[#3758F9]">
-                      {exportSummary.routes.length}{" "}
-                      {exportSummary.routes.length === 1 ? "Page" : "Pages"}
-                    </span>
-                    <span className="rounded-md bg-[#10B981]/15 px-2 py-0.5 text-[11px] font-semibold text-[#10B981]">
-                      {exportSummary.totalVisible} Sections
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg bg-[#0F172A] p-3 font-mono text-[11px] leading-relaxed text-[#E2E8F0]">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                      Project Structure
-                    </div>
-                    <div>📦 {exportSummary.slug}/</div>
-                    <div className="pl-3">├── src/app/ (layout, globals, pages)</div>
-                    <div className="pl-3">├── src/components/sections/</div>
-                    <div className="pl-3">├── src/components/ui/</div>
-                    <div className="pl-3">├── src/components/PageRenderer.tsx</div>
-                    <div className="pl-3">├── src/data/ (siteConfig &amp; section data)</div>
-                    <div className="pl-3">└── public/images/ (flat used assets)</div>
-                  </div>
-
+              {/* Destination Body */}
+              {selectedDestination === "zip" && (
+                <>
                   <div
-                    className={`rounded-lg border p-3 ${
+                    className={`rounded-xl border p-4 ${
                       isDark
-                        ? "border-[#2A2A2A] bg-[#1C1C1C]"
-                        : "border-[#E2E8F0] bg-white"
+                        ? "border-[#2D2D2D] bg-[#141414]"
+                        : "border-[#E4EAEE] bg-[#F8FAFC]"
                     }`}
                   >
-                    <div
-                      className={`mb-2 text-[10.5px] font-bold uppercase tracking-wider ${
-                        isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
-                      }`}
-                    >
-                      App Router Routes
-                    </div>
-                    <div className="max-h-[150px] space-y-1.5 overflow-y-auto">
-                      {exportSummary.routes.map((r) => (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[13px] font-bold">
+                          {exportSummary.zipFilename}
+                        </div>
                         <div
-                          key={r.id}
-                          className={`flex items-center justify-between rounded-md px-2.5 py-1.5 text-[11.5px] ${
-                            isDark ? "bg-[#262626]" : "bg-[#F8FAFC]"
+                          className={`text-[11.5px] ${
+                            isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
                           }`}
                         >
-                          <span className="font-mono font-semibold text-[#3758F9]">
-                            {r.route}
-                          </span>
-                          <span className="text-[11px] opacity-70">
-                            {r.visibleCount} sections
-                          </span>
+                          {formatSubtitle}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-md bg-[#3758F9]/15 px-2 py-0.5 text-[11px] font-semibold text-[#3758F9]">
+                          {exportSummary.routes.length}{" "}
+                          {exportSummary.routes.length === 1 ? "Page" : "Pages"}
+                        </span>
+                        <span className="rounded-md bg-[#10B981]/15 px-2 py-0.5 text-[11px] font-semibold text-[#10B981]">
+                          {exportSummary.totalVisible} Sections
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-lg bg-[#0F172A] p-3 font-mono text-[11px] leading-relaxed text-[#E2E8F0]">
+                        <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                          Project Structure
+                        </div>
+                        <div>📦 {exportSummary.slug}/</div>
+                        {selectedFormat === "html" ? (
+                          <>
+                            <div className="pl-3">├── index.html &amp; pages (*.html)</div>
+                            <div className="pl-3">├── css/styles.css</div>
+                            <div className="pl-3">├── js/main.js</div>
+                            <div className="pl-3">├── images/ (flat used images)</div>
+                            <div className="pl-3">└── fonts/ &amp; videos/</div>
+                          </>
+                        ) : selectedFormat === "jsx" ? (
+                          <>
+                            <div className="pl-3">├── src/app/ (layout.jsx, globals, pages)</div>
+                            <div className="pl-3">├── src/components/sections/ (.jsx)</div>
+                            <div className="pl-3">├── src/components/ui/ (.jsx)</div>
+                            <div className="pl-3">├── src/components/PageRenderer.jsx</div>
+                            <div className="pl-3">├── src/data/ (siteConfig.js &amp; data)</div>
+                            <div className="pl-3">└── public/images/ (flat used assets)</div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="pl-3">├── src/app/ (layout.tsx, globals, pages)</div>
+                            <div className="pl-3">├── src/components/sections/</div>
+                            <div className="pl-3">├── src/components/ui/</div>
+                            <div className="pl-3">├── src/components/PageRenderer.tsx</div>
+                            <div className="pl-3">├── src/data/ (siteConfig.ts &amp; data)</div>
+                            <div className="pl-3">└── public/images/ (flat used assets)</div>
+                          </>
+                        )}
+                      </div>
+
+                      <div
+                        className={`rounded-lg border p-3 ${
+                          isDark
+                            ? "border-[#2A2A2A] bg-[#1C1C1C]"
+                            : "border-[#E2E8F0] bg-white"
+                        }`}
+                      >
+                        <div
+                          className={`mb-2 text-[10.5px] font-bold uppercase tracking-wider ${
+                            isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                          }`}
+                        >
+                          {selectedFormat === "html" ? "HTML Pages" : "App Router Routes"}
+                        </div>
+                        <div className="max-h-[150px] space-y-1.5 overflow-y-auto">
+                          {exportSummary.routes.map((r) => (
+                            <div
+                              key={r.id}
+                              className={`flex items-center justify-between rounded-md px-2.5 py-1.5 text-[11.5px] ${
+                                isDark ? "bg-[#262626]" : "bg-[#F8FAFC]"
+                              }`}
+                            >
+                              <span className="font-mono font-semibold text-[#3758F9]">
+                                {r.route}
+                              </span>
+                              <span className="text-[11px] opacity-70">
+                                {r.visibleCount} sections
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {selectedDestination === "git" && (
+                <div
+                  className={`rounded-xl border p-4 ${
+                    isDark
+                      ? "border-[#2D2D2D] bg-[#141414]"
+                      : "border-[#E4EAEE] bg-[#F8FAFC]"
+                  }`}
+                >
+                  {ghLoading && !ghUser ? (
+                    <div className="py-6 text-center text-[12.5px] opacity-70">
+                      Checking GitHub connection...
+                    </div>
+                  ) : !ghUser ? (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[13.5px] font-bold">
+                            Connect your GitHub Account
+                          </div>
+                          <div
+                            className={`text-[12px] ${
+                              isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                            }`}
+                          >
+                            Push directly to any personal repository or GitHub Organization you belong to.
+                          </div>
+                        </div>
+                        <a
+                          href="https://github.com/settings/tokens/new?scopes=repo,read:org&description=ShuffleKit+Export"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg border border-[#3758F9]/40 bg-[#3758F9]/10 px-3 py-1.5 text-[11.5px] font-semibold text-[#3758F9] hover:bg-[#3758F9] hover:text-white"
+                        >
+                          Generate GitHub Token ↗
+                        </a>
+                      </div>
+
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="password"
+                          value={ghTokenInput}
+                          onChange={(e) => setGhTokenInput(e.target.value)}
+                          placeholder="Paste GitHub Personal Access Token (ghp_... or github_pat_...)"
+                          className={inputCls}
+                        />
+                        <button
+                          type="button"
+                          disabled={ghConnecting || !ghTokenInput.trim()}
+                          onClick={handleConnectGitHub}
+                          className="shrink-0 rounded-lg bg-[#3758F9] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#2847E0] disabled:opacity-50"
+                        >
+                          {ghConnecting ? "Connecting..." : "Connect GitHub"}
+                        </button>
+                      </div>
+                      <p className="text-[11px] opacity-65">
+                        Required scopes: <code className="font-mono">repo</code> (plus{" "}
+                        <code className="font-mono">read:org</code> for organization repositories). Stored securely in an HTTP-only cookie.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-3 dark:border-white/10">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={ghUser.avatarUrl}
+                            alt={ghUser.login}
+                            className="h-8 w-8 rounded-full border border-black/10"
+                          />
+                          <div>
+                            <div className="text-[13px] font-bold">
+                              {ghUser.name}
+                            </div>
+                            <div className="text-[11.5px] opacity-70">
+                              @{ghUser.login} · Pushing as{" "}
+                              <span className="font-semibold text-[#3758F9]">
+                                {selectedFormat.toUpperCase()}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={loadGitHubSession}
+                            disabled={ghLoading}
+                            className={`rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold ${
+                              isDark
+                                ? "border-[#333] bg-[#222] hover:bg-[#2C2C2C]"
+                                : "border-[#CBD5E1] bg-white hover:bg-[#F1F5F9]"
+                            }`}
+                          >
+                            {ghLoading ? "Refreshing..." : "Refresh"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDisconnectGitHub}
+                            className="rounded-lg border border-[#DF3C4B]/40 bg-[#DF3C4B]/10 px-2.5 py-1 text-[11.5px] font-semibold text-[#DF3C4B] hover:bg-[#DF3C4B] hover:text-white"
+                          >
+                            Disconnect
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Owner / Org + Mode */}
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider opacity-70">
+                            Account / Organization
+                          </label>
+                          <select
+                            value={ghSelectedOwner}
+                            onChange={(e) => setGhSelectedOwner(e.target.value)}
+                            className={inputCls}
+                          >
+                            {ghOwners.map((owner) => (
+                              <option key={owner.login} value={owner.login}>
+                                {owner.type === "org"
+                                  ? `Org: ${owner.login}`
+                                  : `Personal: @${owner.login}`}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider opacity-70">
+                            Repository Mode
+                          </label>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setGhRepoMode("new")}
+                              className={`rounded-lg py-2 text-[12px] font-semibold transition-colors ${
+                                ghRepoMode === "new"
+                                  ? "bg-[#3758F9] text-white"
+                                  : isDark
+                                    ? "bg-[#222] text-[#CCC]"
+                                    : "border border-[#CBD5E1] bg-white text-[#334155]"
+                              }`}
+                            >
+                              + Create New
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setGhRepoMode("existing")}
+                              className={`rounded-lg py-2 text-[12px] font-semibold transition-colors ${
+                                ghRepoMode === "existing"
+                                  ? "bg-[#3758F9] text-white"
+                                  : isDark
+                                    ? "bg-[#222] text-[#CCC]"
+                                    : "border border-[#CBD5E1] bg-white text-[#334155]"
+                              }`}
+                            >
+                              Existing ({ownerRepos.length})
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Repo & Branch */}
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {ghRepoMode === "new" ? (
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider opacity-70">
+                              New Repository Name
+                            </label>
+                            <input
+                              type="text"
+                              value={ghNewRepoName}
+                              onChange={(e) => setGhNewRepoName(e.target.value)}
+                              placeholder={exportSummary.slug}
+                              className={inputCls}
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider opacity-70">
+                              Select Repository
+                            </label>
+                            <select
+                              value={ghSelectedRepo}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setGhSelectedRepo(val);
+                                const found = ownerRepos.find(
+                                  (r) => r.name === val
+                                );
+                                if (found) setGhBranch(found.defaultBranch || "main");
+                              }}
+                              className={inputCls}
+                            >
+                              {ownerRepos.length === 0 ? (
+                                <option value="">No repositories in this account</option>
+                              ) : (
+                                ownerRepos.map((r) => (
+                                  <option key={r.fullName} value={r.name}>
+                                    {r.name} {r.private ? "(Private)" : "(Public)"}
+                                  </option>
+                                ))
+                              )}
+                            </select>
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider opacity-70">
+                            Target Branch
+                          </label>
+                          <input
+                            type="text"
+                            value={ghBranch}
+                            onChange={(e) => setGhBranch(e.target.value)}
+                            placeholder="main"
+                            className={inputCls}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider opacity-70">
+                            Commit Message
+                          </label>
+                          <input
+                            type="text"
+                            value={ghCommitMsg}
+                            onChange={(e) => setGhCommitMsg(e.target.value)}
+                            placeholder="Export site from ShuffleKit"
+                            className={inputCls}
+                          />
+                        </div>
+                        {ghRepoMode === "new" && (
+                          <div className="flex items-end pb-1.5">
+                            <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium">
+                              <input
+                                type="checkbox"
+                                checked={ghIsPrivate}
+                                onChange={(e) => setGhIsPrivate(e.target.checked)}
+                                className="h-4 w-4 rounded border-gray-300 text-[#3758F9]"
+                              />
+                              Private repository
+                            </label>
+                          </div>
+                        )}
+                      </div>
+
+                      {ghResult && (
+                        <div className="rounded-lg border border-[#10B981]/40 bg-[#10B981]/10 px-3.5 py-2.5 text-[12px] text-[#10B981]">
+                          <div className="font-semibold">
+                            Pushed {ghResult.fileCount} files to {ghResult.repoFullName} ({ghResult.branch})
+                          </div>
+                          <div className="mt-1 flex flex-wrap gap-3 text-[11.5px] underline">
+                            <a
+                              href={ghResult.repoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Open Repository ↗
+                            </a>
+                            {ghResult.commitUrl && (
+                              <a
+                                href={ghResult.commitUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                View Commit ↗
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {selectedDestination === "figma" && (
+                <div
+                  className={`rounded-xl border p-4 ${
+                    isDark
+                      ? "border-[#2D2D2D] bg-[#141414]"
+                      : "border-[#E4EAEE] bg-[#F8FAFC]"
+                  }`}
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[13.5px] font-bold">
+                        Send Pages to Figma
+                      </div>
+                      <div
+                        className={`text-[11.5px] ${
+                          isDark ? "text-[#8C8C8C]" : "text-[#64748B]"
+                        }`}
+                      >
+                        Copy any page SVG and paste directly onto a Figma canvas (Ctrl/Cmd+V), or download the Figma Package with a built-in importer plugin for all pages.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={figmaLoading}
+                      onClick={() => {
+                        setFigmaBundle(null);
+                        setTimeout(() => ensureFigmaBundle(), 0);
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold ${
+                        isDark
+                          ? "border-[#333] bg-[#222] hover:bg-[#2C2C2C]"
+                          : "border-[#CBD5E1] bg-white hover:bg-[#F1F5F9]"
+                      }`}
+                    >
+                      {figmaLoading ? "Rendering..." : "Refresh Pages"}
+                    </button>
+                  </div>
+
+                  {figmaLoading ? (
+                    <div className="py-6 text-center text-[12.5px] opacity-70">
+                      Rendering canvas pages into editable Figma layers &amp; SVGs...
+                    </div>
+                  ) : figmaBundle ? (
+                    <div className="space-y-2">
+                      {figmaBundle.pages.map((page) => (
+                        <div
+                          key={page.id}
+                          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 ${
+                            isDark
+                              ? "border-[#2A2A2A] bg-[#1C1C1C]"
+                              : "border-[#E2E8F0] bg-white"
+                          }`}
+                        >
+                          <div>
+                            <div className="text-[12.5px] font-semibold">
+                              {page.name}
+                            </div>
+                            <div className="text-[11px] opacity-70">
+                              {page.width} × {page.height}px · {page.sectionCount} sections · {page.svgFilename}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyPageSvgForFigma(page.id)}
+                            className="rounded-lg bg-[#3758F9]/15 px-3 py-1.5 text-[11.5px] font-semibold text-[#3758F9] hover:bg-[#3758F9] hover:text-white"
+                          >
+                            {figmaCopiedPageId === page.id
+                              ? "Copied! Paste in Figma"
+                              : "Copy SVG for Figma"}
+                          </button>
                         </div>
                       ))}
                     </div>
-                  </div>
+                  ) : (
+                    <div className="py-4 text-center text-[12px] opacity-70">
+                      Add at least one visible section to preview Figma pages.
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
 
               {exportError && (
                 <div className="rounded-lg border border-[#DF3C4B]/40 bg-[#DF3C4B]/10 px-3.5 py-2 text-[12px] font-medium text-[#DF3C4B]">
@@ -509,7 +1321,13 @@ export function EditorModals({
 
               {exportDoneInfo && (
                 <div className="rounded-lg border border-[#10B981]/40 bg-[#10B981]/10 px-3.5 py-2 text-[12px] font-medium text-[#10B981]">
-                  {exportDoneInfo} — Run <code className="font-mono">npm install &amp;&amp; npm run dev</code> inside the extracted folder.
+                  {exportDoneInfo}
+                  {selectedFormat !== "html" && selectedDestination === "zip" && (
+                    <>
+                      {" "}
+                      — Run <code className="font-mono">npm install &amp;&amp; npm run dev</code> inside the extracted folder.
+                    </>
+                  )}
                 </div>
               )}
 
@@ -524,6 +1342,7 @@ export function EditorModals({
                 >
                   Clear Canvas
                 </button>
+
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -536,20 +1355,65 @@ export function EditorModals({
                   >
                     Close
                   </button>
-                  <button
-                    type="button"
-                    data-testid="download-nextjs-zip-btn"
-                    disabled={exportingZip || exportSummary.totalVisible === 0}
-                    onClick={handleDownloadNextJsZip}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#3758F9] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#2847E0] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <ZipProviderIcon width={15} height={15} />
-                    <span>
-                      {exportingZip
-                        ? exportProgress || "Bundling Next.js ZIP..."
-                        : "Download Next.js (.tsx) ZIP"}
-                    </span>
-                  </button>
+
+                  {selectedDestination === "zip" && (
+                    <button
+                      type="button"
+                      data-testid="download-export-zip-btn"
+                      disabled={exportingZip || exportSummary.totalVisible === 0}
+                      onClick={handleDownloadZip}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#3758F9] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#2847E0] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <ZipProviderIcon width={15} height={15} />
+                      <span>
+                        {exportingZip
+                          ? exportProgress || "Bundling ZIP..."
+                          : selectedFormat === "jsx"
+                            ? "Download Next.js (.jsx) ZIP"
+                            : selectedFormat === "html"
+                              ? "Download Static HTML ZIP"
+                              : "Download Next.js (.tsx) ZIP"}
+                      </span>
+                    </button>
+                  )}
+
+                  {selectedDestination === "git" && ghUser && (
+                    <button
+                      type="button"
+                      data-testid="push-github-btn"
+                      disabled={ghPushing || exportSummary.totalVisible === 0}
+                      onClick={handlePushToGitHub}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#3758F9] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#2847E0] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <GitProviderIcon width={15} height={15} />
+                      <span>
+                        {ghPushing
+                          ? exportProgress || "Pushing to GitHub..."
+                          : `Push ${selectedFormat.toUpperCase()} to GitHub`}
+                      </span>
+                    </button>
+                  )}
+
+                  {selectedDestination === "figma" && (
+                    <button
+                      type="button"
+                      data-testid="download-figma-zip-btn"
+                      disabled={
+                        figmaLoading ||
+                        exportingZip ||
+                        exportSummary.totalVisible === 0
+                      }
+                      onClick={handleDownloadFigmaZip}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#3758F9] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#2847E0] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <FigmaProviderIcon width={15} height={15} />
+                      <span>
+                        {exportingZip
+                          ? "Packaging Figma ZIP..."
+                          : "Download Figma Package (.zip)"}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

@@ -1,8 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import ts from "typescript";
 import { sanitizeSiteConfig } from "@/lib/ssrState";
 import { buildTokenStyle, getFontPairing } from "@/lib/tokens";
 import { SiteConfig, SitePage } from "@/types/shufflekit";
+
+export type ExportNextJsFormat = "tsx" | "jsx";
 
 interface SectionMeta {
   importPath: string;
@@ -2502,7 +2505,20 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
 `;
 }
 
-function generateCleanTailwindConfig(): string {
+function generateCleanTailwindConfig(format: ExportNextJsFormat = "tsx"): string {
+  if (format === "jsx") {
+    return `/** @type {import('tailwindcss').Config} */
+const config = {
+  content: ["./src/**/*.{js,jsx,mdx}"],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+};
+
+export default config;
+`;
+  }
   return `import type { Config } from "tailwindcss";
 
 const config: Config = {
@@ -2523,7 +2539,8 @@ function generatePackageJson(
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   },
-  detectedPackages: Set<string>
+  detectedPackages: Set<string>,
+  format: ExportNextJsFormat = "tsx"
 ): string {
   const deps: Record<string, string> = {};
   const allRootDeps = rootPkg.dependencies ?? {};
@@ -2540,17 +2557,22 @@ function generatePackageJson(
 
   const devDeps: Record<string, string> = {};
   const rootDevDeps = rootPkg.devDependencies ?? {};
-  for (const pkg of [
-    "@types/node",
-    "@types/react",
-    "@types/react-dom",
-    "autoprefixer",
-    "eslint",
-    "eslint-config-next",
-    "postcss",
-    "tailwindcss",
-    "typescript",
-  ]) {
+  const devList =
+    format === "jsx"
+      ? ["autoprefixer", "eslint", "eslint-config-next", "postcss", "tailwindcss"]
+      : [
+          "@types/node",
+          "@types/react",
+          "@types/react-dom",
+          "autoprefixer",
+          "eslint",
+          "eslint-config-next",
+          "postcss",
+          "tailwindcss",
+          "typescript",
+        ];
+
+  for (const pkg of devList) {
     if (rootDevDeps[pkg]) devDeps[pkg] = rootDevDeps[pkg];
   }
 
@@ -2573,7 +2595,11 @@ function generatePackageJson(
   );
 }
 
-function generateReadme(siteName: string, pages: SitePage[]): string {
+function generateReadme(
+  siteName: string,
+  pages: SitePage[],
+  format: ExportNextJsFormat = "tsx"
+): string {
   const pageList = pages
     .map((p) => {
       const segs = pageFilenameToRouteSegments(p.filename);
@@ -2582,9 +2608,14 @@ function generateReadme(siteName: string, pages: SitePage[]): string {
     })
     .join("\n");
 
+  const stackLabel =
+    format === "jsx"
+      ? "Next.js (App Router + JavaScript JSX)"
+      : "Next.js (App Router + TypeScript TSX)";
+
   return `# ${siteName}
 
-Next.js (App Router + TypeScript TSX) project exported from canvas.
+${stackLabel} project exported from canvas.
 
 ## Pages Included
 ${pageList}
@@ -2616,6 +2647,7 @@ export interface ExportNextJsBundle {
   filename: string;
   files: Record<string, string>;
   assets: ExportAssetItem[];
+  assetUrlMap: Record<string, string>;
   pageCount: number;
   sectionCount: number;
 }
@@ -2882,9 +2914,24 @@ function rewriteAssetUrlsInValue<T>(
   return value;
 }
 
+function convertTsToJsSource(source: string, isTsx: boolean): string {
+  const result = ts.transpileModule(source, {
+    fileName: isTsx ? "module.tsx" : "module.ts",
+    compilerOptions: {
+      jsx: isTsx ? ts.JsxEmit.Preserve : ts.JsxEmit.None,
+      target: ts.ScriptTarget.ESNext,
+      module: ts.ModuleKind.ESNext,
+      removeComments: false,
+      esModuleInterop: true,
+    },
+  });
+  return result.outputText.replace(/\n{3,}/g, "\n\n");
+}
+
 export async function buildNextJsExportBundle(
   rawConfig: SiteConfig,
-  projectName?: string
+  projectName?: string,
+  format: ExportNextJsFormat = "tsx"
 ): Promise<ExportNextJsBundle> {
   const rootDir = process.cwd();
   const sanitized = sanitizeSiteConfig(rawConfig, (id) =>
@@ -3164,10 +3211,61 @@ export async function buildNextJsExportBundle(
   files["package.json"] = generatePackageJson(
     projectSlug,
     rootPkg,
-    externalPackages
+    externalPackages,
+    format
   );
 
-  files["next.config.ts"] = `import type { NextConfig } from "next";
+  if (format === "jsx") {
+    files["next.config.mjs"] = `/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    unoptimized: true,
+  },
+};
+
+export default nextConfig;
+`;
+    files["tailwind.config.mjs"] = generateCleanTailwindConfig("jsx");
+    files["jsconfig.json"] = JSON.stringify(
+      {
+        compilerOptions: {
+          paths: {
+            "@/*": ["./src/*"],
+          },
+        },
+      },
+      null,
+      2
+    ) + "\n";
+
+    try {
+      files["postcss.config.mjs"] = await fs.readFile(
+        path.join(rootDir, "postcss.config.mjs"),
+        "utf8"
+      );
+    } catch {
+      // optional
+    }
+
+    files["eslint.config.mjs"] = `import { dirname } from "path";
+import { fileURLToPath } from "url";
+import { FlatCompat } from "@eslint/eslintrc";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+const compat = new FlatCompat({
+  baseDirectory: __dirname,
+});
+
+const eslintConfig = [
+  ...compat.extends("next/core-web-vitals"),
+];
+
+export default eslintConfig;
+`;
+  } else {
+    files["next.config.ts"] = `import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
@@ -3178,30 +3276,56 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 `;
 
-  files["tailwind.config.ts"] = generateCleanTailwindConfig();
+    files["tailwind.config.ts"] = generateCleanTailwindConfig("tsx");
 
-  for (const cfgFile of [
-    "tsconfig.json",
-    "postcss.config.mjs",
-    "eslint.config.mjs",
-  ]) {
-    try {
-      files[cfgFile] = await fs.readFile(path.join(rootDir, cfgFile), "utf8");
-    } catch {
-      // optional
+    for (const cfgFile of [
+      "tsconfig.json",
+      "postcss.config.mjs",
+      "eslint.config.mjs",
+    ]) {
+      try {
+        files[cfgFile] = await fs.readFile(path.join(rootDir, cfgFile), "utf8");
+      } catch {
+        // optional
+      }
     }
   }
 
   files[".gitignore"] =
     `# dependencies\n/node_modules\n/.pnp\n.pnp.*\n\n# next.js\n/.next/\n/out/\n\n# production\n/build\n\n# misc\n.DS_Store\n*.pem\nnpm-debug.log*\n.env*.local\n.vercel\n*.tsbuildinfo\nnext-env.d.ts\n`;
-  files["README.md"] = generateReadme(effectiveName, pages);
+  files["README.md"] = generateReadme(effectiveName, pages, format);
+
+  let finalFiles = files;
+  if (format === "jsx") {
+    finalFiles = {};
+    for (const [filePath, fileContent] of Object.entries(files)) {
+      if (filePath === "src/types/shufflekit.ts") {
+        continue;
+      }
+      if (filePath.endsWith(".tsx") || filePath.endsWith(".ts")) {
+        const isTsx = filePath.endsWith(".tsx");
+        const converted = convertTsToJsSource(fileContent, isTsx);
+        const trimmed = converted.trim();
+        if (!trimmed || trimmed === "export {};") {
+          continue;
+        }
+        const jsPath = isTsx
+          ? filePath.replace(/\.tsx$/, ".jsx")
+          : filePath.replace(/\.ts$/, ".js");
+        finalFiles[jsPath] = converted;
+      } else {
+        finalFiles[filePath] = fileContent;
+      }
+    }
+  }
 
   const totalSections = pages.reduce((sum, p) => sum + p.sections.length, 0);
 
   return {
-    filename: `${projectSlug}-nextjs-tsx.zip`,
-    files,
+    filename: `${projectSlug}-nextjs-${format}.zip`,
+    files: finalFiles,
     assets,
+    assetUrlMap: Object.fromEntries(assetUrlMap),
     pageCount: pages.length,
     sectionCount: totalSections,
   };
