@@ -71,6 +71,33 @@ function findIndexPage(pages: SitePage[]): SitePage {
   );
 }
 
+function findExistingSectionData(
+  config: SiteConfig,
+  sectionId: string
+): Record<string, unknown> | undefined {
+  const { pages, activePageId } = resolveConfigPages(config);
+  const indexPage = findIndexPage(pages);
+  const activePage = pages.find((p) => p.id === activePageId);
+  const searchOrder: SitePage[] = [
+    indexPage,
+    ...(activePage && activePage.id !== indexPage.id ? [activePage] : []),
+    ...pages.filter((p) => p.id !== indexPage.id && p.id !== activePageId),
+  ];
+
+  for (const page of searchOrder) {
+    const match = page.sections.find(
+      (s) =>
+        s.sectionId === sectionId &&
+        s.data &&
+        Object.keys(s.data).length > 0
+    );
+    if (match?.data) {
+      return JSON.parse(JSON.stringify(match.data)) as Record<string, unknown>;
+    }
+  }
+  return undefined;
+}
+
 function syncSharedHeaderFooterFromIndex(
   prevConfig: SiteConfig,
   nextConfig: SiteConfig
@@ -565,11 +592,13 @@ export const useEditorStore = create<EditorStoreState>()(
         const newUid = createUid();
         get().commitConfig((prev) => {
           const next = [...prev.sections];
+          const existingData = findExistingSectionData(prev, entry.id);
           const item: PageSectionInstance = {
             uid: newUid,
             sectionId: entry.id,
             locked: false,
             hidden: false,
+            ...(existingData ? { data: existingData } : {}),
           };
           if (targetUid && targetUid !== "__end__") {
             const targetIdx = prev.sections.findIndex((s) => s.uid === targetUid);
@@ -846,6 +875,9 @@ export const useEditorStore = create<EditorStoreState>()(
               ...templateHeader,
               uid: createUid(),
               hidden: false,
+              data: templateHeader.data
+                ? JSON.parse(JSON.stringify(templateHeader.data))
+                : undefined,
             });
           }
           if (templateFooter) {
@@ -853,6 +885,9 @@ export const useEditorStore = create<EditorStoreState>()(
               ...templateFooter,
               uid: createUid(),
               hidden: false,
+              data: templateFooter.data
+                ? JSON.parse(JSON.stringify(templateFooter.data))
+                : undefined,
             });
           }
 
@@ -889,6 +924,7 @@ export const useEditorStore = create<EditorStoreState>()(
           const clonedSections = source.sections.map((s) => ({
             ...s,
             uid: createUid(),
+            data: s.data ? JSON.parse(JSON.stringify(s.data)) : undefined,
           }));
           created = {
             id: makeUniqueUid("page"),
