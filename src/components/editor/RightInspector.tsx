@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Select from "@radix-ui/react-select";
 import * as Slider from "@radix-ui/react-slider";
@@ -25,6 +25,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { getSectionById } from "@/registry/sectionRegistry";
+import { getSectionSchema } from "@/lib/sectionSchemas";
 import { ThemeColorPickerCard } from "./ThemeColorPickerCard";
 import { ButtonCustomizerCard } from "./ButtonCustomizerCard";
 import { SectionContentInspector } from "./SectionContentInspector";
@@ -218,8 +220,6 @@ function InspectorBody({
   selectedSection,
   focusGroup,
   focusSignal,
-  activeTab,
-  onTabChange,
   onUpdateSettings,
   onPreviewFontPairing,
   onUpdateSectionData,
@@ -235,8 +235,6 @@ function InspectorBody({
   selectedSection: PageSectionInstance | null;
   focusGroup: InspectorFocusGroup;
   focusSignal: number;
-  activeTab: "section" | "styles";
-  onTabChange: (tab: "section" | "styles") => void;
   onUpdateSettings: (partial: Partial<SiteSettings>) => void;
   onPreviewFontPairing?: (previewId: FontPairingId | null) => void;
   onUpdateSectionData: (uid: string, patch: Record<string, unknown>) => void;
@@ -269,7 +267,12 @@ function InspectorBody({
     ? "text-[#E5E5E5] hover:bg-[#242424]/70"
     : "text-[#161E2E] hover:bg-[#F8FAFC]";
 
-  const showSectionEditor = Boolean(selectedSection && activeTab === "section");
+  const selectedEntry = selectedSection ? getSectionById(selectedSection.sectionId) : undefined;
+  const selectedSchema = selectedSection ? getSectionSchema(selectedSection.sectionId) : undefined;
+  const selectedTitle = selectedSchema?.title ?? selectedEntry?.name ?? "Section";
+  const hasSectionCustomData = Boolean(
+    selectedSection?.data && Object.keys(selectedSection.data).length > 0
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -279,89 +282,45 @@ function InspectorBody({
           isDark ? "border-[#262626]" : "border-[#EEF1F4]"
         }`}
       >
-        {selectedSection ? (
-          <div
-            role="tablist"
-            aria-label="Inspector mode"
-            className={`grid flex-1 grid-cols-2 rounded-lg p-0.5 ${
-              isDark ? "bg-[#262626]" : "bg-[#F1F5F9]"
-            }`}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "section"}
-              data-testid="inspector-tab-section"
-              onClick={() => onTabChange("section")}
-              className={`flex h-[30px] items-center justify-center gap-1.5 rounded-md text-[11.5px] font-bold transition-colors ${
-                activeTab === "section"
-                  ? isDark
-                    ? "bg-[#3758F9] text-white shadow-sm"
-                    : "bg-white text-[#3758F9] shadow-sm"
-                  : isDark
-                    ? "text-[#A3A3A3] hover:text-white"
-                    : "text-[#64748B] hover:text-[#161E2E]"
-              }`}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-current opacity-85" />
-              <span>Section</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "styles"}
-              data-testid="inspector-tab-styles"
-              onClick={() => onTabChange("styles")}
-              className={`flex h-[30px] items-center justify-center rounded-md text-[11.5px] font-bold transition-colors ${
-                activeTab === "styles"
-                  ? isDark
-                    ? "bg-[#383838] text-white shadow-sm"
-                    : "bg-white text-[#161E2E] shadow-sm"
-                  : isDark
-                    ? "text-[#A3A3A3] hover:text-white"
-                    : "text-[#64748B] hover:text-[#161E2E]"
-              }`}
-            >
-              <span>Site Styles</span>
-            </button>
-          </div>
-        ) : (
-          <h2
-            className={`px-1 text-[13px] font-bold uppercase tracking-[0.06em] ${
-              isDark ? "text-[#E5E5E5]" : "text-[#334155]"
-            }`}
-          >
-            Site Styles
-          </h2>
-        )}
+        <h2
+          className={`min-w-0 flex-1 truncate px-1 text-[13px] font-bold uppercase tracking-[0.06em] ${
+            isDark ? "text-[#E5E5E5]" : "text-[#334155]"
+          }`}
+        >
+          {selectedSection ? selectedTitle : "Site Styles"}
+        </h2>
 
-        {showCloseButton && onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close inspector"
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-              isDark
-                ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
-                : "text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#161E2E]"
-            }`}
-          >
-            <CloseModalIcon width={15} height={15} />
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {selectedSection && hasSectionCustomData && (
+            <AccordionResetButton onClick={() => onResetSectionData(selectedSection.uid)} />
+          )}
+
+          {showCloseButton && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close inspector"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                isDark
+                  ? "text-[#A3A3A3] hover:bg-[#2A2A2A] hover:text-white"
+                  : "text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#161E2E]"
+              }`}
+            >
+              <CloseModalIcon width={15} height={15} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Scrollable Content */}
       <div className="shuffle-scroll flex-1 overflow-y-auto">
-        {showSectionEditor && selectedSection ? (
+        {selectedSection ? (
           <SectionContentInspector
             theme={theme}
             instance={selectedSection}
             focusGroup={focusGroup}
             focusSignal={focusSignal}
             onUpdateData={onUpdateSectionData}
-            onResetData={onResetSectionData}
-            onSwitchToStyles={() => onTabChange("styles")}
           />
         ) : (
         <Accordion
@@ -1025,15 +984,6 @@ export function RightInspector({
 }: RightInspectorProps) {
   const isDark = theme === "dark";
   const [activeAccordion, setActiveAccordion] = useState<string>("color-palette");
-  const [activeTab, setActiveTab] = useState<"section" | "styles">("styles");
-
-  useEffect(() => {
-    if (selectedSection) {
-      setActiveTab("section");
-    } else {
-      setActiveTab("styles");
-    }
-  }, [selectedSection?.uid, focusSignal, selectedSection]);
 
   return (
     <>
@@ -1053,8 +1003,6 @@ export function RightInspector({
           selectedSection={selectedSection}
           focusGroup={focusGroup}
           focusSignal={focusSignal}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
           onUpdateSettings={onUpdateSettings}
           onPreviewFontPairing={onPreviewFontPairing}
           onUpdateSectionData={onUpdateSectionData}
@@ -1085,8 +1033,6 @@ export function RightInspector({
               selectedSection={selectedSection}
               focusGroup={focusGroup}
               focusSignal={focusSignal}
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
               onUpdateSettings={onUpdateSettings}
               onPreviewFontPairing={onPreviewFontPairing}
               onUpdateSectionData={onUpdateSectionData}

@@ -10,16 +10,12 @@ import {
   Link2,
   ListChecks,
   Plus,
-  RotateCcw,
   Sparkles,
   Trash2,
   Type,
   Upload,
 } from "lucide-react";
-import {
-  CATEGORY_LABELS,
-  getSectionById,
-} from "@/registry/sectionRegistry";
+import { getSectionById } from "@/registry/sectionRegistry";
 import {
   GROUP_LABELS,
   SchemaField,
@@ -52,8 +48,6 @@ interface SectionContentInspectorProps {
   focusGroup: InspectorFocusGroup;
   focusSignal: number;
   onUpdateData: (uid: string, patch: Record<string, unknown>) => void;
-  onResetData: (uid: string) => void;
-  onSwitchToStyles: () => void;
 }
 
 type GroupKey = Exclude<InspectorFocusGroup, "all">;
@@ -104,8 +98,8 @@ function ImageFieldControl({
     : "border-[#E4EAEE] bg-white text-[#161E2E] placeholder:text-[#94A3B8]";
 
   const btnCls = isDark
-    ? "border-[#333333] bg-[#242424] text-[#D4D4D4] hover:border-[#4B5563] hover:text-white"
-    : "border-[#E4EAEE] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white";
+    ? "border-[#303030] bg-[#222222] text-[#D4D4D4] hover:border-[#444444] hover:text-white"
+    : "border-[#E4EAEE] bg-white text-[#536387] hover:border-[#CBD5E1] hover:text-[#161E2E]";
 
   return (
     <div className="space-y-1.5">
@@ -267,8 +261,8 @@ function VideoFieldControl({
     : "border-[#E4EAEE] bg-white text-[#161E2E] placeholder:text-[#94A3B8]";
 
   const btnCls = isDark
-    ? "border-[#333333] bg-[#242424] text-[#D4D4D4] hover:border-[#4B5563] hover:text-white"
-    : "border-[#E4EAEE] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white";
+    ? "border-[#303030] bg-[#222222] text-[#D4D4D4] hover:border-[#444444] hover:text-white"
+    : "border-[#E4EAEE] bg-white text-[#536387] hover:border-[#CBD5E1] hover:text-[#161E2E]";
 
   return (
     <div className="space-y-1.5">
@@ -584,7 +578,7 @@ function ListFieldEditor({
             <div
               key={idx}
               className={`overflow-hidden rounded-lg border ${
-                isDark ? "border-[#303030] bg-[#222222]" : "border-[#E4EAEE] bg-[#F8FAFC]"
+                isDark ? "border-[#303030] bg-[#222222]" : "border-[#E4EAEE] bg-white"
               }`}
             >
               <div className="flex items-center justify-between gap-1 px-2.5 py-2">
@@ -673,14 +667,11 @@ export function SectionContentInspector({
   focusGroup,
   focusSignal,
   onUpdateData,
-  onResetData,
-  onSwitchToStyles,
 }: SectionContentInspectorProps) {
   const isDark = theme === "dark";
   const entry = getSectionById(instance.sectionId);
   const schema = useMemo(() => getSectionSchema(instance.sectionId), [instance.sectionId]);
   const data = instance.data ?? {};
-  const hasCustomData = Boolean(instance.data && Object.keys(instance.data).length > 0);
 
   const groupedFields = useMemo(() => {
     if (!schema) return [];
@@ -735,116 +726,71 @@ export function SectionContentInspector({
     : "text-[#161E2E] hover:bg-[#F8FAFC]";
 
   return (
-    <div className="flex flex-col">
-      {/* Selected Section Banner */}
-      <div
-        className={`border-b px-4 py-3 ${
-          isDark ? "border-[#262626] bg-[#222222]/60" : "border-[#EEF1F4] bg-[#F8FAFC]"
-        }`}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <span className="inline-block rounded bg-[#3758F9]/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#3758F9]">
-              {CATEGORY_LABELS[entry.category]}
-            </span>
-            <h3 className="mt-1 truncate text-[13px] font-bold">{schema.title}</h3>
-            <p className={`text-[11px] leading-snug ${isDark ? "text-[#9CA3AF]" : "text-[#64748B]"}`}>
-              {schema.subtitle}
-            </p>
-          </div>
-          {hasCustomData && (
-            <button
-              type="button"
-              onClick={() => onResetData(instance.uid)}
-              title="Reset section content to defaults"
-              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-semibold text-[#3758F9] hover:bg-[#3758F9]/12"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>Reset</span>
-            </button>
-          )}
-        </div>
-      </div>
+    <Accordion
+      type="single"
+      collapsible
+      value={openGroup}
+      onValueChange={setOpenGroup}
+    >
+      {groupedFields.map(({ group, label, fields }) => {
+        const isHighlighted = highlightedGroup === group;
+        return (
+          <AccordionItem
+            key={group}
+            value={group}
+            ref={(el) => {
+              groupRefs.current[group] = el;
+            }}
+            className={`${itemBorderCls} transition-colors duration-300 ${
+              isHighlighted
+                ? isDark
+                  ? "bg-[#3758F9]/10"
+                  : "bg-[#EEF2FF]/70"
+                : ""
+            }`}
+          >
+            <AccordionTrigger className={triggerCls}>
+              <GroupIcon group={group} />
+              <span className="truncate">{label}</span>
+            </AccordionTrigger>
+            <AccordionContent className="space-y-4">
+              {fields.map((field) => {
+                const currentValue =
+                  data[field.key] !== undefined ? data[field.key] : field.defaultValue;
 
-      {/* Grouped Editable Fields */}
-      <Accordion
-        type="single"
-        collapsible
-        value={openGroup}
-        onValueChange={setOpenGroup}
-      >
-        {groupedFields.map(({ group, label, fields }) => {
-          const isHighlighted = highlightedGroup === group;
-          return (
-            <div
-              key={group}
-              ref={(el) => {
-                groupRefs.current[group] = el;
-              }}
-              className={`transition-shadow duration-300 ${
-                isHighlighted ? "ring-2 ring-inset ring-[#3758F9]" : ""
-              }`}
-            >
-              <AccordionItem value={group} className={itemBorderCls}>
-                <AccordionTrigger className={triggerCls}>
-                  <GroupIcon group={group} />
-                  <span className="truncate">{label}</span>
-                </AccordionTrigger>
-                <AccordionContent className="space-y-4">
-                  {fields.map((field) => {
-                    const currentValue =
-                      data[field.key] !== undefined ? data[field.key] : field.defaultValue;
+                if (field.type === "list") {
+                  const listItems = Array.isArray(currentValue)
+                    ? (currentValue as Record<string, unknown>[])
+                    : [];
+                  return (
+                    <ListFieldEditor
+                      key={field.key}
+                      isDark={isDark}
+                      field={field}
+                      items={listItems}
+                      onChange={(nextItems) =>
+                        onUpdateData(instance.uid, { [field.key]: nextItems })
+                      }
+                    />
+                  );
+                }
 
-                    if (field.type === "list") {
-                      const listItems = Array.isArray(currentValue)
-                        ? (currentValue as Record<string, unknown>[])
-                        : [];
-                      return (
-                        <ListFieldEditor
-                          key={field.key}
-                          isDark={isDark}
-                          field={field}
-                          items={listItems}
-                          onChange={(nextItems) =>
-                            onUpdateData(instance.uid, { [field.key]: nextItems })
-                          }
-                        />
-                      );
+                return (
+                  <PrimitiveField
+                    key={field.key}
+                    isDark={isDark}
+                    field={field}
+                    value={currentValue}
+                    onChange={(nextVal) =>
+                      onUpdateData(instance.uid, { [field.key]: nextVal })
                     }
-
-                    return (
-                      <PrimitiveField
-                        key={field.key}
-                        isDark={isDark}
-                        field={field}
-                        value={currentValue}
-                        onChange={(nextVal) =>
-                          onUpdateData(instance.uid, { [field.key]: nextVal })
-                        }
-                      />
-                    );
-                  })}
-                </AccordionContent>
-              </AccordionItem>
-            </div>
-          );
-        })}
-      </Accordion>
-
-      {/* Footer Quick Action */}
-      <div className={`border-t px-4 py-3 ${itemBorderCls}`}>
-        <button
-          type="button"
-          onClick={onSwitchToStyles}
-          className={`flex h-[32px] w-full items-center justify-center rounded-lg border text-[11.5px] font-semibold transition-colors ${
-            isDark
-              ? "border-[#303030] bg-[#242424] text-[#D4D4D4] hover:text-white"
-              : "border-[#E4EAEE] bg-[#F8FAFC] text-[#475569] hover:text-[#161E2E]"
-          }`}
-        >
-          Back to Site Styles
-        </button>
-      </div>
-    </div>
+                  />
+                );
+              })}
+            </AccordionContent>
+          </AccordionItem>
+        );
+      })}
+    </Accordion>
   );
 }
