@@ -11,6 +11,7 @@ import {
 } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
 import styles from "./BodyTransformSection.module.css";
 
@@ -117,9 +118,13 @@ const TRANSFORMATIONS: TransformationItem[] = [
 function BeforeAfterCard({
   item,
   isAr,
+  beforeBadge,
+  afterBadge,
 }: {
   item: TransformationItem;
   isAr: boolean;
+  beforeBadge?: string;
+  afterBadge?: string;
 }) {
   const [splitPct, setSplitPct] = useState(50);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -159,10 +164,11 @@ function BeforeAfterCard({
     : `inset(0 ${100 - splitPct}% 0 0)`;
 
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-sk-focus="items">
       <div
         ref={frameRef}
         dir="ltr"
+        data-sk-focus="media"
         className={styles.compareFrame}
         aria-label={
           isAr
@@ -170,12 +176,10 @@ function BeforeAfterCard({
             : `${item.name} before and after comparison`
         }
       >
-        <Image
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={item.afterImage.src}
           alt={item.afterImage.alt}
-          width={item.afterImage.width}
-          height={item.afterImage.height}
-          sizes="(max-width: 959px) 92vw, 420px"
           className={styles.compareImg}
           draggable={false}
         />
@@ -184,12 +188,10 @@ function BeforeAfterCard({
           className={styles.beforeClipLayer}
           style={{ clipPath: beforeClip }}
         >
-          <Image
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             src={item.beforeImage.src}
             alt={item.beforeImage.alt}
-            width={item.beforeImage.width}
-            height={item.beforeImage.height}
-            sizes="(max-width: 959px) 92vw, 420px"
             className={styles.compareImg}
             draggable={false}
           />
@@ -200,13 +202,13 @@ function BeforeAfterCard({
           className={styles.pillBefore}
           style={isAr ? { left: "auto", right: 16 } : undefined}
         >
-          {isAr ? "قبل" : "BEFORE"}
+          {beforeBadge ?? (isAr ? "قبل" : "BEFORE")}
         </span>
         <span
           className={styles.pillAfter}
           style={isAr ? { right: "auto", left: 16 } : undefined}
         >
-          {isAr ? "بعد" : "AFTER"}
+          {afterBadge ?? (isAr ? "بعد" : "AFTER")}
         </span>
 
         <div
@@ -261,14 +263,65 @@ function BeforeAfterCard({
   );
 }
 
+interface BodyTransformData {
+  wordLeft?: string;
+  wordRight?: string;
+  beforeBadge?: string;
+  afterBadge?: string;
+  items?: Array<{
+    name?: string;
+    subtitle?: string;
+    deltaNum?: string;
+    deltaUnit?: string;
+    deltaLabel?: string;
+    beforeSrc?: string;
+    afterSrc?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function BodyTransformSection({ compact = false }: { compact?: boolean }) {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<BodyTransformData>();
   const { scrollContainerRef } = useCanvasScroll();
   const prefersReduced = useReducedMotion();
   const runwayRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageHeightPx, setStageHeightPx] = useState(900);
   const [stageWidthPx, setStageWidthPx] = useState(1366);
+
+  const wordLeft = str(sec.wordLeft) ?? (isAr ? "حقيقية" : "GENUINE");
+  const wordRight = str(sec.wordRight) ?? (isAr ? "نتائج" : "RESULTS");
+  const beforeBadge = str(sec.beforeBadge);
+  const afterBadge = str(sec.afterBadge);
+
+  const activeItems: TransformationItem[] =
+    Array.isArray(sec.items) && sec.items.length > 0
+      ? sec.items.map((item, idx) => {
+          const name = str(item.name) ?? `MEMBER ${idx + 1}`;
+          const subtitle = str(item.subtitle) ?? "Transformation result";
+          const deltaNum = str(item.deltaNum) ?? "-8";
+          const deltaUnit = typeof item.deltaUnit === "string" ? item.deltaUnit : "kg";
+          const deltaLabel = str(item.deltaLabel) ?? "WEIGHT";
+          const beforeSrc = str(item.beforeSrc) ?? "/images/C1L73jv5kSygRY7CLsvDz5CD8.png";
+          const afterSrc = str(item.afterSrc) ?? "/images/6SCzegXOUU039IxoWekc8Npd0A.png";
+          return {
+            id: `transform-${idx}-${name}`,
+            name,
+            nameAr: name,
+            subtitle,
+            subtitleAr: subtitle,
+            deltaNum,
+            deltaUnit,
+            deltaUnitAr: deltaUnit,
+            deltaLabel,
+            deltaLabelAr: deltaLabel,
+            beforeImage: { src: beforeSrc, width: 1536, height: 1536, alt: `${name} before` },
+            afterImage: { src: afterSrc, width: 1536, height: 1536, alt: `${name} after` },
+          };
+        })
+      : TRANSFORMATIONS;
 
   const scrollYProgress = useMotionValue(0);
 
@@ -346,37 +399,49 @@ export function BodyTransformSection({ compact = false }: { compact?: boolean })
       <div ref={stageRef} className={styles.desktopStage}>
         <div className={styles.spotlightBeam} aria-hidden="true" />
 
-        <div className={styles.splitHeadlineWrap} dir="ltr" aria-hidden="true">
+        <div className={styles.splitHeadlineWrap} dir="ltr" data-sk-focus="text" aria-hidden="true">
           <motion.span className={styles.splitWord} style={{ x: leftWordX }}>
-            {isAr ? "حقيقية" : "GENUINE"}
+            {wordLeft}
           </motion.span>
           <motion.span className={styles.splitWord} style={{ x: rightWordX }}>
-            {isAr ? "نتائج" : "RESULTS"}
+            {wordRight}
           </motion.span>
         </div>
 
         <h2 className={styles.srOnly}>
-          {t("نتائج حقيقية — قبل وبعد", "Genuine Results — Before and After")}
+          {`${wordLeft} ${wordRight}`}
         </h2>
 
         <motion.div
           className={styles.desktopCardsColumn}
           style={{ y: cardsY, opacity: cardsOpacity }}
         >
-          {TRANSFORMATIONS.map((item) => (
-            <BeforeAfterCard key={item.id} item={item} isAr={isAr} />
+          {activeItems.map((item) => (
+            <BeforeAfterCard
+              key={item.id}
+              item={item}
+              isAr={isAr}
+              beforeBadge={beforeBadge}
+              afterBadge={afterBadge}
+            />
           ))}
         </motion.div>
       </div>
 
       <div className={styles.mobileStage}>
         <div className={styles.spotlightBeam} aria-hidden="true" />
-        <h2 className={styles.mobileHeading}>
-          {t("نتائج حقيقية", "GENUINE RESULTS")}
+        <h2 className={styles.mobileHeading} data-sk-focus="text">
+          {`${wordLeft} ${wordRight}`}
         </h2>
         <div className={styles.mobileCardsStack}>
-          {TRANSFORMATIONS.map((item) => (
-            <BeforeAfterCard key={item.id} item={item} isAr={isAr} />
+          {activeItems.map((item) => (
+            <BeforeAfterCard
+              key={item.id}
+              item={item}
+              isAr={isAr}
+              beforeBadge={beforeBadge}
+              afterBadge={afterBadge}
+            />
           ))}
         </div>
       </div>

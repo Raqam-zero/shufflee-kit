@@ -1,15 +1,32 @@
 "use client";
 
 import React, { useState } from "react";
-import { type NavbarProps, useNavbarScrolled } from "./types";
+import { type NavbarNavItem, type NavbarProps, useNavbarScrolled } from "./types";
 
-const NAV_LINKS = ["Shop", "Journal", "About", "Gift cards", "Help"] as const;
+const DEFAULT_LINKS: NavbarNavItem[] = [
+  { label: "Shop", href: "#sorbet-shop" },
+  { label: "Journal", href: "#sorbet-journal" },
+  { label: "About", href: "#sorbet-about" },
+  { label: "Gift cards", href: "#sorbet-gift-cards" },
+  { label: "Help", href: "#sorbet-help" },
+];
 
-export function Navbar04({ scrollContainerRef, brandName, ctaLabel }: NavbarProps) {
+export function Navbar04({
+  scrollContainerRef,
+  brandName,
+  ctaLabel,
+  ctaHref,
+  logoImage,
+  navLinks,
+  badgeText,
+}: NavbarProps) {
   const scrolled = useNavbarScrolled(scrollContainerRef, 16);
   const [mobileOpen, setMobileOpen] = useState(false);
   const logoText = brandName || "Sorbet";
   const actionText = ctaLabel || "Bag";
+  const actionHref = ctaHref || "#sorbet-bag";
+  const badge = badgeText !== undefined ? badgeText : "0";
+  const links = navLinks && navLinks.length > 0 ? navLinks : DEFAULT_LINKS;
 
   return (
     <header
@@ -24,9 +41,15 @@ export function Navbar04({ scrollContainerRef, brandName, ctaLabel }: NavbarProp
         <a
           href="#sorbet-top"
           data-fm-brand=""
+          data-sk-focus={logoImage ? "media" : "text"}
           className="font-[family-name:var(--font-playfair)] text-[26px] font-semibold italic leading-none text-[#FFF6EA]"
         >
-          {logoText}
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={logoImage} alt={logoText} className="h-8 w-auto max-w-[140px] object-contain" />
+          ) : (
+            logoText
+          )}
         </a>
 
         {/* Center links */}
@@ -34,22 +57,22 @@ export function Navbar04({ scrollContainerRef, brandName, ctaLabel }: NavbarProp
           aria-label="Sorbet Navigation"
           className="hidden items-center gap-[32px] md:flex"
         >
-          {NAV_LINKS.map((item) => (
+          {links.map((item, idx) => (
             <a
-              key={item}
-              href={`#sorbet-${item.toLowerCase().replace(/\s+/g, "-")}`}
+              key={`${item.label}-${idx}`}
+              href={item.href || "#"}
               data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[13.5px] font-semibold text-[#FFF6EA] transition-opacity hover:opacity-80"
             >
-              {item}
+              {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Right CTA: Bag pill with cream fill, black outline, dark 0 badge */}
+        {/* Right CTA: Bag pill with cream fill, black outline, dark badge */}
         <div className="flex items-center gap-3">
           <a
-            href="#sorbet-bag"
+            href={actionHref}
             data-fm-cta=""
             className="inline-flex h-[42px] items-center gap-2.5 rounded-full border-[1.5px] border-black bg-[#FFF6EA] pl-4 pr-1.5 font-[family-name:var(--font-inter)] text-[13.5px] font-semibold text-black transition-transform hover:scale-[1.02]"
           >
@@ -58,7 +81,7 @@ export function Navbar04({ scrollContainerRef, brandName, ctaLabel }: NavbarProp
               data-sk-btn-badge=""
               className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-black text-[12px] font-semibold text-[#FFF6EA]"
             >
-              0
+              {badge}
             </span>
           </a>
 
@@ -80,15 +103,15 @@ export function Navbar04({ scrollContainerRef, brandName, ctaLabel }: NavbarProp
       {mobileOpen && (
         <div className="border-t border-white/15 bg-[#DE2126] px-5 py-4 md:hidden">
           <nav className="flex flex-col gap-3">
-            {NAV_LINKS.map((item) => (
+            {links.map((item, idx) => (
               <a
-                key={item}
-                href={`#sorbet-${item.toLowerCase().replace(/\s+/g, "-")}`}
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
                 data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[14px] font-semibold text-[#FFF6EA]"
               >
-                {item}
+                {item.label}
               </a>
             ))}
           </nav>

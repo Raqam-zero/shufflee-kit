@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { useSiteConfig } from "@/context/SiteConfigContext";
+import { useSectionData, useSiteConfig } from "@/context/SiteConfigContext";
 import styles from "./HeaderWrapper.module.css";
+import type { NavbarNavItem, NavbarProps } from "./types";
 import { Navbar01 } from "./Navbar01";
 import { Navbar02 } from "./Navbar02";
 import { Navbar03 } from "./Navbar03";
@@ -19,11 +20,43 @@ import { Navbar13 } from "./Navbar13";
 import { Navbar14 } from "./Navbar14";
 import { Navbar15 } from "./Navbar15";
 
-function useUnifiedBrandProps() {
+function useUnifiedBrandProps(): NavbarProps {
   const { content } = useSiteConfig();
+  const sec = useSectionData<{
+    brandName?: string;
+    ctaLabel?: string;
+    ctaHref?: string;
+    logoImage?: string;
+    avatarImage?: string;
+    navLinks?: NavbarNavItem[];
+    announcementText?: string;
+    secondaryLabel?: string;
+    secondaryHref?: string;
+    badgeText?: string;
+    menuLabel?: string;
+  }>();
   return {
-    brandName: content.siteName || "StrongX",
-    ctaLabel: content.headerCtaLabel || "Join Now",
+    brandName:
+      typeof sec.brandName === "string" && sec.brandName.trim() !== ""
+        ? sec.brandName
+        : content.siteName || "StrongX",
+    ctaLabel:
+      typeof sec.ctaLabel === "string" && sec.ctaLabel.trim() !== ""
+        ? sec.ctaLabel
+        : content.headerCtaLabel || "Join Now",
+    ctaHref: typeof sec.ctaHref === "string" ? sec.ctaHref : undefined,
+    logoImage: typeof sec.logoImage === "string" && sec.logoImage ? sec.logoImage : undefined,
+    avatarImage:
+      typeof sec.avatarImage === "string" && sec.avatarImage ? sec.avatarImage : undefined,
+    navLinks: Array.isArray(sec.navLinks) ? sec.navLinks : undefined,
+    announcementText:
+      typeof sec.announcementText === "string" ? sec.announcementText : undefined,
+    secondaryLabel:
+      typeof sec.secondaryLabel === "string" ? sec.secondaryLabel : undefined,
+    secondaryHref:
+      typeof sec.secondaryHref === "string" ? sec.secondaryHref : undefined,
+    badgeText: typeof sec.badgeText === "string" ? sec.badgeText : undefined,
+    menuLabel: typeof sec.menuLabel === "string" ? sec.menuLabel : undefined,
     unified: true,
   };
 }

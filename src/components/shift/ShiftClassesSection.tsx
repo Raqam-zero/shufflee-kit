@@ -1,12 +1,47 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { SHIFT_CLASSES } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
+interface ShiftClassCardItem {
+  name: string;
+  duration: string;
+  level: string;
+  shortDesc: string;
+  cardImage: string;
+}
+
+interface ShiftClassesData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  classes?: ShiftClassCardItem[];
+}
+
 export function ShiftClassesSection() {
+  const sec = useSectionData<ShiftClassesData>();
+  const eyebrow = sec.eyebrow ?? "(02) Group classes";
+  const heading = sec.heading ?? "Find your class";
+  const subtext =
+    sec.subtext ??
+    "Thirty sessions a week across six formats. Small groups, a coach on the floor, and your first class is on us.";
+  const ctaLabel = sec.ctaLabel ?? "All classes";
+  const ctaHref = sec.ctaHref ?? "#sh-timetable";
+  const classesList = sec.classes?.length
+    ? sec.classes
+    : SHIFT_CLASSES.map((c) => ({
+        name: c.name,
+        duration: c.duration,
+        level: c.level,
+        shortDesc: c.shortDesc,
+        cardImage: c.cardImage,
+      }));
+
   return (
     <section
       id="sh-classes"
@@ -19,31 +54,32 @@ export function ShiftClassesSection() {
     >
       <div className={styles.shContainer}>
         <div className={styles.shSplitHeader}>
-          <div>
+          <div data-sk-focus="text">
             <p
               className={`${styles.shEyebrow} mb-3`}
               style={{ color: "var(--color-accent, #ffd000)" }}
             >
-              (02) Group classes
+              {eyebrow}
             </p>
             <h2
               className={`${styles.shDisplay} text-[clamp(38px,5.6cqw,82px)] font-semibold leading-[0.92] tracking-[-0.03em]`}
             >
-              <AnimatedWords text="Find your class" startDelay={40} stepMs={48} />
+              <AnimatedWords key={heading} text={heading} startDelay={40} stepMs={48} />
             </h2>
           </div>
 
           <div className="max-w-[380px] space-y-5">
             <p
+              data-sk-focus="text"
               className="text-[15px] leading-[1.55]"
               style={{ color: "var(--color-muted, rgba(246,246,243,0.68))" }}
             >
-              Thirty sessions a week across six formats. Small groups, a coach on the
-              floor, and your first class is on us.
+              {subtext}
             </p>
             <a
-              href="#sh-timetable"
+              href={ctaHref}
               data-sk-btn="secondary"
+              data-sk-focus="buttons"
               style={{
                 borderColor: "var(--color-border, rgba(246,246,243,0.22))",
                 color: "var(--color-text, #f6f6f3)",
@@ -51,29 +87,27 @@ export function ShiftClassesSection() {
               }}
               className={`${styles.shPill} inline-flex items-center justify-center border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-80`}
             >
-              All classes
+              {ctaLabel}
             </a>
           </div>
         </div>
 
-        <div className={styles.shClassesGrid}>
-          {SHIFT_CLASSES.map((cls, idx) => (
+        <div data-sk-focus="items" className={styles.shClassesGrid}>
+          {classesList.map((cls, idx) => (
             <article
-              key={cls.slug}
+              key={`${cls.name}-${idx}`}
               style={{ "--sk-elem-delay": `${idx * 70}ms` } as React.CSSProperties}
               className={`${styles.shCard} group block`}
             >
               <div
+                data-sk-focus="media"
                 style={{ borderRadius: "min(var(--radius, 4px), 8px)" }}
                 className="relative mb-4 aspect-[325/400] w-full overflow-hidden bg-[#0d0f0f]"
               >
-                <Image
-                  src={cls.cardImage}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={cls.cardImage || SHIFT_CLASSES[idx % SHIFT_CLASSES.length].cardImage}
                   alt={cls.name}
-                  width={cls.cardWidth}
-                  height={cls.cardHeight}
-                  loading="eager"
-                  sizes="(max-width: 640px) 100vw, 25vw"
                   className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                 />
                 <span

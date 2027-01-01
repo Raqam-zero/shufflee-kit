@@ -1,12 +1,30 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { HS_PROGRAMS, type HsProgramItem } from "./heavysetData";
 import { HsPillButton, type HsPillVariant } from "./HeavysetPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
+
+interface HeavysetProgramsData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  programs?: Array<{
+    number?: string;
+    title?: string;
+    description?: string;
+    ctaLabel?: string;
+    image?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+const CARD_THEMES: HsProgramItem["theme"][] = ["dark", "volt", "orange", "bone"];
 
 function getCardAppearance(theme: HsProgramItem["theme"]): {
   cardStyle: React.CSSProperties;
@@ -68,9 +86,38 @@ function getCardAppearance(theme: HsProgramItem["theme"]): {
 }
 
 export function HeavysetProgramsSection() {
+  const sec = useSectionData<HeavysetProgramsData>();
   const deckRef = useRef<HTMLDivElement>(null);
   const { scrollContainerRef } = useCanvasScroll();
   const [deckProgress, setDeckProgress] = useState(0);
+
+  const eyebrowText = str(sec.eyebrow) ?? "[ 01 ] PROGRAMS";
+  const customHeading = str(sec.heading);
+  const subtextText =
+    str(sec.subtext) ??
+    "Four ways to train, all coached, all scalable. Mix and match with any Pro or Elite membership.";
+  const ctaText = str(sec.ctaLabel) ?? "All classes";
+  const ctaHref = str(sec.ctaHref) ?? "#hs-programs";
+
+  const activePrograms: HsProgramItem[] =
+    Array.isArray(sec.programs) && sec.programs.length > 0
+      ? sec.programs.map((p, idx) => {
+          const base = HS_PROGRAMS[idx % HS_PROGRAMS.length];
+          const title = str(p.title) ?? base.title;
+          return {
+            number: str(p.number) ?? `PROGRAM 0${idx + 1}`,
+            title,
+            description: str(p.description) ?? base.description,
+            ctaLabel: str(p.ctaLabel) ?? "Try a class",
+            image: str(p.image) ?? base.image,
+            imageAlt: `${title} training`,
+            imageWidth: base.imageWidth,
+            imageHeight: base.imageHeight,
+            theme: CARD_THEMES[idx % CARD_THEMES.length],
+            stickyTop: 100 + idx * 14,
+          };
+        })
+      : HS_PROGRAMS;
 
   useEffect(() => {
     const prefersReduced =
@@ -102,64 +149,80 @@ export function HeavysetProgramsSection() {
   }, [scrollContainerRef]);
 
   return (
-    <section className={`${styles.hsRoot} ${styles.hsSection}`}>
+    <section id="hs-programs" className={`${styles.hsRoot} ${styles.hsSection}`}>
       <div className={styles.hsContainer}>
         {/* Section Header */}
         <div className={styles.hsSectionHeader}>
-          <div>
+          <div data-sk-focus="text">
             <span
               className={`${styles.hsMonoLabel} block mb-4`}
               style={{ color: "var(--color-accent, #c6ff00)" }}
             >
-              [ 01 ] PROGRAMS
+              {eyebrowText}
             </span>
             <h2 className={styles.hsSectionHeading}>
-              <span
-                className={`${styles.hsBlurLine} block`}
-                style={{ color: "var(--color-text, #f5f5f0)" }}
-              >
-                <AnimatedWords text="PICK YOUR" startDelay={80} stepMs={55} />
-              </span>
-              <span
-                className={`${styles.hsBlurLine} block`}
-                style={{ color: "var(--color-accent, #c6ff00)" }}
-              >
-                <AnimatedWords text="POISON" startDelay={180} stepMs={55} />
-              </span>
+              {customHeading ? (
+                <span
+                  className={`${styles.hsBlurLine} block`}
+                  style={{ color: "var(--color-text, #f5f5f0)" }}
+                >
+                  <AnimatedWords key={customHeading} text={customHeading} startDelay={80} stepMs={55} />
+                </span>
+              ) : (
+                <>
+                  <span
+                    className={`${styles.hsBlurLine} block`}
+                    style={{ color: "var(--color-text, #f5f5f0)" }}
+                  >
+                    <AnimatedWords text="PICK YOUR" startDelay={80} stepMs={55} />
+                  </span>
+                  <span
+                    className={`${styles.hsBlurLine} block`}
+                    style={{ color: "var(--color-accent, #c6ff00)" }}
+                  >
+                    <AnimatedWords text="POISON" startDelay={180} stepMs={55} />
+                  </span>
+                </>
+              )}
             </h2>
           </div>
 
           <div className="flex flex-col items-start gap-6 max-w-[380px]">
             <p
+              data-sk-focus="text"
               className="text-[clamp(16px,1.3cqw,19px)] leading-[1.55] tracking-[-0.01em]"
               style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
             >
               <AnimatedWords
-                text="Four ways to train, all coached, all scalable. Mix and match with any Pro or Elite membership."
+                key={subtextText}
+                text={subtextText}
                 startDelay={200}
                 stepMs={18}
               />
             </p>
-            <HsPillButton
-              variant="outline-dark"
-              style={{ "--sk-elem-delay": "240ms" } as React.CSSProperties}
-            >
-              All classes
-            </HsPillButton>
+            <div data-sk-focus="buttons">
+              <HsPillButton
+                variant="outline-dark"
+                href={ctaHref}
+                style={{ "--sk-elem-delay": "240ms" } as React.CSSProperties}
+              >
+                {ctaText}
+              </HsPillButton>
+            </div>
           </div>
         </div>
 
         {/* Sticky Stacking Card Deck */}
-        <div ref={deckRef} className="relative flex flex-col gap-6">
-          {HS_PROGRAMS.map((program, idx) => {
+        <div ref={deckRef} className="relative flex flex-col gap-6" data-sk-focus="items">
+          {activePrograms.map((program, idx) => {
             const theme = getCardAppearance(program.theme);
-            const start = idx / HS_PROGRAMS.length;
+            const start = idx / activePrograms.length;
             const localP = Math.max(0, Math.min(1, (deckProgress - start) * 2.2));
-            const stackScale = idx < HS_PROGRAMS.length - 1 ? 1 - localP * 0.045 : 1;
+            const stackScale = idx < activePrograms.length - 1 ? 1 - localP * 0.045 : 1;
 
             return (
               <article
-                key={program.number}
+                key={`${program.number}-${idx}`}
                 data-sk-surface={theme.surfaceTag}
                 style={
                   {
@@ -189,6 +252,7 @@ export function HeavysetProgramsSection() {
                       style={{ color: theme.titleColor }}
                     >
                       <AnimatedWords
+                        key={program.title}
                         text={program.title}
                         startDelay={100 + idx * 60}
                         stepMs={55}
@@ -199,27 +263,26 @@ export function HeavysetProgramsSection() {
                       style={{ color: theme.descColor }}
                     >
                       <AnimatedWords
+                        key={program.description}
                         text={program.description}
                         startDelay={160 + idx * 60}
                         stepMs={14}
                       />
                     </p>
                     <div className="pt-2">
-                      <HsPillButton variant={theme.cta}>
+                      <HsPillButton variant={theme.cta} href="#hs-cta">
                         {program.ctaLabel}
                       </HsPillButton>
                     </div>
                   </div>
 
                   {/* Image column */}
-                  <div className={styles.hsProgramColRight}>
+                  <div className={styles.hsProgramColRight} data-sk-focus="media">
                     <div className={styles.hsProgramImgWrap}>
-                      <Image
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
                         src={program.image}
                         alt={program.imageAlt}
-                        width={program.imageWidth}
-                        height={program.imageHeight}
-                        sizes="(max-width: 809px) 100vw, 48vw"
                         className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                       />
                     </div>

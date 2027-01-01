@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./TestimonialsSection.module.css";
@@ -223,14 +224,12 @@ function TestimonialCard({
   const displayQuote = isAr ? item.quoteAr : item.quote;
 
   return (
-    <article className={styles.card} dir={isAr ? "rtl" : "ltr"}>
-      <div className={styles.photoCol}>
-        <Image
+    <article className={styles.card} dir={isAr ? "rtl" : "ltr"} data-sk-focus="items">
+      <div className={styles.photoCol} data-sk-focus="media">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={item.image.src}
-          width={item.image.width}
-          height={item.image.height}
           alt={displayName}
-          sizes="(max-width: 809px) 340px, 256px"
           className={styles.portraitImg}
           style={
             item.image.objectPosition
@@ -266,44 +265,82 @@ function TestimonialCard({
   );
 }
 
+interface TestimonialsData {
+  heading?: string;
+  bgImage?: string;
+  testimonials?: Array<{
+    name?: string;
+    role?: string;
+    quote?: string;
+    avatar?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function TestimonialsSection() {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<TestimonialsData>();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.1 });
   const prefersReduced = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const skipEntrance = Boolean(prefersReduced || externalMotion);
 
-  const items = prefersReduced
-    ? TESTIMONIALS
-    : [...TESTIMONIALS, ...TESTIMONIALS];
+  const headingText = str(sec.heading) ?? t("آراء أعضائنا", "WHAT PEOPLE SAY");
+  const bgImg = str(sec.bgImage) ?? "/images/powergym/carousel/slide-3.jpg";
+
+  const baseList: TestimonialItem[] =
+    Array.isArray(sec.testimonials) && sec.testimonials.length > 0
+      ? sec.testimonials.map((item, idx) => {
+          const name = str(item.name) ?? `Member ${idx + 1}`;
+          const role = str(item.role) ?? "Verified Member";
+          const quote = str(item.quote) ?? "Great facility and training environment.";
+          return {
+            id: `review-custom-${idx}`,
+            name,
+            nameAr: name,
+            role,
+            roleAr: role,
+            quote,
+            quoteAr: quote,
+            image: {
+              src: str(item.avatar) ?? "/images/powergym/members/01-shemagh.jpg",
+              width: 600,
+              height: 800,
+              objectPosition: "50% 20%",
+            },
+          };
+        })
+      : TESTIMONIALS;
+
+  const items = prefersReduced ? baseList : [...baseList, ...baseList];
 
   return (
     <section
       ref={sectionRef}
       className={styles.section}
       data-section="testimonials"
-      aria-label={t("آراء الأعضاء", "What people say")}
+      aria-label={headingText}
     >
-      <div className={styles.bgMedia} aria-hidden="true">
-        <Image
-          src="/images/powergym/carousel/slide-3.jpg"
+      <div className={styles.bgMedia} data-sk-focus="media" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={bgImg}
           alt=""
-          fill
-          sizes="100vw"
-          quality={60}
           className={styles.bgImg}
         />
       </div>
-      <div className={styles.overlay} aria-hidden="true" />
+      <div className={styles.overlay} data-sk-focus="media" aria-hidden="true" />
 
       <motion.h3
         className={styles.heading}
+        data-sk-focus="text"
         initial={skipEntrance ? false : { opacity: 0, y: 24 }}
         animate={inView || skipEntrance ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
         transition={skipEntrance ? { duration: 0 } : { type: "spring", stiffness: 100, damping: 30, delay: 0.1 }}
       >
-        <AnimatedWords text={t("آراء أعضائنا", "WHAT PEOPLE SAY")} startDelay={60} stepMs={60} />
+        <AnimatedWords key={headingText} text={headingText} startDelay={60} stepMs={60} />
       </motion.h3>
 
       <div className={styles.marqueeOuter} dir="ltr">

@@ -1,16 +1,28 @@
 "use client";
 
 import React, { useRef } from "react";
-import Image from "next/image";
 import { SHIFT_TOGETHER_IMAGE } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import {
   RrCountUpStat,
   useScrollElementProgress,
 } from "@/components/reprepublic/RepRepublicPrimitives";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
-const STATS = [
+interface ShiftTogetherStat {
+  value: string;
+  label: string;
+}
+
+interface ShiftTogetherData {
+  wordmark?: string;
+  image?: string;
+  leadText?: string;
+  stats?: ShiftTogetherStat[];
+}
+
+const STATS: ShiftTogetherStat[] = [
   { value: "640", label: "Members" },
   { value: "11", label: "Coaches" },
   { value: "30+", label: "Classes a week" },
@@ -19,6 +31,14 @@ const STATS = [
 export function ShiftTogetherSection() {
   const bannerRef = useRef<HTMLDivElement>(null);
   const { offset } = useScrollElementProgress(bannerRef, 48);
+  const sec = useSectionData<ShiftTogetherData>();
+
+  const wordmark = sec.wordmark ?? "Together";
+  const image = sec.image || SHIFT_TOGETHER_IMAGE.src;
+  const leadText =
+    sec.leadText ??
+    "Small groups. Real coaches. A gym where people say hello when you walk in, and notice when you don't.";
+  const stats = sec.stats?.length ? sec.stats : STATS;
 
   return (
     <section
@@ -32,13 +52,15 @@ export function ShiftTogetherSection() {
     >
       <div className={styles.shContainer}>
         <p
+          data-sk-focus="text"
           className={`${styles.shDisplay} mb-6 select-none text-center text-[clamp(52px,13cqw,164px)] font-semibold leading-[0.88] tracking-[-0.04em]`}
         >
-          <AnimatedWords text="Together" startDelay={40} stepMs={60} />
+          <AnimatedWords key={wordmark} text={wordmark} startDelay={40} stepMs={60} />
         </p>
 
         <div
           ref={bannerRef}
+          data-sk-focus="media"
           style={{ borderRadius: "min(var(--radius, 4px), 8px)" }}
           className="relative mb-12 aspect-[1360/340] w-full overflow-hidden bg-[#0d0f0f]"
         >
@@ -46,30 +68,24 @@ export function ShiftTogetherSection() {
             className="h-full w-full will-change-transform"
             style={{ transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(1.12)` }}
           >
-            <Image
-              src={SHIFT_TOGETHER_IMAGE.src}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image}
               alt={SHIFT_TOGETHER_IMAGE.alt}
-              width={SHIFT_TOGETHER_IMAGE.width}
-              height={SHIFT_TOGETHER_IMAGE.height}
-              loading="eager"
-              sizes="100vw"
               className="h-full w-full object-cover object-center"
             />
           </div>
         </div>
 
         <div className={styles.shTogetherBottomGrid}>
-          <div className={styles.shTogetherLeadCol}>
-            <p className="max-w-[440px] text-[17px] leading-[1.55]">
-              Small groups. Real coaches. A gym where people say hello when you walk in,
-              and notice when you don&apos;t.
-            </p>
+          <div data-sk-focus="text" className={styles.shTogetherLeadCol}>
+            <p className="max-w-[440px] text-[17px] leading-[1.55]">{leadText}</p>
           </div>
 
-          <div className={styles.shTogetherStats}>
-            {STATS.map((stat, idx) => (
+          <div data-sk-focus="items" className={styles.shTogetherStats}>
+            {stats.map((stat, idx) => (
               <div
-                key={stat.label}
+                key={`${stat.label}-${idx}`}
                 style={{
                   borderColor: "var(--color-border, rgba(246,246,243,0.16))",
                   "--sk-elem-delay": `${idx * 70}ms`,

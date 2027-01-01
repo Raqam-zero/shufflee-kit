@@ -44,7 +44,8 @@ export type FontPairingId =
   | "athletic-impact"
   | "modern-studio"
   | "editorial-luxury"
-  | "tech-sharp";
+  | "tech-sharp"
+  | `gf:${string}`;
 
 export interface NavLinkItem {
   label: string;
@@ -161,12 +162,23 @@ export interface SectionDropIndicator {
   position: "above" | "below";
 }
 
+export type SectionCustomData = Record<string, unknown>;
+
+export type InspectorFocusGroup =
+  | "all"
+  | "text"
+  | "media"
+  | "buttons"
+  | "links"
+  | "items";
+
 export interface PageSectionInstance {
   uid: string;
   sectionId: string;
   locked: boolean;
   hidden: boolean;
   paddingScale?: "compact" | "normal" | "spacious";
+  data?: SectionCustomData;
 }
 
 export interface SitePage {

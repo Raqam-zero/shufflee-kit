@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./FaqSection.module.css";
@@ -80,11 +81,11 @@ const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
-function StrongXWatermark({ className }: { className: string }) {
+function StrongXWatermark({ className, src }: { className: string; src: string }) {
   return (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
-      src="/images/powergym/logo-black.png"
+      src={src}
       alt=""
       aria-hidden="true"
       className={className}
@@ -92,12 +93,41 @@ function StrongXWatermark({ className }: { className: string }) {
   );
 }
 
+interface FaqSectionData {
+  headingLine1?: string;
+  headingLine2?: string;
+  watermarkImage?: string;
+  faqs?: Array<{ question?: string; answer?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function FaqSection() {
   const { isAr } = useLanguage();
+  const sec = useSectionData<FaqSectionData>();
   const prefersReducedMotion = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const skipEntrance = Boolean(prefersReducedMotion || externalMotion);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  const heading1 = str(sec.headingLine1) ?? (isAr ? "الأسئلة" : "FREQUENTLY");
+  const heading2 = str(sec.headingLine2) ?? (isAr ? "الشائعة" : "ASKED QUESTIONS");
+  const watermarkSrc = str(sec.watermarkImage) ?? "/images/powergym/logo-black.png";
+
+  const activeFaqs: FaqItem[] =
+    Array.isArray(sec.faqs) && sec.faqs.length > 0
+      ? sec.faqs.map((item, idx) => {
+          const q = str(item.question) ?? `Question ${idx + 1}`;
+          const a = str(item.answer) ?? "";
+          return {
+            id: `faq-custom-${idx}`,
+            question: q,
+            questionAr: q,
+            answer: a,
+            answerAr: a,
+          };
+        })
+      : FAQ_ITEMS;
 
   const toggleIndex = (idx: number) => {
     setOpenIndex((prev) => (prev === idx ? null : idx));
@@ -105,46 +135,35 @@ export function FaqSection() {
 
   return (
     <section className={styles.section} aria-labelledby="faq-heading">
-      <StrongXWatermark className={styles.watermarkBottomLeft} />
+      <StrongXWatermark className={styles.watermarkBottomLeft} src={watermarkSrc} />
 
       <div className={styles.container}>
         <motion.h2
           id="faq-heading"
+          data-sk-focus="text"
           className={styles.heading}
           initial={skipEntrance ? false : { opacity: 0, y: 24 }}
           whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={skipEntrance ? { duration: 0 } : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
-          {isAr ? (
-            <>
-              <span className={styles.headingLine}>
-                <AnimatedWords text="الأسئلة" startDelay={60} stepMs={55} />
-              </span>
-              <span className={styles.headingLine}>
-                <AnimatedWords text="الشائعة" startDelay={140} stepMs={55} />
-              </span>
-            </>
-          ) : (
-            <>
-              <span className={styles.headingLine}>
-                <AnimatedWords text="FREQUENTLY" startDelay={60} stepMs={55} />
-              </span>
-              <span className={styles.headingLine}>
-                <AnimatedWords text="ASKED QUESTIONS" startDelay={140} stepMs={55} />
-              </span>
-            </>
-          )}
+          <span className={styles.headingLine}>
+            <AnimatedWords key={heading1} text={heading1} startDelay={60} stepMs={55} />
+          </span>
+          <span className={styles.headingLine}>
+            <AnimatedWords key={heading2} text={heading2} startDelay={140} stepMs={55} />
+          </span>
         </motion.h2>
 
         <motion.div
           className={styles.accordion}
+          data-sk-focus="items"
           initial={skipEntrance ? false : { opacity: 0, y: 24 }}
           whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={skipEntrance ? { duration: 0 } : { duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
         >
-          {FAQ_ITEMS.map((item, idx) => {
+          {activeFaqs.map((item, idx) => {
             const isOpen = openIndex === idx;
             const panelId = `${item.id}-panel`;
             const buttonId = `${item.id}-button`;

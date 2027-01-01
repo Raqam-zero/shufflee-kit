@@ -175,7 +175,22 @@ export function getThemePreset(id: ThemePresetId): ThemePresetDefinition {
 }
 
 export function getFontPairing(id: FontPairingId): FontPairingDefinition {
-  return FONT_PAIRINGS.find((f) => f.id === id) ?? FONT_PAIRINGS[0];
+  const preset = FONT_PAIRINGS.find((f) => f.id === id);
+  if (preset) return preset;
+  if (typeof id === "string" && id.startsWith("gf:")) {
+    const family = id.slice(3).trim();
+    if (family) {
+      return {
+        id,
+        name: family,
+        headingLabel: family,
+        bodyLabel: family,
+        headingVar: `var(--font-gf-active, "${family}"), sans-serif`,
+        bodyVar: `var(--font-gf-active, "${family}"), sans-serif`,
+      };
+    }
+  }
+  return FONT_PAIRINGS[0];
 }
 
 function parseRgbFromColor(color: string): [number, number, number] | null {
@@ -805,3 +820,42 @@ export function computeHeroHeaderOffset(
     return sum + (HEADER_HEIGHT_MAP[s.sectionId] ?? 0);
   }, 0);
 }
+
+export function parseYouTubeVideoId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    const host = url.hostname.toLowerCase();
+    if (host.includes("youtu.be")) {
+      const seg = url.pathname.split("/").filter(Boolean)[0];
+      return seg && /^[a-zA-Z0-9_-]{11}$/.test(seg) ? seg : null;
+    }
+    if (host.includes("youtube.com") || host.includes("youtube-nocookie.com")) {
+      const vParam = url.searchParams.get("v");
+      if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+      const parts = url.pathname.split("/").filter(Boolean);
+      const embedIdx = parts.findIndex((p) => p === "embed" || p === "shorts" || p === "live");
+      if (embedIdx >= 0 && parts[embedIdx + 1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[embedIdx + 1])) {
+        return parts[embedIdx + 1];
+      }
+    }
+  } catch {
+    // Ignore invalid URLs
+  }
+  return null;
+}
+
+export function isDirectVideoSource(input: string): boolean {
+  const trimmed = input.trim().toLowerCase();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("data:video/") || trimmed.startsWith("blob:")) return true;
+  return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(trimmed) || trimmed.startsWith("/videos/");
+}
+
+export function buildYouTubeEmbedSrc(videoId: string, startSec = 0): string {
+  const safeStart = Math.max(0, Math.round(startSec));
+  return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&start=${safeStart}&controls=0&showinfo=0&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1&enablejsapi=1`;
+}
+

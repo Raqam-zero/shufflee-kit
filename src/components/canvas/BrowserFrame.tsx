@@ -5,10 +5,12 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { buildTokenStyle, computeHeroHeaderOffset, getCanvasButtonDataAttrs } from "@/lib/tokens";
+import { ensureFontPairingLoaded } from "@/lib/googleFontsLoader";
 import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
   EditorThemeMode,
+  InspectorFocusGroup,
   PageSectionInstance,
   SectionDropIndicator,
   SiteContent,
@@ -50,7 +52,7 @@ interface BrowserFrameProps {
   hasHydrated?: boolean;
   isDraggingFromLibrary: boolean;
   onChangeDevice: (device: DevicePreset) => void;
-  onSelectSection: (uid: string | null) => void;
+  onSelectSection: (uid: string | null, focusGroup?: InspectorFocusGroup) => void;
   onSelectAndScrollSection?: (uid: string) => void;
   onShuffleSection: (uid: string) => void;
   onMoveSection: (uid: string, dir: -1 | 1) => void;
@@ -155,6 +157,10 @@ export function BrowserFrame({
   const scale = isFramedNarrow
     ? Math.min(1, (containerWidth - 40) / targetVirtualWidth)
     : Math.min(1, containerWidth / targetVirtualWidth);
+
+  useEffect(() => {
+    ensureFontPairingLoaded(settings.fontPairingId);
+  }, [settings.fontPairingId]);
 
   const baseTokenStyle = useMemo(() => buildTokenStyle(settings), [settings]);
   const tokenStyle = useMemo(() => {
@@ -497,7 +503,6 @@ export function BrowserFrame({
                   const matched = matchHeaderClickToPage(e.target, pages);
                   if (matched) {
                     e.preventDefault();
-                    e.stopPropagation();
                     if (matched.id !== activePageId) {
                       onSwitchPage(matched.id);
                     }
@@ -627,7 +632,7 @@ export function BrowserFrame({
                                 elementsAnimation={settings.elementsAnimation}
                                 sectionAnimation={settings.sectionAnimation}
                                 replayKey={replayKey}
-                                onSelect={() => onSelectSection(sec.uid)}
+                                onSelect={(focusGroup) => onSelectSection(sec.uid, focusGroup)}
                                 onShuffleSection={() => onShuffleSection(sec.uid)}
                                 onMoveSection={(dir) => onMoveSection(sec.uid, dir)}
                                 onDuplicate={() => onDuplicateSection(sec.uid)}

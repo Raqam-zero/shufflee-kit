@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useSiteConfig } from "@/context/SiteConfigContext";
+import { useSectionData, useSiteConfig } from "@/context/SiteConfigContext";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { StrongXLogo } from "./StrongXLogo";
 import styles from "./StrongXQuickPillsHeader.module.css";
@@ -25,12 +25,29 @@ export function StrongXQuickPillsHeader({
 }) {
   const { isAr, t } = useLanguage();
   const { content } = useSiteConfig();
+  const sec = useSectionData<{
+    brandName?: string;
+    logoImage?: string;
+    navLinks?: { label: string; href: string }[];
+    ctaLabel?: string;
+    ctaHref?: string;
+  }>();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const effectiveBrand =
+    typeof sec.brandName === "string" && sec.brandName.trim() !== ""
+      ? sec.brandName
+      : content.siteName;
   const customBrand =
-    content.siteName &&
-    content.siteName.trim() !== "" &&
-    content.siteName !== "StrongX";
+    effectiveBrand && effectiveBrand.trim() !== "" && effectiveBrand !== "StrongX";
+  const logoImage = typeof sec.logoImage === "string" && sec.logoImage ? sec.logoImage : "";
+  const customLinks = Array.isArray(sec.navLinks) ? sec.navLinks : null;
+  const ctaLabel =
+    typeof sec.ctaLabel === "string" && sec.ctaLabel.trim() !== ""
+      ? sec.ctaLabel
+      : content.headerCtaLabel || t("اشترك الآن", "Join Now");
+  const ctaHref =
+    typeof sec.ctaHref === "string" && sec.ctaHref.trim() !== "" ? sec.ctaHref : "#pricing";
 
   return (
     <header
@@ -42,12 +59,20 @@ export function StrongXQuickPillsHeader({
         <a
           href="#hero-section"
           data-sk-brand="true"
+          data-sk-focus={logoImage ? "media" : "text"}
           className={styles.brandWrap}
         >
-          {customBrand ? (
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={logoImage}
+              alt={effectiveBrand || "Logo"}
+              className="h-8 w-auto max-w-[150px] object-contain"
+            />
+          ) : customBrand ? (
             <span className="inline-flex items-center gap-2">
               <span className={styles.brandDot} />
-              <AnimatedWords text={content.siteName} startDelay={20} stepMs={35} />
+              <AnimatedWords text={effectiveBrand} startDelay={20} stepMs={35} />
             </span>
           ) : (
             <StrongXLogo compact={compact} />
@@ -58,16 +83,22 @@ export function StrongXQuickPillsHeader({
           className={styles.quickNav}
           aria-label={t("روابط سريعة", "Quick section links")}
         >
-          {QUICK_NAV_LINKS.map((item) => (
-            <a key={item.href} href={item.href} className={styles.quickNavLink}>
-              {isAr ? item.ar : item.en}
-            </a>
-          ))}
+          {customLinks
+            ? customLinks.map((item, idx) => (
+                <a key={`${item.label}-${idx}`} href={item.href || "#"} className={styles.quickNavLink}>
+                  {item.label}
+                </a>
+              ))
+            : QUICK_NAV_LINKS.map((item) => (
+                <a key={item.href} href={item.href} className={styles.quickNavLink}>
+                  {isAr ? item.ar : item.en}
+                </a>
+              ))}
         </nav>
 
         <div className={styles.actionsWrap}>
           <a
-            href="#pricing"
+            href={ctaHref}
             data-sk-btn="primary"
             className={styles.ctaBtn}
             style={{
@@ -76,7 +107,7 @@ export function StrongXQuickPillsHeader({
               borderRadius: "var(--btn-primary-radius, 9999px)",
             }}
           >
-            <span>{content.headerCtaLabel || t("اشترك الآن", "Join Now")}</span>
+            <span>{ctaLabel}</span>
             <ArrowUpRight size={14} />
           </a>
 
@@ -94,16 +125,27 @@ export function StrongXQuickPillsHeader({
 
       {menuOpen && (
         <div className={styles.mobileDrawer}>
-          {QUICK_NAV_LINKS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => setMenuOpen(false)}
-              className={styles.quickNavLink}
-            >
-              {isAr ? item.ar : item.en}
-            </a>
-          ))}
+          {customLinks
+            ? customLinks.map((item, idx) => (
+                <a
+                  key={`${item.label}-${idx}`}
+                  href={item.href || "#"}
+                  onClick={() => setMenuOpen(false)}
+                  className={styles.quickNavLink}
+                >
+                  {item.label}
+                </a>
+              ))
+            : QUICK_NAV_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  className={styles.quickNavLink}
+                >
+                  {isAr ? item.ar : item.en}
+                </a>
+              ))}
         </div>
       )}
     </header>

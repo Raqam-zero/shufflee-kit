@@ -1,13 +1,26 @@
 "use client";
 
 import React, { useState } from "react";
-import type { NavbarProps } from "./types";
+import { type NavbarNavItem, type NavbarProps } from "./types";
 
-const NAV_LINKS = ["HOODIES", "TEES", "ACCESSORIES"] as const;
+const DEFAULT_LINKS: NavbarNavItem[] = [
+  { label: "HOODIES", href: "#shade-hoodies" },
+  { label: "TEES", href: "#shade-tees" },
+  { label: "ACCESSORIES", href: "#shade-accessories" },
+];
 
-export function Navbar13({ brandName }: NavbarProps = {}) {
+export function Navbar13({
+  brandName,
+  logoImage,
+  navLinks,
+  secondaryLabel,
+  secondaryHref,
+}: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const logoText = brandName ? brandName.toUpperCase() : "SHADE";
+  const rightLabel = (secondaryLabel || "CART (0)").toUpperCase();
+  const rightHref = secondaryHref || "#shade-cart";
+  const links = navLinks && navLinks.length > 0 ? navLinks : DEFAULT_LINKS;
 
   return (
     <header
@@ -19,16 +32,17 @@ export function Navbar13({ brandName }: NavbarProps = {}) {
         <div className="flex items-center">
           <nav
             aria-label="SHADE Navigation"
+            data-sk-focus="nav"
             className="hidden items-center gap-[14px] md:flex"
           >
-            {NAV_LINKS.map((label) => (
+            {links.map((item, idx) => (
               <a
-                key={label}
-                href={`#shade-${label.toLowerCase()}`}
+                key={`${item.label}-${idx}`}
+                href={item.href}
                 data-fm-link=""
                 className="font-[family-name:var(--font-inter)] text-[9.5px] font-bold uppercase tracking-[0.06em] text-white transition-opacity hover:opacity-70"
               >
-                {label}
+                {item.label}
               </a>
             ))}
           </nav>
@@ -50,19 +64,26 @@ export function Navbar13({ brandName }: NavbarProps = {}) {
         <a
           href="#shade-top"
           data-fm-brand=""
+          data-sk-focus={logoImage ? "media" : "text"}
           className="justify-self-center font-[family-name:var(--font-inter)] text-[14px] font-extrabold uppercase tracking-[0.08em] text-white"
         >
-          {logoText}
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={logoImage} alt={logoText} className="h-5 w-auto max-w-[120px] object-contain" />
+          ) : (
+            logoText
+          )}
         </a>
 
         {/* Right: CART (0) micro uppercase only */}
         <div className="flex justify-end">
           <a
-            href="#shade-cart"
+            href={rightHref}
             data-fm-link=""
+            data-sk-focus="buttons"
             className="font-[family-name:var(--font-inter)] text-[9.5px] font-bold uppercase tracking-[0.06em] text-white transition-opacity hover:opacity-70"
           >
-            CART (0)
+            {rightLabel}
           </a>
         </div>
       </div>
@@ -70,15 +91,15 @@ export function Navbar13({ brandName }: NavbarProps = {}) {
       {mobileOpen && (
         <div className="bg-black px-3 py-3 text-white mix-blend-normal md:hidden">
           <nav className="flex flex-col gap-2.5">
-            {NAV_LINKS.map((label) => (
+            {links.map((item, idx) => (
               <a
-                key={label}
-                href={`#shade-${label.toLowerCase()}`}
+                key={`${item.label}-${idx}`}
+                href={item.href}
                 data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[10px] font-bold uppercase tracking-[0.08em]"
               >
-                {label}
+                {item.label}
               </a>
             ))}
           </nav>

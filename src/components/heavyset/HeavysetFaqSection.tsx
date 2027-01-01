@@ -5,41 +5,78 @@ import * as Accordion from "@radix-ui/react-accordion";
 import { PlusIcon } from "./HeavysetIcons";
 import { HS_FAQS } from "./heavysetData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
 
+interface HeavysetFaqData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  faqs?: Array<{ question?: string; answer?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function HeavysetFaqSection() {
+  const sec = useSectionData<HeavysetFaqData>();
+  const eyebrowText = str(sec.eyebrow) ?? "[ 06 ] GOOD TO KNOW";
+  const customHeading = str(sec.heading);
+  const subtextText =
+    str(sec.subtext) ??
+    "Still unsure? Write to hello@heavyset.fit and a coach replies within the day.";
+
+  const activeFaqs =
+    Array.isArray(sec.faqs) && sec.faqs.length > 0
+      ? sec.faqs.map((f, idx) => ({
+          question: str(f.question) ?? `Question ${idx + 1}`,
+          answer: str(f.answer) ?? "",
+        }))
+      : HS_FAQS;
+
   return (
-    <section className={`${styles.hsRoot} ${styles.hsSection}`}>
+    <section id="hs-faq" className={`${styles.hsRoot} ${styles.hsSection}`}>
       <div className={styles.hsContainer}>
         <div className={styles.hsFaqGrid}>
           {/* Left Title Column */}
-          <div className={`${styles.hsFaqLeft} flex flex-col gap-5`}>
+          <div className={`${styles.hsFaqLeft} flex flex-col gap-5`} data-sk-focus="text">
             <span
               className={styles.hsMonoLabel}
               style={{ color: "var(--color-accent, #c6ff00)" }}
             >
-              [ 06 ] GOOD TO KNOW
+              {eyebrowText}
             </span>
             <h2 className={styles.hsFaqTitle}>
-              <span
-                className={`${styles.hsBlurLine} block`}
-                style={{ color: "var(--color-text, #f5f5f0)" }}
-              >
-                <AnimatedWords text="QUESTIONS," startDelay={80} stepMs={55} />
-              </span>
-              <span
-                className={`${styles.hsBlurLine} block`}
-                style={{ color: "var(--color-accent, #c6ff00)" }}
-              >
-                <AnimatedWords text="ANSWERED" startDelay={160} stepMs={55} />
-              </span>
+              {customHeading ? (
+                <span
+                  className={`${styles.hsBlurLine} block`}
+                  style={{ color: "var(--color-text, #f5f5f0)" }}
+                >
+                  <AnimatedWords key={customHeading} text={customHeading} startDelay={80} stepMs={55} />
+                </span>
+              ) : (
+                <>
+                  <span
+                    className={`${styles.hsBlurLine} block`}
+                    style={{ color: "var(--color-text, #f5f5f0)" }}
+                  >
+                    <AnimatedWords text="QUESTIONS," startDelay={80} stepMs={55} />
+                  </span>
+                  <span
+                    className={`${styles.hsBlurLine} block`}
+                    style={{ color: "var(--color-accent, #c6ff00)" }}
+                  >
+                    <AnimatedWords text="ANSWERED" startDelay={160} stepMs={55} />
+                  </span>
+                </>
+              )}
             </h2>
             <p
               className="max-w-[380px] text-[16px] leading-[1.6]"
               style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
             >
               <AnimatedWords
-                text="Still unsure? Write to hello@heavyset.fit and a coach replies within the day."
+                key={subtextText}
+                text={subtextText}
                 startDelay={200}
                 stepMs={18}
               />
@@ -47,16 +84,16 @@ export function HeavysetFaqSection() {
           </div>
 
           {/* Right Accordion Column */}
-          <div className={styles.hsFaqRight}>
+          <div className={styles.hsFaqRight} data-sk-focus="items">
             <Accordion.Root
               type="single"
               collapsible
               className="divide-y border-y"
               style={{ borderColor: "var(--color-border, rgba(245,245,240,0.12))" }}
             >
-              {HS_FAQS.map((item, idx) => (
+              {activeFaqs.map((item, idx) => (
                 <Accordion.Item
-                  key={item.question}
+                  key={`${item.question}-${idx}`}
                   value={`faq-${idx}`}
                   className="faqItem"
                   style={

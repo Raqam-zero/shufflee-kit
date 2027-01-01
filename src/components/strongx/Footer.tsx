@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowRight, ArrowUpRight, MessageCircle } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Footer.module.css";
 
 const WHATSAPP_URL = "https://wa.me/966544477777";
@@ -89,15 +90,63 @@ function RollingLabel({ text }: { text: string }) {
   );
 }
 
+interface StrongXFooterData {
+  ctaHeading?: string;
+  ctaButtonLabel?: string;
+  ctaButtonHref?: string;
+  visitTitle?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  phone?: string;
+  hoursTitle?: string;
+  hoursText?: string;
+  copyright?: string;
+  creditBrand?: string;
+  exploreLinks?: Array<{ label?: string; href?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function Footer() {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<StrongXFooterData>();
+
+  const ctaHeadingLines = str(sec.ctaHeading)?.split("\n");
+  const ctaBtnLabel = str(sec.ctaButtonLabel) ?? t("اشترك الآن", "JOIN NOW");
+  const ctaBtnHref = str(sec.ctaButtonHref) ?? WHATSAPP_URL;
+  const visitTitleText = str(sec.visitTitle) ?? t("فروعنا والتواصل", "VISIT");
+  const addr1 = str(sec.addressLine1) ?? t("المنطقة الشرقية — المملكة العربية السعودية", "Eastern Province");
+  const addr2 = str(sec.addressLine2) ?? t("الدمام · الخبر · الأحساء · القطيف", "Dammam · Al Khobar · Al-Ahsa · Qatif");
+  const phoneText = str(sec.phone) ?? "+966 54 447 7777";
+  const hoursTitleText = str(sec.hoursTitle) ?? t("ساعات العمل", "HOURS");
+  const hoursLines = str(sec.hoursText)?.split("\n");
+  const copyrightText =
+    str(sec.copyright) ??
+    t("© 2026 صالات القوة الرياضية (POWER GYM). جميع الحقوق محفوظة.", "© 2026 POWER GYM. All rights reserved.");
+  const creditBrandText = str(sec.creditBrand) ?? "Raqam Zero";
+
+  const activeExploreLinks =
+    Array.isArray(sec.exploreLinks) && sec.exploreLinks.length > 0
+      ? sec.exploreLinks.map((item, idx) => ({
+          ar: str(item.label) ?? `Link ${idx + 1}`,
+          en: str(item.label) ?? `Link ${idx + 1}`,
+          href: str(item.href) ?? "#",
+        }))
+      : EXPLORE_LINKS;
 
   return (
     <footer className={styles.footer}>
       <div className={styles.topGrid}>
         <div className={styles.ctaCell}>
-          <h2 className={styles.ctaHeading}>
-            {isAr ? (
+          <h2 className={styles.ctaHeading} data-sk-focus="text">
+            {ctaHeadingLines ? (
+              ctaHeadingLines.map((line, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && <br />}
+                  {line}
+                </React.Fragment>
+              ))
+            ) : isAr ? (
               <>
                 ابدأ رحلتك الرياضية
                 <br />
@@ -112,13 +161,14 @@ export function Footer() {
             )}
           </h2>
           <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={ctaBtnHref}
+            target={ctaBtnHref.startsWith("http") ? "_blank" : undefined}
+            rel={ctaBtnHref.startsWith("http") ? "noopener noreferrer" : undefined}
             data-sk-btn="primary"
+            data-sk-focus="buttons"
             className={styles.ctaBtn}
           >
-            <RollingLabel text={t("اشترك الآن", "JOIN NOW")} />
+            <RollingLabel text={ctaBtnLabel} />
             <ArrowRight
               size={15}
               strokeWidth={2.5}
@@ -128,11 +178,11 @@ export function Footer() {
           </a>
         </div>
 
-        <div className={styles.navCell}>
+        <div className={styles.navCell} data-sk-focus="links">
           <h3 className={styles.cellLabel}>{t("تصفح الموقع", "EXPLORE")}</h3>
           <ul className={styles.linkList}>
-            {EXPLORE_LINKS.map((item) => (
-              <li key={item.href}>
+            {activeExploreLinks.map((item, idx) => (
+              <li key={`${item.href}-${idx}`}>
                 <a href={item.href} className={styles.rollingLink}>
                   <RollingLabel text={isAr ? item.ar : item.en} />
                 </a>
@@ -141,30 +191,23 @@ export function Footer() {
           </ul>
         </div>
 
-        <div className={styles.navCell}>
-          <h3 className={styles.cellLabel}>{t("فروعنا والتواصل", "VISIT")}</h3>
+        <div className={styles.navCell} data-sk-focus="text">
+          <h3 className={styles.cellLabel}>{visitTitleText}</h3>
           <ul className={styles.linkList}>
             <li>
-              <span className={styles.staticLine}>
-                {t("المنطقة الشرقية — المملكة العربية السعودية", "Eastern Province")}
-              </span>
+              <span className={styles.staticLine}>{addr1}</span>
             </li>
             <li>
-              <span className={styles.staticLine}>
-                {t(
-                  "الدمام · الخبر · الأحساء · القطيف",
-                  "Dammam · Al Khobar · Al-Ahsa · Qatif"
-                )}
-              </span>
+              <span className={styles.staticLine}>{addr2}</span>
             </li>
             <li>
-              <a href="tel:+966544477777" className={`${styles.rollingLink} ltr-isolate`}>
-                <RollingLabel text="+966 54 447 7777" />
+              <a href={`tel:${phoneText.replace(/\s+/g, "")}`} className={`${styles.rollingLink} ltr-isolate`}>
+                <RollingLabel text={phoneText} />
               </a>
             </li>
             <li>
               <a
-                href={WHATSAPP_URL}
+                href={ctaBtnHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.rollingLink}
@@ -177,10 +220,17 @@ export function Footer() {
       </div>
 
       <div className={styles.bottomGrid}>
-        <div className={styles.hoursCell}>
-          <h3 className={styles.cellLabel}>{t("ساعات العمل", "HOURS")}</h3>
+        <div className={styles.hoursCell} data-sk-focus="text">
+          <h3 className={styles.cellLabel}>{hoursTitleText}</h3>
           <p className={styles.hoursText}>
-            {isAr ? (
+            {hoursLines ? (
+              hoursLines.map((line, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 && <br />}
+                  {line}
+                </React.Fragment>
+              ))
+            ) : isAr ? (
               <>
                 الفروع الرئيسية مفتوحة 24 ساعة.
                 <br />
@@ -227,13 +277,8 @@ export function Footer() {
           </a>
         ))}
 
-        <div className={styles.metaCell}>
-          <p className={styles.copyright}>
-            {t(
-              "© 2026 صالات القوة الرياضية (POWER GYM). جميع الحقوق محفوظة.",
-              "© 2026 POWER GYM. All rights reserved."
-            )}
-          </p>
+        <div className={styles.metaCell} data-sk-focus="text">
+          <p className={styles.copyright}>{copyrightText}</p>
           <div className={styles.legalLinks}>
             <a href="/support/privacy-policy" className={styles.legalLink}>
               {t("الخصوصية", "Privacy")}
@@ -252,7 +297,7 @@ export function Footer() {
             className={styles.creditPill}
           >
             <span>{t("تطوير", "Created by")}</span>
-            <strong>Raqam Zero</strong>
+            <strong>{creditBrandText}</strong>
           </a>
         </div>
       </div>

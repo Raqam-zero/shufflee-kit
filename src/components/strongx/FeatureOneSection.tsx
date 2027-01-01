@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./FeatureOneSection.module.css";
@@ -16,6 +17,7 @@ interface StatConfig {
   label: string;
   labelAr: string;
   delay: number;
+  rawValue?: string;
 }
 
 const STATS: StatConfig[] = [
@@ -64,6 +66,14 @@ function springDelay(delay: number) {
   };
 }
 
+function parseStatValue(raw: string): { prefix: string; target: number | null; suffix: string } {
+  const match = raw.match(/^([^0-9-]*)(-?\d+(?:\.\d+)?)(.*)$/);
+  if (!match) return { prefix: "", target: null, suffix: raw };
+  const num = Number(match[2]);
+  if (!Number.isFinite(num)) return { prefix: "", target: null, suffix: raw };
+  return { prefix: match[1] ?? "", target: num, suffix: match[3] ?? "" };
+}
+
 function StatItem({
   stat,
   active,
@@ -79,7 +89,7 @@ function StatItem({
   const hasAnimatedRef = useRef(false);
 
   useEffect(() => {
-    if (prefersReduced || !active || hasAnimatedRef.current) return;
+    if (prefersReduced || !active || hasAnimatedRef.current || stat.rawValue) return;
     hasAnimatedRef.current = true;
 
     const duration = 1400;
@@ -98,7 +108,7 @@ function StatItem({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [active, prefersReduced, stat.target]);
+  }, [active, prefersReduced, stat.target, stat.rawValue]);
 
   const displayCount = prefersReduced ? stat.target : count;
   const suffix = isAr ? stat.suffixAr ?? stat.suffix ?? "" : stat.suffix ?? "";
@@ -106,6 +116,7 @@ function StatItem({
   return (
     <motion.div
       className={styles.statItem}
+      data-sk-focus="items"
       initial={prefersReduced ? false : { opacity: 0, x: isAr ? 64 : -64 }}
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true, amount: 0.1 }}
@@ -118,19 +129,36 @@ function StatItem({
       }}
     >
       <div className={styles.statNumber}>
-        <span className="ltr-isolate">
-          {stat.prefix ?? ""}
-          {displayCount}
-        </span>
-        {suffix}
+        {stat.rawValue ? (
+          <span className="ltr-isolate">{stat.rawValue}</span>
+        ) : (
+          <>
+            <span className="ltr-isolate">
+              {stat.prefix ?? ""}
+              {displayCount}
+            </span>
+            {suffix}
+          </>
+        )}
       </div>
       <p className={styles.statLabel}>{isAr ? stat.labelAr : stat.label}</p>
     </motion.div>
   );
 }
 
+interface FeatureSectionData {
+  headingLine1?: string;
+  headingLine2?: string;
+  subtext?: string;
+  stats?: Array<{ value?: string; label?: string }>;
+  slides?: Array<{ src?: string; alt?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function FeatureOneSection() {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<FeatureSectionData>();
   const prefersReduced = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const skipEntrance = Boolean(prefersReduced || externalMotion);
@@ -142,7 +170,53 @@ export function FeatureOneSection() {
   const [virtualIndex, setVirtualIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
 
-  const count = CAROUSEL_SLIDES.length;
+  const line1 = str(sec.headingLine1) ?? t("دعنا نصنع فارقاً حقيقياً", "Let's us Transform Your");
+  const line2 = str(sec.headingLine2) ?? t("في رحلتك الرياضية", "Fitness Journey");
+  const subtextText =
+    str(sec.subtext) ??
+    t(
+      "منظومة لياقة بدنية رائدة في المملكة العربية السعودية، بخبرة تمتد لثلاثين عاماً وثقة أكثر من 100,000 عضو ومشترك.",
+      "We are a leading fitness system in Saudi Arabia, with 30 years of experience in the fitness industry and trusted by over 100.000 customers."
+    );
+
+  const activeStats: StatConfig[] =
+    Array.isArray(sec.stats) && sec.stats.length > 0
+      ? sec.stats.map((item, idx) => {
+          const val = str(item.value) ?? "0";
+          const parsed = parseStatValue(val);
+          const lbl = str(item.label) ?? "Metric";
+          if (parsed.target === null) {
+            return {
+              target: 0,
+              rawValue: val,
+              label: lbl,
+              labelAr: lbl,
+              delay: 0.05 * (idx + 1),
+            };
+          }
+          return {
+            target: parsed.target,
+            prefix: parsed.prefix,
+            suffix: parsed.suffix,
+            suffixAr: parsed.suffix,
+            label: lbl,
+            labelAr: lbl,
+            delay: 0.05 * (idx + 1),
+          };
+        })
+      : STATS;
+
+  const activeSlides =
+    Array.isArray(sec.slides) && sec.slides.length > 0
+      ? sec.slides.map((s, idx) => ({
+          src: str(s.src) ?? `/images/powergym/carousel/slide-${(idx % 3) + 1}.jpg`,
+          width: 2000,
+          height: 1125,
+          alt: str(s.alt) ?? `Facility Slide ${idx + 1}`,
+        }))
+      : CAROUSEL_SLIDES;
+
+  const count = activeSlides.length;
   const activeIndex = ((virtualIndex % count) + count) % count;
 
   useEffect(() => {
@@ -176,14 +250,19 @@ export function FeatureOneSection() {
 
   // Auto-advance every 5 seconds unless hovered or reduced motion
   useEffect(() => {
-    if (prefersReduced || hovered) return;
+    if (prefersReduced || hovered || count <= 1) return;
     const timer = setInterval(() => {
       setVirtualIndex((prev) => prev + 1);
     }, 5000);
     return () => clearInterval(timer);
-  }, [prefersReduced, hovered]);
+  }, [prefersReduced, hovered, count]);
 
   const slotOffsets = [-2, -1, 0, 1, 2];
+
+  const statPairs: StatConfig[][] = [];
+  for (let i = 0; i < activeStats.length; i += 2) {
+    statPairs.push(activeStats.slice(i, i + 2));
+  }
 
   return (
     <section
@@ -191,7 +270,7 @@ export function FeatureOneSection() {
       className={styles.section}
       aria-label={t("إحصائيات ومعرض الصالات", "Fitness journey stats and facility gallery")}
     >
-      <div className={styles.headerBlock}>
+      <div className={styles.headerBlock} data-sk-focus="text">
         <motion.h2
           className={styles.heading}
           initial={skipEntrance ? false : { opacity: 0, y: 24 }}
@@ -199,19 +278,9 @@ export function FeatureOneSection() {
           viewport={{ once: true, amount: 0.1 }}
           transition={skipEntrance ? { duration: 0 } : springDelay(0.1)}
         >
-          {isAr ? (
-            <>
-              <AnimatedWords text="دعنا نصنع فارقاً حقيقياً" startDelay={60} stepMs={55} />
-              <br />
-              <AnimatedWords text="في رحلتك الرياضية" startDelay={220} stepMs={55} />
-            </>
-          ) : (
-            <>
-              <AnimatedWords text="Let's us Transform Your" startDelay={60} stepMs={55} />
-              <br />
-              <AnimatedWords text="Fitness Journey" startDelay={240} stepMs={55} />
-            </>
-          )}
+          <AnimatedWords key={line1} text={line1} startDelay={60} stepMs={55} />
+          <br />
+          <AnimatedWords key={line2} text={line2} startDelay={220} stepMs={55} />
         </motion.h2>
 
         <motion.p
@@ -222,52 +291,36 @@ export function FeatureOneSection() {
           transition={skipEntrance ? { duration: 0 } : springDelay(0.2)}
         >
           <AnimatedWords
-            text={t(
-              "منظومة لياقة بدنية رائدة في المملكة العربية السعودية، بخبرة تمتد لثلاثين عاماً وثقة أكثر من 100,000 عضو ومشترك.",
-              "We are a leading fitness system in Saudi Arabia, with 30 years of experience in the fitness industry and trusted by over 100.000 customers."
-            )}
+            key={subtextText}
+            text={subtextText}
             startDelay={280}
             stepMs={18}
           />
         </motion.p>
       </div>
 
-      {/* 4 Counters */}
-      <div className={styles.statsRow} ref={statsRef}>
-        <div className={styles.statsPair}>
-          <StatItem
-            stat={STATS[0]}
-            active={statsInView}
-            prefersReduced={skipEntrance}
-            isAr={isAr}
-          />
-          <StatItem
-            stat={STATS[1]}
-            active={statsInView}
-            prefersReduced={skipEntrance}
-            isAr={isAr}
-          />
-        </div>
-        <div className={styles.statsPair}>
-          <StatItem
-            stat={STATS[2]}
-            active={statsInView}
-            prefersReduced={skipEntrance}
-            isAr={isAr}
-          />
-          <StatItem
-            stat={STATS[3]}
-            active={statsInView}
-            prefersReduced={skipEntrance}
-            isAr={isAr}
-          />
-        </div>
+      {/* Counters */}
+      <div className={styles.statsRow} ref={statsRef} data-sk-focus="items">
+        {statPairs.map((pair, pIdx) => (
+          <div key={pIdx} className={styles.statsPair}>
+            {pair.map((stat, sIdx) => (
+              <StatItem
+                key={`${pIdx}-${sIdx}-${stat.label}-${stat.target}-${stat.rawValue ?? ""}`}
+                stat={stat}
+                active={statsInView}
+                prefersReduced={skipEntrance}
+                isAr={isAr}
+              />
+            ))}
+          </div>
+        ))}
       </div>
 
       {/* Infinite Carousel with Peeking Side Slides */}
       <motion.div
         ref={carouselRef}
         dir="ltr"
+        data-sk-focus="media"
         className={styles.carouselViewport}
         initial={skipEntrance ? false : { opacity: 0, y: 24 }}
         whileInView={skipEntrance ? undefined : { opacity: 1, y: 0 }}
@@ -282,7 +335,7 @@ export function FeatureOneSection() {
           {slotOffsets.map((offset) => {
             const k = virtualIndex + offset;
             const slideIdx = ((k % count) + count) % count;
-            const slide = CAROUSEL_SLIDES[slideIdx];
+            const slide = activeSlides[slideIdx];
             const isActive = offset === 0;
             const scaleShift =
               offset < 0
@@ -317,14 +370,12 @@ export function FeatureOneSection() {
                 }}
                 aria-hidden={!isActive}
               >
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={slide.src}
                   alt={slide.alt}
-                  width={slide.width}
-                  height={slide.height}
-                  sizes="(min-width: 1200px) 1080px, 100vw"
                   className={styles.slideImage}
-                  priority={slideIdx === 0}
+                  loading={slideIdx === 0 ? "eager" : "lazy"}
                 />
               </motion.div>
             );
@@ -370,11 +421,11 @@ export function FeatureOneSection() {
 
         {/* Pagination Dots */}
         <div className={styles.dotsContainer} role="tablist" aria-label="Slide indicators">
-          {CAROUSEL_SLIDES.map((slide, idx) => {
+          {activeSlides.map((slide, idx) => {
             const selected = idx === activeIndex;
             return (
               <button
-                key={slide.src}
+                key={`${slide.src}-${idx}`}
                 type="button"
                 role="tab"
                 aria-selected={selected}

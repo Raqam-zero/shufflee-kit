@@ -5,6 +5,7 @@ import Image, { getImageProps } from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./OurServices.module.css";
@@ -164,51 +165,11 @@ function ServiceColumn({
 }) {
 
   const renderImage = () => {
-    if (service.mobileSrc && service.mobileWidth && service.mobileHeight) {
-      const {
-        props: { srcSet: desktopSrcSet },
-      } = getImageProps({
-        alt: service.label,
-        src: service.src,
-        width: service.width,
-        height: service.height,
-        sizes: "(min-width: 810px) 20vw, 100vw",
-      });
-
-      const {
-        props: { srcSet: mobileSrcSet, ...mobileRest },
-      } = getImageProps({
-        alt: service.label,
-        src: service.mobileSrc,
-        width: service.mobileWidth,
-        height: service.mobileHeight,
-        sizes: "(min-width: 810px) 20vw, 100vw",
-      });
-
-      return (
-        <picture className={styles.picture}>
-          <source media="(min-width: 810px)" srcSet={desktopSrcSet} />
-          <img
-            {...mobileRest}
-            srcSet={mobileSrcSet}
-            alt={service.label}
-            draggable={false}
-            className={styles.image}
-            style={{
-              objectPosition: service.objectPosition ?? "50% 50%",
-            }}
-          />
-        </picture>
-      );
-    }
-
     return (
-      <Image
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
         src={service.src}
         alt={service.label}
-        width={service.width}
-        height={service.height}
-        sizes="(min-width: 810px) 20vw, 320px"
         draggable={false}
         className={styles.image}
         style={{
@@ -221,6 +182,7 @@ function ServiceColumn({
   return (
     <motion.div
       id={service.id}
+      data-sk-focus="items"
       className={`${styles.columnOuter} ${
         isDimmed ? styles.columnDimmed : ""
       } ${isHovered ? styles.columnActive : ""} ${
@@ -265,8 +227,17 @@ function ServiceColumn({
   );
 }
 
+interface OurServicesData {
+  heading?: string;
+  subtext?: string;
+  services?: Array<{ id?: string; label?: string; href?: string; src?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function OurServices({ compact = false }: { compact?: boolean }) {
   const { isAr, isRtl, t } = useLanguage();
+  const sec = useSectionData<OurServicesData>();
   const prefersReduced = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const skipEntrance = Boolean(prefersReduced || externalMotion);
@@ -279,6 +250,35 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
   const dragStartX = useRef<number | null>(null);
   const didDragRef = useRef(false);
   const wheelLockRef = useRef(false);
+
+  const headingText = str(sec.heading) ?? t("خدماتنا", "Our services");
+  const subtextText =
+    str(sec.subtext) ??
+    t(
+      "تقدّم صالات القوة الرياضية خدمات التدريب والاستشفاء وتحليل الجسم المتكاملة لمساعدتك على تحقيق أهدافك الرياضية.",
+      "Power Gym offers core training, recovery, and body-analysis services to help you reach your fitness goals."
+    );
+
+  const activeServices: ServiceItem[] =
+    Array.isArray(sec.services) && sec.services.length > 0
+      ? sec.services.map((item, idx) => {
+          const lbl = str(item.label) ?? `SERVICE ${idx + 1}`;
+          return {
+            id: str(item.id) ?? `service-custom-${idx}`,
+            label: lbl,
+            labelAr: lbl,
+            href: str(item.href) ?? "#our-services",
+            src: str(item.src) ?? "/images/powergym/services/service-gym.jpg",
+            width: 1152,
+            height: 2048,
+            objectPosition: "50% 50%",
+            delay: Math.min(0.65, 0.25 + idx * 0.05),
+          };
+        })
+      : SERVICES;
+
+  const maxOffset = Math.max(0, activeServices.length - VISIBLE_COUNT);
+  const clampedOffset = Math.min(offset, maxOffset);
 
   const isMobileViewport = () =>
     compact || (viewportRef.current ? viewportRef.current.clientWidth <= 809 : false);
@@ -303,11 +303,11 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
   };
 
   const handlePrev = () => {
-    setOffset((prev) => (prev <= 0 ? MAX_OFFSET : prev - 1));
+    setOffset((prev) => (prev <= 0 ? maxOffset : prev - 1));
   };
 
   const handleNext = () => {
-    setOffset((prev) => (prev >= MAX_OFFSET ? 0 : prev + 1));
+    setOffset((prev) => (prev >= maxOffset ? 0 : prev + 1));
   };
 
   const finishDrag = (endClientX: number) => {
@@ -326,7 +326,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
     const signedDelta = isRtl ? -deltaX : deltaX;
     const cardsMoved = Math.round(-signedDelta / Math.max(cardW * 0.65, 80));
     if (cardsMoved !== 0) {
-      setOffset((prev) => Math.max(0, Math.min(MAX_OFFSET, prev + cardsMoved)));
+      setOffset((prev) => Math.max(0, Math.min(maxOffset, prev + cardsMoved)));
     }
 
     dragStartX.current = null;
@@ -375,16 +375,16 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
   };
 
   const desktopX = isRtl
-    ? `calc(${offset * 20}% + ${dragOffsetPx}px)`
-    : `calc(-${offset * 20}% + ${dragOffsetPx}px)`;
+    ? `calc(${clampedOffset * 20}% + ${dragOffsetPx}px)`
+    : `calc(-${clampedOffset * 20}% + ${dragOffsetPx}px)`;
 
   return (
     <section
       id="our-services"
       className={styles.section}
-      aria-label={t("خدماتنا", "Our services")}
+      aria-label={headingText}
     >
-      <div className={styles.headerBlock}>
+      <div className={styles.headerBlock} data-sk-focus="text">
         <motion.h2
           className={styles.heading}
           initial={skipEntrance ? false : { opacity: 0, y: 24 }}
@@ -392,7 +392,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
           viewport={{ once: true, amount: 0.5 }}
           transition={skipEntrance ? { duration: 0 } : springDelay(0.1)}
         >
-          <AnimatedWords text={t("خدماتنا", "Our services")} startDelay={60} stepMs={60} />
+          <AnimatedWords key={headingText} text={headingText} startDelay={60} stepMs={60} />
         </motion.h2>
 
         <motion.p
@@ -403,10 +403,8 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
           transition={skipEntrance ? { duration: 0 } : springDelay(0.2)}
         >
           <AnimatedWords
-            text={t(
-              "تقدّم صالات القوة الرياضية خدمات التدريب والاستشفاء وتحليل الجسم المتكاملة لمساعدتك على تحقيق أهدافك الرياضية.",
-              "Power Gym offers core training, recovery, and body-analysis services to help you reach your fitness goals."
-            )}
+            key={subtextText}
+            text={subtextText}
             startDelay={160}
             stepMs={18}
           />
@@ -435,7 +433,7 @@ export function OurServices({ compact = false }: { compact?: boolean }) {
               : { type: "spring", stiffness: 260, damping: 32 }
           }
         >
-          {SERVICES.map((service) => (
+          {activeServices.map((service) => (
             <ServiceColumn
               key={service.id}
               service={service}

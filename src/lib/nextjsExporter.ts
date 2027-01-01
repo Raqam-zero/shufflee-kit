@@ -3,6 +3,7 @@ import path from "node:path";
 import ts from "typescript";
 import { sanitizeSiteConfig } from "@/lib/ssrState";
 import { buildTokenStyle, getFontPairing } from "@/lib/tokens";
+import { getGoogleFontByPairingId } from "@/lib/googleFontsCatalog";
 import { SiteConfig, SitePage } from "@/types/shufflekit";
 
 export type ExportNextJsFormat = "tsx" | "jsx";
@@ -1902,14 +1903,43 @@ const FONT_DEFINITIONS: readonly FontDefEntry[] = [
 function generatePrunedLayoutSource(
   usedFontVars: Set<string>,
   siteName: string,
-  tagline: string
+  tagline: string,
+  fontPairingId?: string
 ): string {
   const activeDefs = FONT_DEFINITIONS.filter((f) => usedFontVars.has(f.cssVar));
   const hasLocal = activeDefs.some((f) => f.kind === "local");
-  const googleNames = activeDefs
-    .filter((f) => f.kind === "google" && f.googleImport)
-    .map((f) => f.googleImport as string);
+  const googleNameSet = new Set<string>(
+    activeDefs
+      .filter((f) => f.kind === "google" && f.googleImport)
+      .map((f) => f.googleImport as string)
+  );
 
+  const customGf = fontPairingId ? getGoogleFontByPairingId(fontPairingId) : undefined;
+  let customFontBlock = "";
+  const extraClassVars: string[] = [];
+  if (customGf) {
+    googleNameSet.add(customGf.importName);
+    const optLines: string[] = [];
+    if (customGf.subsets.includes("latin")) {
+      optLines.push(`  subsets: ["latin"],`);
+    } else if (customGf.subsets.length > 0) {
+      optLines.push(`  subsets: [${JSON.stringify(customGf.subsets[0])}],`);
+    } else {
+      optLines.push(`  preload: false,`);
+    }
+    if (customGf.staticWeights && customGf.staticWeights.length > 0) {
+      optLines.push(`  weight: ${JSON.stringify(customGf.staticWeights)},`);
+    }
+    if (customGf.italicOnly) {
+      optLines.push(`  style: ["italic"],`);
+    }
+    optLines.push(`  variable: "--font-gf-active",`);
+    optLines.push(`  display: "swap",`);
+    customFontBlock = `const gfActiveFont = ${customGf.importName}({\n${optLines.join("\n")}\n});`;
+    extraClassVars.push("gfActiveFont.variable");
+  }
+
+  const googleNames = Array.from(googleNameSet);
   const importLines: string[] = [`import type { Metadata } from "next";`];
   if (hasLocal) {
     importLines.push(`import localFont from "next/font/local";`);
@@ -1922,8 +1952,14 @@ function generatePrunedLayoutSource(
   importLines.push(`import { LanguageProvider } from "@/context/LanguageContext";`);
   importLines.push(`import "./globals.css";`);
 
-  const fontBlocks = activeDefs.map((f) => f.code).join("\n\n");
-  const classList = activeDefs.map((f) => `${f.constName}.variable`).join(",\n    ");
+  const fontBlocks = [
+    ...activeDefs.map((f) => f.code),
+    ...(customFontBlock ? [customFontBlock] : []),
+  ].join("\n\n");
+  const classList = [
+    ...activeDefs.map((f) => `${f.constName}.variable`),
+    ...extraClassVars,
+  ].join(",\n    ");
 
   const safeTitle = JSON.stringify(siteName || "Next.js Site");
   const safeDesc = JSON.stringify(tagline || "Built with ShuffleKit");
@@ -1990,7 +2026,7 @@ function generateExportedSectionRegistry(
     const headerCssDest =
       relPathMap.get("src/components/navbars/HeaderWrapper.module.css") ??
       "src/components/ui/HeaderWrapper.module.css";
-    importLines.push(`import { useSiteConfig } from "@/context/SiteConfigContext";`);
+    importLines.push(`import { useSectionData, useSiteConfig } from "@/context/SiteConfigContext";`);
     importLines.push(`import headerStyles from "${toAliasImport(headerCssDest)}";`);
   }
   for (const [impPath, names] of importsByPath.entries()) {
@@ -2005,10 +2041,36 @@ function FmHeaderStage({
   Component,
   paddingBottom,
 }: {
-  Component: React.ComponentType<{ brandName?: string; ctaLabel?: string; unified?: boolean }>;
+  Component: React.ComponentType<{
+    brandName?: string;
+    ctaLabel?: string;
+    ctaHref?: string;
+    logoImage?: string;
+    avatarImage?: string;
+    navLinks?: { label: string; href: string }[];
+    announcementText?: string;
+    secondaryLabel?: string;
+    secondaryHref?: string;
+    badgeText?: string;
+    menuLabel?: string;
+    unified?: boolean;
+  }>;
   paddingBottom?: string;
 }) {
   const { content } = useSiteConfig();
+  const sec = useSectionData<{
+    brandName?: string;
+    ctaLabel?: string;
+    ctaHref?: string;
+    logoImage?: string;
+    avatarImage?: string;
+    navLinks?: { label: string; href: string }[];
+    announcementText?: string;
+    secondaryLabel?: string;
+    secondaryHref?: string;
+    badgeText?: string;
+    menuLabel?: string;
+  }>();
   return React.createElement(
     "div",
     {
@@ -2016,8 +2078,27 @@ function FmHeaderStage({
       style: paddingBottom ? { paddingBottom } : undefined,
     },
     React.createElement(Component, {
-      brandName: content.siteName || "StrongX",
-      ctaLabel: content.headerCtaLabel || "Join Now",
+      brandName:
+        typeof sec.brandName === "string" && sec.brandName.trim() !== ""
+          ? sec.brandName
+          : content.siteName || "StrongX",
+      ctaLabel:
+        typeof sec.ctaLabel === "string" && sec.ctaLabel.trim() !== ""
+          ? sec.ctaLabel
+          : content.headerCtaLabel || "Join Now",
+      ctaHref: typeof sec.ctaHref === "string" ? sec.ctaHref : undefined,
+      logoImage: typeof sec.logoImage === "string" && sec.logoImage ? sec.logoImage : undefined,
+      avatarImage:
+        typeof sec.avatarImage === "string" && sec.avatarImage ? sec.avatarImage : undefined,
+      navLinks: Array.isArray(sec.navLinks) ? sec.navLinks : undefined,
+      announcementText:
+        typeof sec.announcementText === "string" ? sec.announcementText : undefined,
+      secondaryLabel:
+        typeof sec.secondaryLabel === "string" ? sec.secondaryLabel : undefined,
+      secondaryHref:
+        typeof sec.secondaryHref === "string" ? sec.secondaryHref : undefined,
+      badgeText: typeof sec.badgeText === "string" ? sec.badgeText : undefined,
+      menuLabel: typeof sec.menuLabel === "string" ? sec.menuLabel : undefined,
       unified: true,
     })
   );
@@ -2145,7 +2226,7 @@ import {
 } from "@/lib/tokens";
 import { getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import { CanvasScrollProvider } from "@/components/ui/CanvasScrollContext";
-import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import { SectionDataProvider, SiteConfigProvider } from "@/context/SiteConfigContext";
 import { MotionWrapper } from "@/components/ui/MotionWrapper";
 
 const AR_HEADER_SLUG_MAP: Record<string, string> = {
@@ -2431,12 +2512,14 @@ export function PageRenderer({ pageId }: { pageId?: string }) {
           ...extraStyle,
         }}
       >
-        <SectionComp
-          content={siteConfig.content}
-          compact={compact}
-          isMobile={isMobile}
-          paddingScale={sec.paddingScale}
-        />
+        <SectionDataProvider data={sec.data}>
+          <SectionComp
+            content={siteConfig.content}
+            compact={compact}
+            isMobile={isMobile}
+            paddingScale={sec.paddingScale}
+          />
+        </SectionDataProvider>
       </MotionWrapper>
     );
   };
@@ -3121,7 +3204,8 @@ export async function buildNextJsExportBundle(
   const generatedLayout = generatePrunedLayoutSource(
     usedFontVars,
     effectiveName,
-    sanitized.content.tagline
+    sanitized.content.tagline,
+    sanitized.settings.fontPairingId
   );
   files["src/app/layout.tsx"] = generatedLayout;
 

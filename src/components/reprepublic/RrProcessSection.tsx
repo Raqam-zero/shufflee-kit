@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef } from "react";
-import Image from "next/image";
 import { PROCESS_STEPS, type ProcessStep } from "./repRepublicData";
 import {
   DumbbellDuotoneIcon,
@@ -14,7 +13,22 @@ import {
 } from "./RepRepublicIcons";
 import { useScrollElementProgress } from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./RepRepublic.module.css";
+
+interface RrProcessData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  steps?: Array<{
+    number?: string;
+    title?: string;
+    description?: string;
+    imageSrc?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
 
 function StepIcon({
   iconKey,
@@ -40,8 +54,32 @@ function StepIcon({
 }
 
 export function RrProcessSection() {
+  const sec = useSectionData<RrProcessData>();
   const gridRef = useRef<HTMLDivElement>(null);
   const { offset } = useScrollElementProgress(gridRef, 38);
+
+  const eyebrowText = str(sec.eyebrow) ?? "Process";
+  const headingText = str(sec.heading) ?? "Floor to Form";
+  const subtextText =
+    str(sec.subtext) ?? "We make getting fit easy, safe, and fun, no experience needed.";
+
+  const activeSteps: ProcessStep[] =
+    Array.isArray(sec.steps) && sec.steps.length > 0
+      ? sec.steps.map((s, idx) => {
+          const base = PROCESS_STEPS[idx % PROCESS_STEPS.length];
+          return {
+            number: str(s.number) ?? `0${idx + 1}`,
+            title: str(s.title) ?? base.title,
+            description: str(s.description) ?? base.description,
+            variant: base.variant,
+            iconKey: base.iconKey,
+            image: {
+              ...base.image,
+              src: str(s.imageSrc) ?? base.image.src,
+            },
+          };
+        })
+      : PROCESS_STEPS;
 
   return (
     <section
@@ -55,19 +93,19 @@ export function RrProcessSection() {
     >
       <div className={styles.rrContainer}>
         {/* Centered Header */}
-        <div className="mx-auto flex max-w-[680px] flex-col items-center text-center">
+        <div className="mx-auto flex max-w-[680px] flex-col items-center text-center" data-sk-focus="text">
           <div
             className={`${styles.rrBadge} inline-flex items-center gap-2 text-[15px] font-medium`}
             style={{ color: "var(--color-accent, #ff4400)" }}
           >
             <ProcessTabIcon className="h-5 w-5" />
-            <span>Process</span>
+            <span>{eyebrowText}</span>
           </div>
 
           <h2
             className={`${styles.rrDisplay} mt-3 text-[clamp(42px,6.4cqw,86px)] font-semibold leading-[0.95] tracking-[-0.04em]`}
           >
-            <AnimatedWords text="Floor to Form" startDelay={40} stepMs={50} />
+            <AnimatedWords key={headingText} text={headingText} startDelay={40} stepMs={50} />
           </h2>
 
           <p
@@ -75,7 +113,8 @@ export function RrProcessSection() {
             style={{ color: "var(--color-muted, #9a9a94)" }}
           >
             <AnimatedWords
-              text="We make getting fit easy, safe, and fun, no experience needed."
+              key={subtextText}
+              text={subtextText}
               startDelay={140}
               stepMs={18}
             />
@@ -83,14 +122,14 @@ export function RrProcessSection() {
         </div>
 
         {/* 3x2 Alternating Grid with subtle scroll column drift */}
-        <div ref={gridRef} className={styles.rrProcessGrid}>
-          {PROCESS_STEPS.map((step, idx) => {
+        <div ref={gridRef} className={styles.rrProcessGrid} data-sk-focus="items">
+          {activeSteps.map((step, idx) => {
             const colMod = idx % 3;
             const colDrift = colMod === 1 ? -offset * 0.55 : offset * 0.25;
 
             return step.variant === "dark" ? (
               <article
-                key={step.number}
+                key={`${step.number}-${idx}`}
                 style={{
                   borderRadius: "min(var(--radius, 10px), 12px)",
                   border: "1px solid var(--color-border, rgba(255,255,255,0.14))",
@@ -100,13 +139,11 @@ export function RrProcessSection() {
                 } as React.CSSProperties}
                 className={`${styles.rrCard} group relative flex h-[360px] flex-col justify-between overflow-hidden bg-[#090909] p-5 text-white`}
               >
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={step.image.src}
                   alt={step.image.alt}
-                  width={step.image.width}
-                  height={step.image.height}
-                  loading="eager"
-                  sizes="(max-width: 768px) 100vw, 360px"
+                  data-sk-focus="media"
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090909]/85 via-[#090909]/45 to-[#090909]/25" />
@@ -134,7 +171,7 @@ export function RrProcessSection() {
               </article>
             ) : (
               <article
-                key={step.number}
+                key={`${step.number}-${idx}`}
                 style={{
                   backgroundColor: "var(--color-bg, #090909)",
                   color: "var(--color-text, #f5f5f0)",
@@ -170,14 +207,11 @@ export function RrProcessSection() {
                   </p>
                 </div>
 
-                <div className="mt-4 h-[168px] w-full overflow-hidden rounded-[8px] bg-[#090909]">
-                  <Image
+                <div className="mt-4 h-[168px] w-full overflow-hidden rounded-[8px] bg-[#090909]" data-sk-focus="media">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
                     src={step.image.src}
                     alt={step.image.alt}
-                    width={step.image.width}
-                    height={step.image.height}
-                    loading="eager"
-                    sizes="(max-width: 768px) 100vw, 330px"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 </div>

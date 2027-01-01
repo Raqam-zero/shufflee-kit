@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Select from "@radix-ui/react-select";
 import * as Slider from "@radix-ui/react-slider";
 import {
   DEFAULT_SITE_SETTINGS,
-  FONT_PAIRINGS,
   HEADER_OVERLAY_PRESETS,
   STRONGX_ANIMATIONS,
 } from "@/lib/tokens";
@@ -14,6 +13,8 @@ import {
   EditorThemeMode,
   FontPairingId,
   HeaderOverlayStyleId,
+  InspectorFocusGroup,
+  PageSectionInstance,
   SiteSettings,
   StrongXAnimationId,
 } from "@/types/shufflekit";
@@ -26,11 +27,19 @@ import {
 } from "@/components/ui/accordion";
 import { ThemeColorPickerCard } from "./ThemeColorPickerCard";
 import { ButtonCustomizerCard } from "./ButtonCustomizerCard";
+import { SectionContentInspector } from "./SectionContentInspector";
+import { FontPairingSelect } from "./FontPairingSelect";
 
 interface RightInspectorProps {
   theme: EditorThemeMode;
   settings: SiteSettings;
+  selectedSection: PageSectionInstance | null;
+  focusGroup: InspectorFocusGroup;
+  focusSignal: number;
   onUpdateSettings: (partial: Partial<SiteSettings>) => void;
+  onPreviewFontPairing?: (previewId: FontPairingId | null) => void;
+  onUpdateSectionData: (uid: string, patch: Record<string, unknown>) => void;
+  onResetSectionData: (uid: string) => void;
   onReplayAnimations: () => void;
   mobileOpen?: boolean;
   onMobileOpenChange?: (open: boolean) => void;
@@ -206,7 +215,15 @@ function AccordionResetButton({
 function InspectorBody({
   theme,
   settings,
+  selectedSection,
+  focusGroup,
+  focusSignal,
+  activeTab,
+  onTabChange,
   onUpdateSettings,
+  onPreviewFontPairing,
+  onUpdateSectionData,
+  onResetSectionData,
   onReplayAnimations,
   activeAccordion,
   onAccordionChange,
@@ -215,7 +232,15 @@ function InspectorBody({
 }: {
   theme: EditorThemeMode;
   settings: SiteSettings;
+  selectedSection: PageSectionInstance | null;
+  focusGroup: InspectorFocusGroup;
+  focusSignal: number;
+  activeTab: "section" | "styles";
+  onTabChange: (tab: "section" | "styles") => void;
   onUpdateSettings: (partial: Partial<SiteSettings>) => void;
+  onPreviewFontPairing?: (previewId: FontPairingId | null) => void;
+  onUpdateSectionData: (uid: string, patch: Record<string, unknown>) => void;
+  onResetSectionData: (uid: string) => void;
   onReplayAnimations: () => void;
   activeAccordion: string;
   onAccordionChange: (value: string) => void;
@@ -244,21 +269,71 @@ function InspectorBody({
     ? "text-[#E5E5E5] hover:bg-[#242424]/70"
     : "text-[#161E2E] hover:bg-[#F8FAFC]";
 
+  const showSectionEditor = Boolean(selectedSection && activeTab === "section");
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Top Header (64px matching TopToolbar & LeftSidebar) */}
       <div
-        className={`flex h-[64px] shrink-0 items-center justify-between border-b px-4 ${
+        className={`flex h-[64px] shrink-0 items-center justify-between gap-2 border-b px-3 ${
           isDark ? "border-[#262626]" : "border-[#EEF1F4]"
         }`}
       >
-        <h2
-          className={`text-[13px] font-bold uppercase tracking-[0.06em] ${
-            isDark ? "text-[#E5E5E5]" : "text-[#334155]"
-          }`}
-        >
-          Site Styles
-        </h2>
+        {selectedSection ? (
+          <div
+            role="tablist"
+            aria-label="Inspector mode"
+            className={`grid flex-1 grid-cols-2 rounded-lg p-0.5 ${
+              isDark ? "bg-[#262626]" : "bg-[#F1F5F9]"
+            }`}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "section"}
+              data-testid="inspector-tab-section"
+              onClick={() => onTabChange("section")}
+              className={`flex h-[30px] items-center justify-center gap-1.5 rounded-md text-[11.5px] font-bold transition-colors ${
+                activeTab === "section"
+                  ? isDark
+                    ? "bg-[#3758F9] text-white shadow-sm"
+                    : "bg-white text-[#3758F9] shadow-sm"
+                  : isDark
+                    ? "text-[#A3A3A3] hover:text-white"
+                    : "text-[#64748B] hover:text-[#161E2E]"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-current opacity-85" />
+              <span>Section</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "styles"}
+              data-testid="inspector-tab-styles"
+              onClick={() => onTabChange("styles")}
+              className={`flex h-[30px] items-center justify-center rounded-md text-[11.5px] font-bold transition-colors ${
+                activeTab === "styles"
+                  ? isDark
+                    ? "bg-[#383838] text-white shadow-sm"
+                    : "bg-white text-[#161E2E] shadow-sm"
+                  : isDark
+                    ? "text-[#A3A3A3] hover:text-white"
+                    : "text-[#64748B] hover:text-[#161E2E]"
+              }`}
+            >
+              <span>Site Styles</span>
+            </button>
+          </div>
+        ) : (
+          <h2
+            className={`px-1 text-[13px] font-bold uppercase tracking-[0.06em] ${
+              isDark ? "text-[#E5E5E5]" : "text-[#334155]"
+            }`}
+          >
+            Site Styles
+          </h2>
+        )}
 
         {showCloseButton && onClose && (
           <button
@@ -276,8 +351,19 @@ function InspectorBody({
         )}
       </div>
 
-      {/* Scrollable Single-Open Accordion Stack */}
+      {/* Scrollable Content */}
       <div className="shuffle-scroll flex-1 overflow-y-auto">
+        {showSectionEditor && selectedSection ? (
+          <SectionContentInspector
+            theme={theme}
+            instance={selectedSection}
+            focusGroup={focusGroup}
+            focusSignal={focusSignal}
+            onUpdateData={onUpdateSectionData}
+            onResetData={onResetSectionData}
+            onSwitchToStyles={() => onTabChange("styles")}
+          />
+        ) : (
         <Accordion
           type="single"
           collapsible
@@ -336,52 +422,12 @@ function InspectorBody({
               <span className="truncate">Font Pairing</span>
             </AccordionTrigger>
             <AccordionContent>
-              <Select.Root
+              <FontPairingSelect
+                theme={theme}
                 value={settings.fontPairingId}
-                onValueChange={(v) =>
-                  onUpdateSettings({ fontPairingId: v as FontPairingId })
-                }
-              >
-                <Select.Trigger
-                  aria-label="Font pairing"
-                  className={`flex h-[36px] w-full items-center justify-between rounded-lg border px-3 text-[12px] font-semibold focus:border-[#3758F9] focus:outline-none ${
-                    isDark
-                      ? "border-[#333333] bg-[#242424] text-white"
-                      : "border-[#E4EAEE] bg-white text-[#161E2E]"
-                  }`}
-                >
-                  <Select.Value />
-                  <Select.Icon>
-                    <i className="icon-sidebar-arrow-expand rotate-180 text-[8px] text-[#64748B]" />
-                  </Select.Icon>
-                </Select.Trigger>
-                <Select.Portal>
-                  <Select.Content
-                    position="popper"
-                    sideOffset={4}
-                    className={`z-[90] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-lg ${
-                      isDark
-                        ? "border-[#333333] bg-[#242424] text-white"
-                        : "border-[#E4EAEE] bg-white text-[#161E2E]"
-                    }`}
-                  >
-                    <Select.Viewport>
-                      {FONT_PAIRINGS.map((fp) => (
-                        <Select.Item
-                          key={fp.id}
-                          value={fp.id}
-                          className="flex cursor-pointer flex-col rounded px-2.5 py-1.5 text-[12px] outline-none data-[highlighted]:bg-[#3758F9] data-[highlighted]:text-white"
-                        >
-                          <Select.ItemText>{fp.name}</Select.ItemText>
-                          <span className="text-[10px] opacity-70">
-                            {fp.headingLabel} / {fp.bodyLabel}
-                          </span>
-                        </Select.Item>
-                      ))}
-                    </Select.Viewport>
-                  </Select.Content>
-                </Select.Portal>
-              </Select.Root>
+                onChange={(v) => onUpdateSettings({ fontPairingId: v })}
+                onPreview={onPreviewFontPairing}
+              />
             </AccordionContent>
           </AccordionItem>
 
@@ -919,6 +965,7 @@ function InspectorBody({
                     </Select.Trigger>
                     <Select.Portal>
                       <Select.Content
+                        data-keep-selection="true"
                         position="popper"
                         sideOffset={4}
                         className={`z-[90] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border p-1 shadow-lg ${
@@ -956,6 +1003,7 @@ function InspectorBody({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+        )}
       </div>
     </div>
   );
@@ -964,19 +1012,35 @@ function InspectorBody({
 export function RightInspector({
   theme,
   settings,
+  selectedSection,
+  focusGroup,
+  focusSignal,
   onUpdateSettings,
+  onPreviewFontPairing,
+  onUpdateSectionData,
+  onResetSectionData,
   onReplayAnimations,
   mobileOpen = false,
   onMobileOpenChange,
 }: RightInspectorProps) {
   const isDark = theme === "dark";
   const [activeAccordion, setActiveAccordion] = useState<string>("color-palette");
+  const [activeTab, setActiveTab] = useState<"section" | "styles">("styles");
+
+  useEffect(() => {
+    if (selectedSection) {
+      setActiveTab("section");
+    } else {
+      setActiveTab("styles");
+    }
+  }, [selectedSection?.uid, focusSignal, selectedSection]);
 
   return (
     <>
       {/* Desktop Inspector Rail */}
       <aside
         id="content-sidebar-menu"
+        data-keep-selection="true"
         className={`hidden lg:flex h-full w-[276px] xl:w-[292px] shrink-0 flex-col border-l ${
           isDark
             ? "border-[#262626] bg-[#1D1D1D] text-[#DFDFDF]"
@@ -986,7 +1050,15 @@ export function RightInspector({
         <InspectorBody
           theme={theme}
           settings={settings}
+          selectedSection={selectedSection}
+          focusGroup={focusGroup}
+          focusSignal={focusSignal}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
           onUpdateSettings={onUpdateSettings}
+          onPreviewFontPairing={onPreviewFontPairing}
+          onUpdateSectionData={onUpdateSectionData}
+          onResetSectionData={onResetSectionData}
           onReplayAnimations={onReplayAnimations}
           activeAccordion={activeAccordion}
           onAccordionChange={setActiveAccordion}
@@ -998,6 +1070,7 @@ export function RightInspector({
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[70] bg-[#0F172A]/40 backdrop-blur-[2px] lg:hidden animate-fade-in" />
           <Dialog.Content
+            data-keep-selection="true"
             aria-label="Site Inspector"
             className={`fixed inset-y-0 right-0 z-[75] flex w-[308px] max-w-[90vw] flex-col border-l shadow-2xl focus:outline-none lg:hidden ${
               isDark
@@ -1009,7 +1082,15 @@ export function RightInspector({
             <InspectorBody
               theme={theme}
               settings={settings}
+              selectedSection={selectedSection}
+              focusGroup={focusGroup}
+              focusSignal={focusSignal}
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
               onUpdateSettings={onUpdateSettings}
+              onPreviewFontPairing={onPreviewFontPairing}
+              onUpdateSectionData={onUpdateSectionData}
+              onResetSectionData={onResetSectionData}
               onReplayAnimations={onReplayAnimations}
               activeAccordion={activeAccordion}
               onAccordionChange={setActiveAccordion}

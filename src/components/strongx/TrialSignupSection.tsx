@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { StrongXLogo } from "./StrongXLogo";
@@ -40,11 +41,25 @@ interface TrialSignupSectionProps {
   defaultService?: string;
 }
 
+interface TrialSectionData {
+  headingLine1?: string;
+  headingLine2?: string;
+  description?: string;
+  submitLabel?: string;
+  successTitle?: string;
+  successSubtitle?: string;
+  bgImage?: string;
+  logoImage?: string;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function TrialSignupSection({
   bgImage = "/images/powergym/carousel/slide-1.jpg",
   defaultService = "Gym",
 }: TrialSignupSectionProps = {}) {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<TrialSectionData>();
   const prefersReducedMotion = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const skipEntrance = Boolean(prefersReducedMotion || externalMotion);
@@ -56,6 +71,20 @@ export function TrialSignupSection({
   const [branch, setBranch] = useState<string>(BRANCHES[0].value);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const activeBgImage = str(sec.bgImage) ?? bgImage;
+  const logoImage = str(sec.logoImage);
+  const heading1 = str(sec.headingLine1) ?? (isAr ? "تجربة مجانية" : "FREE 7-DAY TRIAL");
+  const heading2 = str(sec.headingLine2) ?? (isAr ? "لمدة 7 أيام" : "SIGNUP");
+  const descText =
+    str(sec.description) ??
+    t(
+      "سجّل الآن للحصول على تجربة مجانية لمدة 7 أيام واستمتع بجميع مرافق وخدمات صالات القوة الرياضية.",
+      "Sign up for free 7-day trial with us and experience all of our services for free at Power Gym."
+    );
+  const submitText = str(sec.submitLabel) ?? t("إرسال الطلب", "Submit");
+  const successTitleText = str(sec.successTitle) ?? t("تم استلام طلبك بنجاح!", "Thank you for submit!");
+  const successSubText = str(sec.successSubtitle) ?? t("سيتواصل معك فريقنا قريباً.", "We'll reach out soon.");
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -74,14 +103,14 @@ export function TrialSignupSection({
       className={styles.section}
       aria-labelledby="trial-signup-heading"
     >
-      <Image
-        src={bgImage}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={activeBgImage}
         alt={t("صالة باور جيم الرياضية", "Power Gym gym training floor")}
-        fill
-        sizes="100vw"
+        data-sk-focus="media"
         className={styles.bgImage}
       />
-      <div className={styles.bgOverlay} aria-hidden="true" />
+      <div className={styles.bgOverlay} data-sk-focus="media" aria-hidden="true" />
 
       <div className={styles.container}>
         <motion.div
@@ -92,34 +121,19 @@ export function TrialSignupSection({
           transition={skipEntrance ? { duration: 0 } : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className={styles.leftColumn}>
-            <div className={styles.leftTop}>
+            <div className={styles.leftTop} data-sk-focus="text">
               <h2 id="trial-signup-heading" className={styles.heading}>
-                {isAr ? (
-                  <>
-                    <span className={styles.headingLine}>
-                      <AnimatedWords text="تجربة مجانية" startDelay={60} stepMs={55} />
-                    </span>
-                    <span className={styles.headingLine}>
-                      <AnimatedWords text="لمدة 7 أيام" startDelay={180} stepMs={55} />
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.headingLine}>
-                      <AnimatedWords text="FREE 7-DAY TRIAL" startDelay={60} stepMs={55} />
-                    </span>
-                    <span className={styles.headingLine}>
-                      <AnimatedWords text="SIGNUP" startDelay={240} stepMs={55} />
-                    </span>
-                  </>
-                )}
+                <span className={styles.headingLine}>
+                  <AnimatedWords key={heading1} text={heading1} startDelay={60} stepMs={55} />
+                </span>
+                <span className={styles.headingLine}>
+                  <AnimatedWords key={heading2} text={heading2} startDelay={180} stepMs={55} />
+                </span>
               </h2>
               <p className={styles.description}>
                 <AnimatedWords
-                  text={t(
-                    "سجّل الآن للحصول على تجربة مجانية لمدة 7 أيام واستمتع بجميع مرافق وخدمات صالات القوة الرياضية.",
-                    "Sign up for free 7-day trial with us and experience all of our services for free at Power Gym."
-                  )}
+                  key={descText}
+                  text={descText}
                   startDelay={260}
                   stepMs={18}
                 />
@@ -128,8 +142,13 @@ export function TrialSignupSection({
 
             <div className={styles.leftBottom}>
               <div className={styles.divider} aria-hidden="true" />
-              <div className={styles.logoWrap}>
-                <StrongXLogo />
+              <div className={styles.logoWrap} data-sk-focus="media">
+                {logoImage ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={logoImage} alt="Brand logo" className="h-9 w-auto max-w-[160px] object-contain" />
+                ) : (
+                  <StrongXLogo />
+                )}
               </div>
             </div>
           </div>
@@ -140,12 +159,8 @@ export function TrialSignupSection({
                 <div className={styles.successCircle} aria-hidden="true">
                   <Check size={28} strokeWidth={2.5} />
                 </div>
-                <p className={styles.successTitle}>
-                  {t("تم استلام طلبك بنجاح!", "Thank you for submit!")}
-                </p>
-                <p className={styles.successSubtitle}>
-                  {t("سيتواصل معك فريقنا قريباً.", "We'll reach out soon.")}
-                </p>
+                <p className={styles.successTitle}>{successTitleText}</p>
+                <p className={styles.successSubtitle}>{successSubText}</p>
               </div>
             ) : (
               <form className={styles.form} onSubmit={handleSubmit}>
@@ -245,6 +260,7 @@ export function TrialSignupSection({
                 <button
                   type="submit"
                   data-sk-btn="primary"
+                  data-sk-focus="buttons"
                   className={styles.submitBtn}
                   disabled={isSubmitting}
                 >
@@ -254,7 +270,7 @@ export function TrialSignupSection({
                       aria-label={t("جاري الإرسال", "Submitting")}
                     />
                   ) : (
-                    <span>{t("إرسال الطلب", "Submit")}</span>
+                    <span>{submitText}</span>
                   )}
                 </button>
               </form>

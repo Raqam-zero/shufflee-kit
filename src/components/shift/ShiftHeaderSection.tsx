@@ -3,16 +3,45 @@
 import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { SHIFT_NAV_LINKS } from "./shiftData";
-import { useSiteConfig } from "@/context/SiteConfigContext";
+import { useSectionData, useSiteConfig } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
 export function ShiftHeaderSection() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { content } = useSiteConfig();
+  const sec = useSectionData<{
+    brandName?: string;
+    logoImage?: string;
+    navLinks?: { label: string; href: string }[];
+    ctaLabel?: string;
+    ctaHref?: string;
+    mobileAddress?: string;
+    mobileHours?: string;
+  }>();
+
   const brandLabel =
-    content.siteName && content.siteName !== "StrongX"
-      ? content.siteName.toUpperCase()
-      : "SHIFT";
+    typeof sec.brandName === "string" && sec.brandName.trim() !== ""
+      ? sec.brandName.toUpperCase()
+      : content.siteName && content.siteName !== "StrongX"
+        ? content.siteName.toUpperCase()
+        : "SHIFT";
+  const logoImage = typeof sec.logoImage === "string" && sec.logoImage ? sec.logoImage : "";
+  const navLinks =
+    Array.isArray(sec.navLinks) && sec.navLinks.length > 0 ? sec.navLinks : SHIFT_NAV_LINKS;
+  const ctaLabel =
+    typeof sec.ctaLabel === "string" && sec.ctaLabel.trim() !== ""
+      ? sec.ctaLabel
+      : content.headerCtaLabel || "Join now";
+  const ctaHref =
+    typeof sec.ctaHref === "string" && sec.ctaHref.trim() !== "" ? sec.ctaHref : "#sh-pricing";
+  const mobileAddress =
+    typeof sec.mobileAddress === "string" && sec.mobileAddress.trim() !== ""
+      ? sec.mobileAddress
+      : "Drukkerijweg 12, 1014 AB Amsterdam";
+  const mobileHours =
+    typeof sec.mobileHours === "string" && sec.mobileHours.trim() !== ""
+      ? sec.mobileHours
+      : "Open daily · 06:00 – 23:00";
 
   return (
     <header className={`${styles.shRoot} ${styles.shHeader}`}>
@@ -20,19 +49,31 @@ export function ShiftHeaderSection() {
         <a
           href="#sh-hero"
           data-sk-brand="true"
+          data-sk-focus={logoImage ? "media" : "text"}
           className={`${styles.shDisplay} inline-flex items-start text-[22px] font-bold tracking-[-0.03em] leading-none`}
           style={{ color: "var(--color-text, #f6f6f3)" }}
         >
-          <span>{brandLabel}</span>
-          <span className="font-sans text-[11px] font-semibold ml-0.5 -mt-0.5">®</span>
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={logoImage}
+              alt={brandLabel}
+              className="h-7 w-auto max-w-[150px] object-contain"
+            />
+          ) : (
+            <>
+              <span>{brandLabel}</span>
+              <span className="font-sans text-[11px] font-semibold ml-0.5 -mt-0.5">®</span>
+            </>
+          )}
         </a>
 
         {/* Desktop Navigation */}
         <nav aria-label="Primary" className={styles.shDesktopNav}>
-          {SHIFT_NAV_LINKS.map((item) => (
+          {navLinks.map((item, idx) => (
             <a
-              key={item.label}
-              href={item.href}
+              key={`${item.label}-${idx}`}
+              href={item.href || "#"}
               className="text-[14px] font-medium transition-opacity hover:opacity-75"
               style={{ color: "var(--color-text, #f6f6f3)" }}
             >
@@ -44,7 +85,7 @@ export function ShiftHeaderSection() {
         {/* Right CTA + Mobile Trigger */}
         <div className="flex items-center gap-2.5">
           <a
-            href="#sh-pricing"
+            href={ctaHref}
             data-sk-btn="primary"
             style={{
               backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
@@ -53,7 +94,7 @@ export function ShiftHeaderSection() {
             }}
             className={`${styles.shPill} inline-flex items-center justify-center px-5 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-90`}
           >
-            {content.headerCtaLabel || "Join now"}
+            {ctaLabel}
           </a>
 
           <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
@@ -79,8 +120,15 @@ export function ShiftHeaderSection() {
                 <div className="flex items-center justify-between">
                   <Dialog.Title asChild>
                     <span className={`${styles.shDisplay} inline-flex items-start text-[24px] font-bold tracking-[-0.03em] leading-none`}>
-                      <span>SHIFT</span>
-                      <span className="font-sans text-[11px] font-semibold ml-0.5 -mt-0.5">®</span>
+                      {logoImage ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={logoImage} alt={brandLabel} className="h-7 w-auto object-contain" />
+                      ) : (
+                        <>
+                          <span>{brandLabel}</span>
+                          <span className="font-sans text-[11px] font-semibold ml-0.5 -mt-0.5">®</span>
+                        </>
+                      )}
                     </span>
                   </Dialog.Title>
                   <Dialog.Close asChild>
@@ -103,10 +151,10 @@ export function ShiftHeaderSection() {
                 </Dialog.Description>
 
                 <nav className="my-8 flex flex-col gap-3">
-                  {SHIFT_NAV_LINKS.map((item) => (
+                  {navLinks.map((item, idx) => (
                     <a
-                      key={item.label}
-                      href={item.href}
+                      key={`${item.label}-${idx}`}
+                      href={item.href || "#"}
                       onClick={() => setMenuOpen(false)}
                       className={`${styles.shDisplay} text-[38px] font-semibold leading-[1.04] tracking-[-0.03em] transition-opacity hover:opacity-75`}
                     >
@@ -122,8 +170,8 @@ export function ShiftHeaderSection() {
                     color: "var(--color-muted, rgba(246,246,243,0.65))",
                   }}
                 >
-                  <p>Drukkerijweg 12, 1014 AB Amsterdam</p>
-                  <p>Open daily · 06:00 – 23:00</p>
+                  <p>{mobileAddress}</p>
+                  <p>{mobileHours}</p>
                 </div>
               </Dialog.Content>
             </Dialog.Portal>

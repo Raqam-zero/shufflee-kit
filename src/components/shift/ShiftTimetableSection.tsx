@@ -8,13 +8,75 @@ import {
   type ShiftScheduleSession,
 } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
+interface ShiftTimetableSessionInput {
+  id?: string;
+  day?: string;
+  dayShort?: string;
+  time?: string;
+  className?: string;
+  duration?: string;
+  coach?: string;
+  zone?: string;
+  spotsLeft?: number | string;
+}
+
+interface ShiftTimetableData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  sessions?: ShiftTimetableSessionInput[];
+}
+
 export function ShiftTimetableSection() {
+  const sec = useSectionData<ShiftTimetableData>();
   const [selectedSession, setSelectedSession] = useState<ShiftScheduleSession | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  const eyebrow = sec.eyebrow ?? "(03) Timetable";
+  const heading = sec.heading ?? "This week";
+  const subtext =
+    sec.subtext ??
+    "Book up to seven days ahead. Classes are capped, so the coach can watch everyone.";
+  const ctaLabel = sec.ctaLabel ?? "Full timetable";
+  const ctaHref = sec.ctaHref ?? "#sh-pricing";
+
+  const activeSessions: ShiftScheduleSession[] = sec.sessions?.length
+    ? sec.sessions.map((s, idx) => {
+        const rawShort = (s.dayShort || "MON").trim().toUpperCase().slice(0, 3);
+        const validDayShort = (
+          SHIFT_DAYS_ORDER.some((d) => d.short === rawShort) ? rawShort : "MON"
+        ) as ShiftScheduleSession["dayShort"];
+        const dayNames: Record<ShiftScheduleSession["dayShort"], ShiftScheduleSession["day"]> = {
+          MON: "Monday",
+          TUE: "Tuesday",
+          WED: "Wednesday",
+          THU: "Thursday",
+          FRI: "Friday",
+          SAT: "Saturday",
+          SUN: "Sunday",
+        };
+        const parsedSpots =
+          typeof s.spotsLeft === "number" ? s.spotsLeft : Number(s.spotsLeft ?? 4);
+        return {
+          id: s.id || `custom-session-${idx}`,
+          day: (s.day as ShiftScheduleSession["day"]) || dayNames[validDayShort],
+          dayShort: validDayShort,
+          time: s.time || "07:00",
+          className: s.className || "Strength",
+          duration: s.duration || "50 min",
+          coach: s.coach || "Coach",
+          zone: s.zone || "Main floor",
+          spotsLeft: Number.isNaN(parsedSpots) ? 4 : parsedSpots,
+        };
+      })
+    : SHIFT_WEEKLY_SCHEDULE;
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -37,30 +99,31 @@ export function ShiftTimetableSection() {
     >
       <div className={styles.shContainer}>
         <div className={styles.shSplitHeader}>
-          <div>
+          <div data-sk-focus="text">
             <p
               className={`${styles.shEyebrow} mb-3`}
               style={{ color: "var(--color-accent, #ffd000)" }}
             >
-              (03) Timetable
+              {eyebrow}
             </p>
             <h2
               className={`${styles.shDisplay} text-[clamp(38px,5.6cqw,82px)] font-semibold leading-[0.92] tracking-[-0.03em]`}
             >
-              <AnimatedWords text="This week" startDelay={40} stepMs={50} />
+              <AnimatedWords key={heading} text={heading} startDelay={40} stepMs={50} />
             </h2>
           </div>
           <div className="max-w-[380px] space-y-5">
             <p
+              data-sk-focus="text"
               className="text-[15px] leading-[1.55]"
               style={{ color: "var(--color-muted, rgba(246,246,243,0.65))" }}
             >
-              Book up to seven days ahead. Classes are capped, so the coach can watch
-              everyone.
+              {subtext}
             </p>
             <a
-              href="#sh-pricing"
+              href={ctaHref}
               data-sk-btn="secondary"
+              data-sk-focus="buttons"
               style={{
                 borderColor: "var(--color-border, rgba(246,246,243,0.2))",
                 color: "var(--color-text, #f6f6f3)",
@@ -68,18 +131,21 @@ export function ShiftTimetableSection() {
               }}
               className={`${styles.shPill} inline-flex items-center justify-center border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-80`}
             >
-              Full timetable
+              {ctaLabel}
             </a>
           </div>
         </div>
 
         {/* 7-Column Hairline Weekly Grid */}
         <div
+          data-sk-focus="items"
           className={`${styles.shTimetableGrid} ${styles.shPanel}`}
           style={{ borderColor: "var(--color-border, rgba(246,246,243,0.16))" }}
         >
           {SHIFT_DAYS_ORDER.map((day) => {
-            const sessions = SHIFT_WEEKLY_SCHEDULE.filter((s) => s.dayShort === day.short);
+            const sessions = activeSessions.filter(
+              (s) => s.dayShort.toUpperCase() === day.short.toUpperCase()
+            );
             const isToday = "isToday" in day && day.isToday;
 
             return (

@@ -3,9 +3,47 @@
 import React from "react";
 import { SHIFT_PRICING_PLANS } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
+interface ShiftPricingPlanItem {
+  id?: string;
+  name: string;
+  price: string;
+  period: string;
+  badge?: string;
+  highlighted?: boolean;
+  description: string;
+  ctaLabel: string;
+  features: string[] | string;
+}
+
+interface ShiftPricingData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  footnote?: string;
+  plans?: ShiftPricingPlanItem[];
+}
+
 export function ShiftPricingSection() {
+  const sec = useSectionData<ShiftPricingData>();
+  const eyebrow = sec.eyebrow ?? "(06) Membership";
+  const heading = sec.heading ?? "Simple pricing";
+  const subtext =
+    sec.subtext ??
+    "No joining fee and no admin fee. Your first class is free, whichever plan you choose.";
+  const ctaLabel = sec.ctaLabel ?? "Compare plans";
+  const ctaHref = sec.ctaHref ?? "#sh-faq";
+  const footnote =
+    sec.footnote ??
+    "Prices include VAT. Students get 20% off any membership with a valid student card.";
+  const plans: ShiftPricingPlanItem[] = sec.plans?.length
+    ? sec.plans
+    : SHIFT_PRICING_PLANS;
+
   return (
     <section
       id="sh-pricing"
@@ -18,31 +56,32 @@ export function ShiftPricingSection() {
     >
       <div className={styles.shContainer}>
         <div className={styles.shSplitHeader}>
-          <div>
+          <div data-sk-focus="text">
             <p
               className={`${styles.shEyebrow} mb-3`}
               style={{ color: "var(--color-accent-on-surface, #ffd000)" }}
             >
-              (06) Membership
+              {eyebrow}
             </p>
             <h2
               className={`${styles.shDisplay} text-[clamp(38px,5.6cqw,82px)] font-semibold leading-[0.92] tracking-[-0.03em]`}
             >
-              <AnimatedWords text="Simple pricing" startDelay={40} stepMs={50} />
+              <AnimatedWords key={heading} text={heading} startDelay={40} stepMs={50} />
             </h2>
           </div>
 
           <div className="max-w-[380px] space-y-5">
             <p
+              data-sk-focus="text"
               className="text-[15px] leading-[1.55]"
               style={{ color: "var(--color-muted-on-surface, rgba(246,246,243,0.68))" }}
             >
-              No joining fee and no admin fee. Your first class is free, whichever plan
-              you choose.
+              {subtext}
             </p>
             <a
-              href="#sh-faq"
+              href={ctaHref}
               data-sk-btn="secondary"
+              data-sk-focus="buttons"
               style={{
                 borderColor: "var(--color-border, rgba(246,246,243,0.22))",
                 color: "var(--color-text-on-surface, #f6f6f3)",
@@ -50,13 +89,13 @@ export function ShiftPricingSection() {
               }}
               className={`${styles.shPill} inline-flex items-center justify-center border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-80`}
             >
-              Compare plans
+              {ctaLabel}
             </a>
           </div>
         </div>
 
-        <div className={styles.shPricingGrid}>
-          {SHIFT_PRICING_PLANS.map((plan, idx) => {
+        <div data-sk-focus="items" className={styles.shPricingGrid}>
+          {plans.map((plan, idx) => {
             const isHighlighted = Boolean(plan.highlighted);
             const cardBg = isHighlighted
               ? "var(--color-accent, #ffd000)"
@@ -70,10 +109,18 @@ export function ShiftPricingSection() {
             const borderColor = isHighlighted
               ? "var(--color-accent, #ffd000)"
               : "var(--color-border, rgba(246,246,243,0.16))";
+            const featuresList = Array.isArray(plan.features)
+              ? plan.features
+              : typeof plan.features === "string"
+              ? plan.features
+                  .split(/\n|,/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+              : [];
 
             return (
               <article
-                key={plan.id}
+                key={plan.id || `${plan.name}-${idx}`}
                 data-sk-surface={isHighlighted ? "accent" : undefined}
                 style={{
                   backgroundColor: cardBg,
@@ -130,8 +177,8 @@ export function ShiftPricingSection() {
                   </p>
 
                   <ul className="space-y-3 py-6">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-center gap-3 text-[14px]">
+                    {featuresList.map((feat, fIdx) => (
+                      <li key={`${feat}-${fIdx}`} className="flex items-center gap-3 text-[14px]">
                         <span
                           className="h-[5px] w-[5px] shrink-0"
                           style={{ backgroundColor: "currentColor" }}
@@ -145,6 +192,7 @@ export function ShiftPricingSection() {
                 <a
                   href="#sh-join"
                   data-sk-btn="primary"
+                  data-sk-focus="buttons"
                   style={{
                     backgroundColor: isHighlighted
                       ? "var(--color-btn-on-accent-bg, #0d0f0f)"
@@ -164,11 +212,11 @@ export function ShiftPricingSection() {
         </div>
 
         <p
+          data-sk-focus="text"
           className="mt-8 text-[13px]"
           style={{ color: "var(--color-muted, rgba(246,246,243,0.65))" }}
         >
-          Prices include VAT. Students get 20% off any membership with a valid student
-          card.
+          {footnote}
         </p>
       </div>
     </section>

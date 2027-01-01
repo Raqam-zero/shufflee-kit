@@ -17,6 +17,7 @@ interface RrRollingButtonProps {
   children: React.ReactNode;
   variant?: "primary" | "secondary" | "dark";
   className?: string;
+  href?: string;
   onClick?: () => void;
 }
 
@@ -24,6 +25,7 @@ export function RrRollingButton({
   children,
   variant = "primary",
   className = "",
+  href,
   onClick,
 }: RrRollingButtonProps) {
   let variantStyle: React.CSSProperties;
@@ -49,6 +51,32 @@ export function RrRollingButton({
   }
 
   const btnRole = variant === "primary" ? "primary" : "secondary";
+  const sharedClass = `${styles.rrRollGroup} ${styles.rrPill} inline-flex items-center justify-center border px-6 py-3 text-[15px] font-medium tracking-[-0.01em] transition-opacity duration-200 hover:opacity-95 cursor-pointer select-none ${className}`;
+  const inner = (
+    <span className={`${styles.rrRoll} h-[1.25em]`}>
+      <span className={styles.rrRollInner}>{children}</span>
+      <span className={styles.rrRollClone} aria-hidden="true">
+        {children}
+      </span>
+    </span>
+  );
+
+  if (href) {
+    return (
+      <a
+        href={href}
+        onClick={onClick}
+        data-sk-btn={btnRole}
+        style={{
+          ...variantStyle,
+          borderRadius: "var(--btn-radius, 8px)",
+        }}
+        className={sharedClass}
+      >
+        {inner}
+      </a>
+    );
+  }
 
   return (
     <button
@@ -59,49 +87,61 @@ export function RrRollingButton({
         ...variantStyle,
         borderRadius: "var(--btn-radius, 8px)",
       }}
-      className={`${styles.rrRollGroup} ${styles.rrPill} inline-flex items-center justify-center border px-6 py-3 text-[15px] font-medium tracking-[-0.01em] transition-opacity duration-200 hover:opacity-95 cursor-pointer select-none ${className}`}
+      className={sharedClass}
     >
-      <span className={`${styles.rrRoll} h-[1.25em]`}>
-        <span className={styles.rrRollInner}>{children}</span>
-        <span className={styles.rrRollClone} aria-hidden="true">
-          {children}
-        </span>
-      </span>
+      {inner}
     </button>
   );
 }
 
 export function RrRollingNavLink({
   children,
+  href,
   className = "",
   style,
 }: {
   children: React.ReactNode;
+  href?: string;
   className?: string;
   style?: React.CSSProperties;
 }) {
-  return (
-    <button
-      type="button"
-      style={style}
-      className={`${styles.rrRollGroup} inline-flex items-center justify-center text-[15px] font-medium tracking-[-0.01em] transition-opacity cursor-pointer ${className}`}
-    >
-      <span className={`${styles.rrRoll} h-[1.35em]`}>
-        <span className={styles.rrRollInner}>{children}</span>
-        <span className={styles.rrRollClone} aria-hidden="true">
-          {children}
-        </span>
+  const inner = (
+    <span className={`${styles.rrRoll} h-[1.35em]`}>
+      <span className={styles.rrRollInner}>{children}</span>
+      <span className={styles.rrRollClone} aria-hidden="true">
+        {children}
       </span>
+    </span>
+  );
+  const cls = `${styles.rrRollGroup} inline-flex items-center justify-center text-[15px] font-medium tracking-[-0.01em] transition-opacity cursor-pointer ${className}`;
+
+  if (href) {
+    return (
+      <a href={href} style={style} className={cls}>
+        {inner}
+      </a>
+    );
+  }
+
+  return (
+    <button type="button" style={style} className={cls}>
+      {inner}
     </button>
   );
 }
 
 export function RrCeoCard({
   label = "Talk to CEO",
+  name = "Alicia J.",
+  role = "CEO, ACE-CPT",
+  avatarSrc,
   variant = "surface",
   className = "",
 }: {
-  label?: "Talk to CEO" | "Ask CEO";
+  label?: string;
+  name?: string;
+  role?: string;
+  avatarSrc?: string;
   variant?: "surface" | "dark" | "accent";
   className?: string;
 }) {
@@ -134,8 +174,8 @@ export function RrCeoCard({
     >
       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[6px]">
         <Image
-          src={ASSETS.ceoAvatar.src}
-          alt={ASSETS.ceoAvatar.alt}
+          src={avatarSrc || ASSETS.ceoAvatar.src}
+          alt={name || ASSETS.ceoAvatar.alt}
           width={ASSETS.ceoAvatar.width}
           height={ASSETS.ceoAvatar.height}
           loading="eager"
@@ -158,8 +198,8 @@ export function RrCeoCard({
           </span>
         </div>
         <div className="mt-2.5 text-[12px] font-medium leading-[1.3] opacity-75">
-          <div>Alicia J.</div>
-          <div>CEO, ACE-CPT</div>
+          <div>{name}</div>
+          {role && <div>{role}</div>}
         </div>
       </div>
     </div>
@@ -172,8 +212,19 @@ const ORANGE_PHRASES = [
   { text: "JOIN THE REPUBLIC", icon: "boxing" as const },
 ];
 
-export function RrOrangeTicker({ inverted = false }: { inverted?: boolean }) {
-  const repeated = [...ORANGE_PHRASES, ...ORANGE_PHRASES, ...ORANGE_PHRASES, ...ORANGE_PHRASES];
+export function RrOrangeTicker({
+  inverted = false,
+  phrases,
+}: {
+  inverted?: boolean;
+  phrases?: string[];
+}) {
+  const icons = ["thunder", "dumbbell", "boxing"] as const;
+  const basePhrases =
+    phrases && phrases.length > 0
+      ? phrases.map((text, idx) => ({ text, icon: icons[idx % icons.length] }))
+      : ORANGE_PHRASES;
+  const repeated = [...basePhrases, ...basePhrases, ...basePhrases, ...basePhrases];
 
   const barStyle: React.CSSProperties = inverted
     ? {
@@ -222,8 +273,19 @@ const TRIAL_PHRASES = [
   { text: "ONLY 12 SPOTS LEFT", icon: "dumbbell" as const },
 ];
 
-export function RrYellowTrialTicker() {
-  const repeated = [...TRIAL_PHRASES, ...TRIAL_PHRASES, ...TRIAL_PHRASES, ...TRIAL_PHRASES];
+export function RrYellowTrialTicker({ tickerText }: { tickerText?: string }) {
+  const basePhrases = tickerText
+    ? tickerText
+        .split("·")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .map((text, idx) => ({
+          text,
+          icon: (idx % 2 === 0 ? "star" : "dumbbell") as "star" | "dumbbell",
+        }))
+    : TRIAL_PHRASES;
+  const effectiveBase = basePhrases.length > 0 ? basePhrases : TRIAL_PHRASES;
+  const repeated = [...effectiveBase, ...effectiveBase, ...effectiveBase, ...effectiveBase];
 
   return (
     <div
@@ -391,13 +453,10 @@ export function RrVisualBreakImage({
         className="h-full w-full will-change-transform"
         style={{ transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(1.14)` }}
       >
-        <Image
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={image.src}
           alt={image.alt}
-          width={image.width}
-          height={image.height}
-          loading="eager"
-          sizes="100vw"
           className="h-full w-full object-cover object-center"
         />
       </div>

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import { SectionDataProvider, SiteConfigProvider } from "@/context/SiteConfigContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
@@ -21,6 +21,7 @@ import {
   normalizePageSlug,
 } from "@/lib/headerNavLinks";
 import type { ExportAssetItem, ExportNextJsBundle } from "@/lib/nextjsExporter";
+import { getGoogleFontByPairingId } from "@/lib/googleFontsCatalog";
 import { SiteConfig, SitePage } from "@/types/shufflekit";
 
 export interface ExportHtmlBundle {
@@ -230,7 +231,8 @@ function extractMatchingDocumentCss(roots: HTMLElement[]): string {
 
 function buildFontSetupFromLayout(
   layoutTsxSource: string,
-  assetUrlMap: Record<string, string>
+  assetUrlMap: Record<string, string>,
+  fontPairingId?: string
 ): { googleLink: string; fontCss: string; usedLocalFonts: string[] } {
   const usedGoogleParams: string[] = [];
   const rootVarDecls: string[] = [];
@@ -242,6 +244,12 @@ function buildFontSetupFromLayout(
       usedGoogleParams.push(spec.familyParam);
       rootVarDecls.push(`  ${cssVar}: ${spec.cssFamily};`);
     }
+  }
+
+  const customGf = fontPairingId ? getGoogleFontByPairingId(fontPairingId) : undefined;
+  if (customGf) {
+    usedGoogleParams.push(customGf.cssQuery);
+    rootVarDecls.push(`  --font-gf-active: '${customGf.family}', sans-serif;`);
   }
 
   if (layoutTsxSource.includes("--font-clash-grotesk")) {
@@ -451,12 +459,14 @@ function StaticCanvasPageView({
           ...extraStyle,
         }}
       >
-        <SectionComp
-          content={config.content}
-          compact={false}
-          isMobile={false}
-          paddingScale={sec.paddingScale}
-        />
+        <SectionDataProvider data={sec.data}>
+          <SectionComp
+            content={config.content}
+            compact={false}
+            isMobile={false}
+            paddingScale={sec.paddingScale}
+          />
+        </SectionDataProvider>
       </MotionWrapper>
     );
   };
@@ -677,7 +687,8 @@ export async function buildHtmlExportBundle(
 
   const { googleLink, fontCss, usedLocalFonts } = buildFontSetupFromLayout(
     layoutSource,
-    assetUrlMap
+    assetUrlMap,
+    config.settings.fontPairingId
   );
 
   const extraAssets = new Map<string, string>();

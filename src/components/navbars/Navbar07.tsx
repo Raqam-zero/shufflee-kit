@@ -1,13 +1,19 @@
 "use client";
 
 import React, { useState } from "react";
-import type { NavbarProps } from "./types";
+import type { NavbarNavItem, NavbarProps } from "./types";
 
-const NAV_LINKS = ["Projects", "About", "Lab", "Contact"] as const;
+const DEFAULT_LINKS: NavbarNavItem[] = [
+  { label: "Projects", href: "#spector-projects" },
+  { label: "About", href: "#spector-about" },
+  { label: "Lab", href: "#spector-lab" },
+  { label: "Contact", href: "#spector-contact" },
+];
 
-export function Navbar07({ brandName }: NavbarProps = {}) {
+export function Navbar07({ brandName, logoImage, navLinks }: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const logoText = brandName ? `${brandName.toUpperCase()}*` : "SPECTOR*";
+  const links = navLinks && navLinks.length > 0 ? navLinks : DEFAULT_LINKS;
 
   return (
     <header
@@ -19,9 +25,15 @@ export function Navbar07({ brandName }: NavbarProps = {}) {
         <a
           href="#spector-top"
           data-fm-brand=""
+          data-sk-focus={logoImage ? "media" : "text"}
           className="font-[family-name:var(--font-inter)] text-[15px] font-bold uppercase tracking-[0.12em] text-white"
         >
-          {logoText}
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={logoImage} alt={logoText} className="h-7 w-auto max-w-[140px] object-contain" />
+          ) : (
+            logoText
+          )}
         </a>
 
         {/* Right half: wide editorial grid columns spanning to far right edge */}
@@ -29,14 +41,14 @@ export function Navbar07({ brandName }: NavbarProps = {}) {
           aria-label="Spector Navigation"
           className="hidden items-center justify-between md:flex md:w-[58%] xl:w-[54%]"
         >
-          {NAV_LINKS.map((item) => (
+          {links.map((item, idx) => (
             <a
-              key={item}
-              href={`#spector-${item.toLowerCase()}`}
+              key={`${item.label}-${idx}`}
+              href={item.href || "#"}
               data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[13px] font-semibold text-white transition-opacity hover:opacity-70"
             >
-              {item}
+              {item.label}
             </a>
           ))}
         </nav>
@@ -59,15 +71,15 @@ export function Navbar07({ brandName }: NavbarProps = {}) {
       {mobileOpen && (
         <div className="border-t border-white/15 bg-black px-5 py-4 md:hidden">
           <nav className="flex flex-col gap-3">
-            {NAV_LINKS.map((item) => (
+            {links.map((item, idx) => (
               <a
-                key={item}
-                href={`#spector-${item.toLowerCase()}`}
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
                 data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[13px] font-semibold text-white"
               >
-                {item}
+                {item.label}
               </a>
             ))}
           </nav>

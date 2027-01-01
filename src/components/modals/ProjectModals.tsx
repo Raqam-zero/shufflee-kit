@@ -10,10 +10,11 @@ import {
   getCategoriesFromConfig,
   ProjectSiteInputSpec,
 } from "@/lib/siteGenerator";
-import { FONT_PAIRINGS } from "@/lib/tokens";
+import { getFontPairing } from "@/lib/tokens";
 import { CreateProjectInput } from "@/store/useEditorStore";
 import {
   EditorThemeMode,
+  FontPairingId,
   ShuffleProject,
   SiteConfig,
 } from "@/types/shufflekit";
@@ -42,7 +43,7 @@ function buildInitialSpecs(count: number): ProjectSiteInputSpec[] {
 }
 
 function getFontName(fontId: string): string {
-  return FONT_PAIRINGS.find((f) => f.id === fontId)?.name ?? fontId;
+  return getFontPairing(fontId as FontPairingId).name;
 }
 
 function RefreshSvg({ className = "h-3.5 w-3.5" }: { className?: string }) {

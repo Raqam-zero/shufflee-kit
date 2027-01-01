@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { buildTokenStyle, computeHeroHeaderOffset, getCanvasButtonDataAttrs } from "@/lib/tokens";
+import { ensureFontPairingLoaded } from "@/lib/googleFontsLoader";
 import { CATEGORY_LABELS, getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import { matchHeaderClickToPage } from "@/lib/headerNavLinks";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
@@ -16,7 +17,7 @@ import {
   useEditorStore,
 } from "@/store/useEditorStore";
 import { CanvasScrollProvider } from "@/components/canvas/CanvasScrollContext";
-import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import { SectionDataProvider, SiteConfigProvider } from "@/context/SiteConfigContext";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import {
   CloseModalIcon,
@@ -80,6 +81,10 @@ export function PreviewClient({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  useEffect(() => {
+    ensureFontPairingLoaded(activeConfig.settings.fontPairingId);
+  }, [activeConfig.settings.fontPairingId]);
 
   const isDark = activeEditorTheme === "dark";
   const baseTokenStyle = useMemo(() => buildTokenStyle(activeConfig.settings), [activeConfig.settings]);
@@ -555,12 +560,14 @@ export function PreviewClient({
                               : {}),
                           }}
                         >
-                          <SectionComp
-                            content={activeConfig.content}
-                            compact={compact}
-                            isMobile={isMobile}
-                            paddingScale={sec.paddingScale}
-                          />
+                          <SectionDataProvider data={sec.data}>
+                            <SectionComp
+                              content={activeConfig.content}
+                              compact={compact}
+                              isMobile={isMobile}
+                              paddingScale={sec.paddingScale}
+                            />
+                          </SectionDataProvider>
                         </MotionWrapper>
                       );
                     };

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./AllBranchesSection.module.css";
@@ -18,6 +19,7 @@ interface BranchItem {
   details: string;
   detailsAr: string;
   coordinates: string;
+  directionsUrl?: string;
   image: {
     src: string;
     width: number;
@@ -215,27 +217,87 @@ function getBranchPhoneLinks(phone: string) {
   };
 }
 
+interface BranchesData {
+  heading?: string;
+  subtext?: string;
+  directionsLabel?: string;
+  whatsappLabel?: string;
+  whatsappUrl?: string;
+  branches?: Array<{
+    name?: string;
+    city?: string;
+    address?: string;
+    hours?: string;
+    phone?: string;
+    coverImage?: string;
+    directionsUrl?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function AllBranchesSection() {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<BranchesData>();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.1 });
   const rawReduced = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const prefersReduced = Boolean(rawReduced || externalMotion);
-  const [selectedId, setSelectedId] = useState<string>(BRANCHES[0].id);
+
+  const activeBranches: BranchItem[] =
+    Array.isArray(sec.branches) && sec.branches.length > 0
+      ? sec.branches.map((b, idx) => {
+          const name = str(b.name) ?? `Branch ${idx + 1}`;
+          const hours = str(b.hours) ?? "Open 24 Hours";
+          const address = str(b.address) ?? str(b.city) ?? "";
+          const details = address ? `${address} · ${hours}` : hours;
+          return {
+            id: `branch-custom-${idx}`,
+            name,
+            nameAr: name,
+            phone: str(b.phone) ?? "+966 54 447 7777",
+            whatsappHref: str(sec.whatsappUrl) ?? WHATSAPP_URL,
+            details,
+            detailsAr: details,
+            coordinates: address || name,
+            directionsUrl: str(b.directionsUrl),
+            image: {
+              src: str(b.coverImage) ?? "/images/powergym/branches/01-alshati-cover.jpg",
+              width: 2016,
+              height: 1152,
+            },
+          };
+        })
+      : BRANCHES;
+
+  const [selectedId, setSelectedId] = useState<string>(activeBranches[0].id);
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
 
   const selectedBranch =
-    BRANCHES.find((b) => b.id === selectedId) ?? BRANCHES[0];
+    activeBranches.find((b) => b.id === selectedId) ?? activeBranches[0];
   const selectedPhoneLinks = getBranchPhoneLinks(selectedBranch.phone);
+
+  const headingText = str(sec.heading) ?? t("جميع الفروع", "ALL BRANCHES");
+  const subtextText =
+    str(sec.subtext) ??
+    t(
+      "نخدمكم عبر 10 فروع في المنطقة الشرقية بالمملكة العربية السعودية لتختار الفرع الأقرب إليك بكل سهولة.",
+      "We have 10 branches across Saudi Arabia for your convenience to choose the one closest to you."
+    );
+  const directionsText = str(sec.directionsLabel) ?? t("الاتجاهات", "Get Directions");
+  const whatsappText = str(sec.whatsappLabel) ?? t("واتساب", "WhatsApp");
+  const customWaUrl = str(sec.whatsappUrl);
 
   const mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
     selectedBranch.coordinates
   )}&z=15&output=embed`;
 
-  const directionsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    selectedBranch.coordinates
-  )}`;
+  const directionsHref =
+    selectedBranch.directionsUrl ??
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      selectedBranch.coordinates
+    )}`;
 
   const handleSelectBranch = (id: string) => {
     if (id !== selectedId) {
@@ -250,16 +312,16 @@ export function AllBranchesSection() {
       id="branches"
       className={styles.section}
       data-section="all-branches"
-      aria-label={t("جميع الفروع", "All branches")}
+      aria-label={headingText}
     >
-      <div className={styles.headerBlock}>
+      <div className={styles.headerBlock} data-sk-focus="text">
         <motion.h3
           className={styles.heading}
           initial={prefersReduced ? false : { opacity: 0, y: 24 }}
           animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.1 }}
         >
-          <AnimatedWords text={t("جميع الفروع", "ALL BRANCHES")} startDelay={60} stepMs={60} />
+          <AnimatedWords key={headingText} text={headingText} startDelay={60} stepMs={60} />
         </motion.h3>
         <motion.p
           className={styles.subtext}
@@ -268,10 +330,8 @@ export function AllBranchesSection() {
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.2 }}
         >
           <AnimatedWords
-            text={t(
-              "نخدمكم عبر 10 فروع في المنطقة الشرقية بالمملكة العربية السعودية لتختار الفرع الأقرب إليك بكل سهولة.",
-              "We have 10 branches across Saudi Arabia for your convenience to choose the one closest to you."
-            )}
+            key={subtextText}
+            text={subtextText}
             startDelay={160}
             stepMs={18}
           />
@@ -285,13 +345,13 @@ export function AllBranchesSection() {
         transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.3 }}
       >
         <div className={styles.panel}>
-          <div className={styles.branchListOuter}>
+          <div className={styles.branchListOuter} data-sk-focus="items">
             <div
               className={styles.branchList}
               role="listbox"
               aria-label={t("مواقع فروع باور جيم", "Power Gym locations")}
             >
-              {BRANCHES.map((branch) => {
+              {activeBranches.map((branch) => {
                 const isSelected = branch.id === selectedBranch.id;
                 const branchName = isAr ? branch.nameAr : branch.name;
                 const branchDetails = isAr ? branch.detailsAr : branch.details;
@@ -313,13 +373,11 @@ export function AllBranchesSection() {
                       }
                     }}
                   >
-                    <div className={styles.thumbWrap}>
-                      <Image
+                    <div className={styles.thumbWrap} data-sk-focus="media">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
                         src={branch.image.src}
-                        width={branch.image.width}
-                        height={branch.image.height}
                         alt={branchName}
-                        sizes="(max-width: 809px) 264px, 160px"
                         className={styles.thumbImg}
                       />
                     </div>
@@ -361,7 +419,7 @@ export function AllBranchesSection() {
             )}
             {inView && (
               <iframe
-                key={selectedBranch.id}
+                key={`${selectedBranch.id}-${selectedBranch.coordinates}`}
                 title={
                   isAr
                     ? `خريطة فرع ${selectedBranch.nameAr}`
@@ -376,7 +434,7 @@ export function AllBranchesSection() {
                 }`}
               />
             )}
-            <div className={styles.mapActionBar}>
+            <div className={styles.mapActionBar} data-sk-focus="buttons">
               <div className={styles.mapBranchInfo}>
                 <span className={styles.mapBranchName}>
                   {isAr ? selectedBranch.nameAr : selectedBranch.name}
@@ -392,7 +450,7 @@ export function AllBranchesSection() {
                   rel="noopener noreferrer"
                   className={styles.directionsBtn}
                 >
-                  <span>{t("الاتجاهات", "Get Directions")}</span>
+                  <span>{directionsText}</span>
                   <ArrowUpRight
                     size={15}
                     strokeWidth={2.4}
@@ -401,12 +459,12 @@ export function AllBranchesSection() {
                   />
                 </a>
                 <a
-                  href={selectedPhoneLinks.waHref}
+                  href={customWaUrl ?? selectedPhoneLinks.waHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.whatsappBtn}
                 >
-                  {t("واتساب", "WhatsApp")}
+                  {whatsappText}
                 </a>
               </div>
             </div>

@@ -12,6 +12,7 @@ import {
   useSpring,
 } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./ExpertTrainersSection.module.css";
@@ -342,19 +343,19 @@ function TrainerCard({
             </a>
           </div>
 
-          <Image
-            src={trainer.image.src}
-            width={trainer.image.width}
-            height={trainer.image.height}
-            alt={`${displayName} - ${displayRole}`}
-            sizes="(max-width: 809px) 300px, (max-width: 1199px) 360px, 417px"
-            className={styles.portraitImg}
-            style={
-              trainer.image.objectPosition
-                ? { objectPosition: trainer.image.objectPosition }
-                : undefined
-            }
-          />
+          <div data-sk-focus="media">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={trainer.image.src}
+              alt={`${displayName} - ${displayRole}`}
+              className={styles.portraitImg}
+              style={
+                trainer.image.objectPosition
+                  ? { objectPosition: trainer.image.objectPosition }
+                  : undefined
+              }
+            />
+          </div>
         </div>
 
         <AnimatePresence>
@@ -425,10 +426,28 @@ interface ExpertTrainersSectionProps {
   mode?: "preview" | "full";
 }
 
+interface ExpertTrainersData {
+  heading?: string;
+  subtext?: string;
+  viewAllLabel?: string;
+  viewAllHref?: string;
+  bgImage?: string;
+  trainers?: Array<{
+    verticalName?: string;
+    verticalRole?: string;
+    hoverBio?: string;
+    imageSrc?: string;
+    instagramUrl?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function ExpertTrainersSection({
   mode = "preview",
 }: ExpertTrainersSectionProps) {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<ExpertTrainersData>();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.05 });
   const rawReduced = useReducedMotion();
@@ -437,15 +456,57 @@ export function ExpertTrainersSection({
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<RoleFilter>("All");
 
+  const activeTrainers: TrainerData[] =
+    Array.isArray(sec.trainers) && sec.trainers.length > 0
+      ? sec.trainers.map((item, idx) => {
+          const name = str(item.verticalName) ?? `COACH ${idx + 1}`;
+          const role = str(item.verticalRole) ?? "Personal Coach";
+          const bio = str(item.hoverBio) ?? "Certified strength and conditioning coach.";
+          return {
+            id: `trainer-custom-${idx}`,
+            roleKey: "Personal Coach",
+            verticalRole: role,
+            verticalRoleAr: role,
+            verticalName: name,
+            verticalNameAr: name,
+            hoverBio: bio,
+            hoverBioAr: bio,
+            image: {
+              src: str(item.imageSrc) ?? "/images/powergym/trainers/01-hassan-alqaisoom-cover.jpg",
+              width: 1152,
+              height: 2096,
+            },
+            instagramUrl: str(item.instagramUrl) ?? "https://instagram.com",
+            column: idx % 2 === 0 ? "left" : "right",
+            delay: Math.min(0.55, 0.35 + idx * 0.05),
+          };
+        })
+      : TRAINERS;
+
   const visibleTrainers =
-    mode === "preview"
-      ? TRAINERS.slice(0, 4)
-      : selectedRole === "All"
-      ? TRAINERS
-      : TRAINERS.filter((tr) => tr.roleKey === selectedRole);
+    Array.isArray(sec.trainers) && sec.trainers.length > 0
+      ? activeTrainers
+      : mode === "preview"
+        ? activeTrainers.slice(0, 4)
+        : selectedRole === "All"
+          ? activeTrainers
+          : activeTrainers.filter((tr) => tr.roleKey === selectedRole);
 
   const leftTrainers = visibleTrainers.filter((_, idx) => idx % 2 === 0);
   const rightTrainers = visibleTrainers.filter((_, idx) => idx % 2 === 1);
+
+  const headingText = str(sec.heading) ?? t("مدربون وأبطال خبراء", "EXPERT TRAINERS");
+  const subtextText =
+    str(sec.subtext) ??
+    t(
+      "حقّق أهدافك الرياضية بإشراف نخبة من الأبطال المحترفين والمدربين المعتمدين في صالات القوة الرياضية.",
+      "Achieve your fitness goals with our experienced and passionate trainers at Power Gym."
+    );
+  const bgImg = str(sec.bgImage) ?? "/images/A1Yi2CbcmDfGLrAKZpFKVI8A4.jpg";
+  const viewAllText =
+    str(sec.viewAllLabel) ??
+    t(`عرض جميع المدربين (${activeTrainers.length})`, `View All ${activeTrainers.length} Trainers`);
+  const viewAllHref = str(sec.viewAllHref) ?? "/trainers";
 
   return (
     <section
@@ -453,20 +514,19 @@ export function ExpertTrainersSection({
       id="trainers"
       className={styles.section}
       data-section="expert-trainers"
-      aria-label={t("مدربون خبراء", "Expert trainers")}
+      aria-label={headingText}
     >
-      <div className={styles.bgMedia} aria-hidden="true">
-        <Image
-          src="/images/A1Yi2CbcmDfGLrAKZpFKVI8A4.jpg"
+      <div className={styles.bgMedia} data-sk-focus="media" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={bgImg}
           alt=""
-          fill
-          sizes="100vw"
           className={styles.bgImg}
         />
       </div>
-      <div className={styles.overlay} aria-hidden="true" />
+      <div className={styles.overlay} data-sk-focus="media" aria-hidden="true" />
 
-      <div className={styles.headerBlock}>
+      <div className={styles.headerBlock} data-sk-focus="text">
         <motion.h3
           className={styles.heading}
           initial={prefersReduced ? false : { opacity: 0, y: 24 }}
@@ -474,7 +534,8 @@ export function ExpertTrainersSection({
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.1 }}
         >
           <AnimatedWords
-            text={t("مدربون وأبطال خبراء", "EXPERT TRAINERS")}
+            key={headingText}
+            text={headingText}
             startDelay={60}
             stepMs={60}
           />
@@ -486,10 +547,8 @@ export function ExpertTrainersSection({
           transition={{ type: "spring", stiffness: 100, damping: 30, delay: 0.2 }}
         >
           <AnimatedWords
-            text={t(
-              "حقّق أهدافك الرياضية بإشراف نخبة من الأبطال المحترفين والمدربين المعتمدين في صالات القوة الرياضية.",
-              "Achieve your fitness goals with our experienced and passionate trainers at Power Gym."
-            )}
+            key={subtextText}
+            text={subtextText}
             startDelay={160}
             stepMs={18}
           />
@@ -504,8 +563,8 @@ export function ExpertTrainersSection({
             {ROLE_FILTERS.map((role) => {
               const count =
                 role.key === "All"
-                  ? TRAINERS.length
-                  : TRAINERS.filter((tr) => tr.roleKey === role.key).length;
+                  ? activeTrainers.length
+                  : activeTrainers.filter((tr) => tr.roleKey === role.key).length;
               const isActive = selectedRole === role.key;
               return (
                 <button
@@ -530,7 +589,7 @@ export function ExpertTrainersSection({
         )}
       </div>
 
-      <div className={styles.grid}>
+      <div className={styles.grid} data-sk-focus="items">
         <div className={styles.colLeft}>
           {leftTrainers.map((trainer) => (
             <TrainerCard
@@ -561,14 +620,9 @@ export function ExpertTrainersSection({
       </div>
 
       {mode === "preview" && (
-        <div className={styles.viewAllWrap}>
-          <a href="/trainers" data-sk-btn="tertiary" className={styles.viewAllBtn}>
-            <span>
-              {t(
-                `عرض جميع المدربين (${TRAINERS.length})`,
-                `View All ${TRAINERS.length} Trainers`
-              )}
-            </span>
+        <div className={styles.viewAllWrap} data-sk-focus="buttons">
+          <a href={viewAllHref} data-sk-btn="tertiary" className={styles.viewAllBtn}>
+            <span>{viewAllText}</span>
             <ArrowRight
               size={18}
               strokeWidth={2.2}

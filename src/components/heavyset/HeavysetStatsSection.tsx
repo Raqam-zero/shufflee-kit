@@ -6,6 +6,7 @@ import { HS_DISCIPLINES, HS_STATS } from "./heavysetData";
 import { HsLetsGoCursorZone } from "./HeavysetPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
 
 function AnimatedStatValue({
@@ -66,8 +67,28 @@ function AnimatedStatValue({
   return <span>{display}</span>;
 }
 
+interface HeavysetStatsData {
+  disciplines?: string[];
+  stats?: Array<{ value?: string; label?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function HeavysetStatsSection() {
-  const track = [...HS_DISCIPLINES, ...HS_DISCIPLINES];
+  const sec = useSectionData<HeavysetStatsData>();
+  const disciplines =
+    Array.isArray(sec.disciplines) && sec.disciplines.length > 0
+      ? sec.disciplines
+      : HS_DISCIPLINES;
+  const stats =
+    Array.isArray(sec.stats) && sec.stats.length > 0
+      ? sec.stats.map((s, idx) => ({
+          value: str(s.value) ?? "0",
+          label: str(s.label) ?? `STAT ${idx + 1}`,
+        }))
+      : HS_STATS;
+
+  const track = [...disciplines, ...disciplines];
   const statsGridRef = useRef<HTMLDivElement>(null);
   const { scrollContainerRef } = useCanvasScroll();
   const [statsActive, setStatsActive] = useState(false);
@@ -108,7 +129,7 @@ export function HeavysetStatsSection() {
     <HsLetsGoCursorZone>
       <section className={styles.hsRoot}>
         {/* Tilted Acid-Volt Disciplines Marquee */}
-        <div className={styles.hsMarqueeZone} aria-label="Training disciplines">
+        <div className={styles.hsMarqueeZone} data-sk-focus="text" aria-label="Training disciplines">
           <div className={styles.hsMarqueeTiltBar}>
             <div className={styles.hsMarqueeTrack}>
               {track.map((item, idx) => (
@@ -121,13 +142,13 @@ export function HeavysetStatsSection() {
           </div>
         </div>
 
-        {/* 4 Key Gym Stats */}
+        {/* Key Gym Stats */}
         <div className="pt-[68px] pb-[48px]">
           <div className={styles.hsContainer}>
-            <div ref={statsGridRef} className={styles.hsStatsGrid}>
-              {HS_STATS.map((stat, idx) => (
+            <div ref={statsGridRef} className={styles.hsStatsGrid} data-sk-focus="items">
+              {stats.map((stat, idx) => (
                 <div
-                  key={stat.label}
+                  key={`${stat.label}-${idx}`}
                   className={`${styles.hsStatCell} flex flex-col gap-3`}
                   style={{ "--sk-elem-delay": `${idx * 70}ms` } as React.CSSProperties}
                 >
@@ -143,6 +164,7 @@ export function HeavysetStatsSection() {
                     style={{ color: "var(--color-muted, rgba(245,245,240,0.58))" }}
                   >
                     <AnimatedWords
+                      key={stat.label}
                       text={stat.label}
                       startDelay={idx * 70 + 80}
                       stepMs={35}

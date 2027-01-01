@@ -3,7 +3,19 @@
 import React, { useState } from "react";
 import * as Slider from "@radix-ui/react-slider";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
+
+interface HeavysetBmiData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  heightLabel?: string;
+  weightLabel?: string;
+  resultLabel?: string;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
 
 function getBmiCategory(bmi: number): {
   label: string;
@@ -39,8 +51,18 @@ function getBmiCategory(bmi: number): {
 }
 
 export function HeavysetBmiSection() {
+  const sec = useSectionData<HeavysetBmiData>();
   const [heightCm, setHeightCm] = useState(178);
   const [weightKg, setWeightKg] = useState(78);
+
+  const eyebrowText = str(sec.eyebrow) ?? "[ 03 ] KNOW YOUR NUMBERS";
+  const customHeading = str(sec.heading);
+  const subtextText =
+    str(sec.subtext) ??
+    "Drag the sliders to get your BMI in seconds. It is only a starting point: your coach will do a full body composition scan on your first visit.";
+  const heightLabelText = str(sec.heightLabel) ?? "HEIGHT";
+  const weightLabelText = str(sec.weightLabel) ?? "WEIGHT";
+  const resultLabelText = str(sec.resultLabel) ?? "YOUR BMI";
 
   const heightM = heightCm / 100;
   const bmi = weightKg / (heightM * heightM);
@@ -52,38 +74,50 @@ export function HeavysetBmiSection() {
   );
 
   return (
-    <section className={`${styles.hsRoot} ${styles.hsSection}`}>
+    <section id="hs-bmi" className={`${styles.hsRoot} ${styles.hsSection}`}>
       <div className={styles.hsContainer}>
         <div className={`${styles.hsBmiOuter} ${styles.hsCard}`}>
           <div className={styles.hsBmiGrid}>
             {/* Left Copy */}
-            <div className={`${styles.hsBmiCopy} flex flex-col gap-5`}>
+            <div className={`${styles.hsBmiCopy} flex flex-col gap-5`} data-sk-focus="text">
               <span
                 className={styles.hsMonoLabel}
                 style={{ color: "var(--color-accent, #c6ff00)" }}
               >
-                [ 03 ] KNOW YOUR NUMBERS
+                {eyebrowText}
               </span>
               <h2 className={styles.hsBmiTitle}>
-                <span
-                  className={`${styles.hsBlurLine} block`}
-                  style={{ color: "var(--color-text, #f5f5f0)" }}
-                >
-                  <AnimatedWords text="START WHERE" startDelay={80} stepMs={55} />
-                </span>
-                <span
-                  className={`${styles.hsBlurLine} block`}
-                  style={{ color: "var(--color-accent, #c6ff00)" }}
-                >
-                  <AnimatedWords text="YOU ARE" startDelay={160} stepMs={55} />
-                </span>
+                {customHeading ? (
+                  <span
+                    className={`${styles.hsBlurLine} block`}
+                    style={{ color: "var(--color-text, #f5f5f0)" }}
+                  >
+                    <AnimatedWords key={customHeading} text={customHeading} startDelay={80} stepMs={55} />
+                  </span>
+                ) : (
+                  <>
+                    <span
+                      className={`${styles.hsBlurLine} block`}
+                      style={{ color: "var(--color-text, #f5f5f0)" }}
+                    >
+                      <AnimatedWords text="START WHERE" startDelay={80} stepMs={55} />
+                    </span>
+                    <span
+                      className={`${styles.hsBlurLine} block`}
+                      style={{ color: "var(--color-accent, #c6ff00)" }}
+                    >
+                      <AnimatedWords text="YOU ARE" startDelay={160} stepMs={55} />
+                    </span>
+                  </>
+                )}
               </h2>
               <p
                 className="max-w-[480px] text-[clamp(15px,1.25cqw,18px)] leading-[1.55]"
                 style={{ color: "var(--color-muted, rgba(245,245,240,0.62))" }}
               >
                 <AnimatedWords
-                  text="Drag the sliders to get your BMI in seconds. It is only a starting point: your coach will do a full body composition scan on your first visit."
+                  key={subtextText}
+                  text={subtextText}
                   startDelay={200}
                   stepMs={16}
                 />
@@ -102,7 +136,7 @@ export function HeavysetBmiSection() {
                     className={styles.hsMonoLabel}
                     style={{ color: "var(--color-muted, rgba(245,245,240,0.58))" }}
                   >
-                    HEIGHT
+                    {heightLabelText}
                   </span>
                   <span
                     className="text-[18px] font-bold tabular-nums"
@@ -143,7 +177,7 @@ export function HeavysetBmiSection() {
                     className={styles.hsMonoLabel}
                     style={{ color: "var(--color-muted, rgba(245,245,240,0.58))" }}
                   >
-                    WEIGHT
+                    {weightLabelText}
                   </span>
                   <span
                     className="text-[18px] font-bold tabular-nums"
@@ -188,7 +222,7 @@ export function HeavysetBmiSection() {
                       className={styles.hsMonoLabel}
                       style={{ color: "var(--color-muted, rgba(245,245,240,0.58))" }}
                     >
-                      YOUR BMI
+                      {resultLabelText}
                     </span>
                     <span
                       className={`${styles.hsDisplay} text-[clamp(44px,4.5cqw,60px)] leading-[0.95] font-extrabold tracking-[-0.04em] tabular-nums`}

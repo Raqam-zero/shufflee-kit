@@ -1,21 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import type { NavbarProps } from "./types";
+import type { NavbarNavItem, NavbarProps } from "./types";
 
-const HIDDEN_LINKS = [
-  "Home",
-  "Features",
-  "Benefits",
-  "Pricing",
-  "Testimonials",
-  "FAQ",
-  "Contact",
-] as const;
+const DEFAULT_LINKS: NavbarNavItem[] = [
+  { label: "Home", href: "#platform-home" },
+  { label: "Features", href: "#platform-features" },
+  { label: "Benefits", href: "#platform-benefits" },
+  { label: "Pricing", href: "#platform-pricing" },
+  { label: "Testimonials", href: "#platform-testimonials" },
+  { label: "FAQ", href: "#platform-faq" },
+  { label: "Contact", href: "#platform-contact" },
+];
 
-export function Navbar02({ brandName }: NavbarProps = {}) {
+export function Navbar02({ brandName, logoImage, navLinks }: NavbarProps = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const logoText = brandName ? brandName.toLowerCase() : "plat—form";
+  const links = navLinks && navLinks.length > 0 ? navLinks : DEFAULT_LINKS;
 
   return (
     <header
@@ -28,9 +29,15 @@ export function Navbar02({ brandName }: NavbarProps = {}) {
           href="#platform-top"
           data-fm-brand=""
           data-fm-accent-text=""
+          data-sk-focus={logoImage ? "media" : "text"}
           className="font-[family-name:var(--font-inter)] text-[14px] font-bold tracking-[-0.02em] text-[#FF661A]"
         >
-          {logoText}
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={logoImage} alt={logoText} className="h-7 w-auto max-w-[140px] object-contain" />
+          ) : (
+            logoText
+          )}
         </a>
 
         {/* Far right: hamburger only — three horizontal orange lines, middle line shorter */}
@@ -52,15 +59,15 @@ export function Navbar02({ brandName }: NavbarProps = {}) {
       {menuOpen && (
         <div className="mx-5 mt-1 rounded-md border border-[#FF661A]/25 bg-[#0E1014]/95 p-5 backdrop-blur-md md:mx-[40px] md:ml-auto md:w-[260px]">
           <nav aria-label="plat—form menu" className="flex flex-col gap-3">
-            {HIDDEN_LINKS.map((item) => (
+            {links.map((item, idx) => (
               <a
-                key={item}
-                href={`#platform-${item.toLowerCase()}`}
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
                 data-fm-link=""
                 onClick={() => setMenuOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[14px] font-medium text-[#F5F5F4] transition-colors hover:text-[#FF661A]"
               >
-                {item}
+                {item.label}
               </a>
             ))}
           </nav>

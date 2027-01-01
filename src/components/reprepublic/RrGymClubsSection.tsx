@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { ASSETS, GYM_CLUBS, type GymClub } from "./repRepublicData";
 import {
   ClubCardioIcon,
@@ -13,7 +12,25 @@ import {
 import { RrCeoCard, RrOrangeTicker, RrVisualBreakImage } from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./RepRepublic.module.css";
+
+interface RrClubsData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  ceoLabel?: string;
+  breakImage?: string;
+  clubs?: Array<{
+    name?: string;
+    badge?: string;
+    spotsLeft?: string;
+    description?: string;
+    imageSrc?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
 
 function ClubBadgeIcon({ icon }: { icon: GymClub["badgeIcon"] }) {
   switch (icon) {
@@ -29,9 +46,42 @@ function ClubBadgeIcon({ icon }: { icon: GymClub["badgeIcon"] }) {
 }
 
 export function RrGymClubsSection() {
+  const sec = useSectionData<RrClubsData>();
   const deckRef = useRef<HTMLDivElement>(null);
   const { scrollContainerRef } = useCanvasScroll();
   const [deckProgress, setDeckProgress] = useState(0);
+
+  const eyebrowText = str(sec.eyebrow) ?? "Gym Locations";
+  const headingText = str(sec.heading) ?? "Our Gym Clubs";
+  const subtextText =
+    str(sec.subtext) ?? "We run sessions across our top-tier facilities";
+  const ceoLabel = str(sec.ceoLabel) ?? "Find Your Club";
+  const breakImgSrc = str(sec.breakImage);
+  const breakImage = breakImgSrc ? { ...ASSETS.breakSled, src: breakImgSrc } : ASSETS.breakSled;
+
+  const activeClubs: GymClub[] =
+    Array.isArray(sec.clubs) && sec.clubs.length > 0
+      ? sec.clubs.map((c, idx) => {
+          const base = GYM_CLUBS[idx % GYM_CLUBS.length];
+          const name = str(c.name) ?? base.name;
+          return {
+            slug: `club-custom-${idx}`,
+            name,
+            badge: str(c.badge) ?? base.badge,
+            badgeIcon: base.badgeIcon,
+            spotsLeft: str(c.spotsLeft) ?? base.spotsLeft,
+            description: str(c.description) ?? base.description,
+            address: base.address,
+            hours: base.hours,
+            ctaLabel: base.ctaLabel,
+            image: {
+              ...base.image,
+              src: str(c.imageSrc) ?? base.image.src,
+              alt: name,
+            },
+          };
+        })
+      : GYM_CLUBS;
 
   useEffect(() => {
     if (
@@ -75,7 +125,7 @@ export function RrGymClubsSection() {
   return (
     <div className={styles.rrRoot}>
       <section
-        id="rr-locations"
+        id="rr-clubs"
         data-sk-surface="accent"
         style={{
           backgroundColor: "var(--color-accent, #ff4400)",
@@ -88,41 +138,44 @@ export function RrGymClubsSection() {
             {/* Left Sticky Column */}
             <div className={styles.rrSplitLeft}>
               <div className={styles.rrSplitSticky}>
-                <div className={`${styles.rrBadge} inline-flex items-center gap-2 text-[15px] font-medium`}>
-                  <LocationTabIcon className="h-5 w-5" />
-                  <span>Gym Locations</span>
+                <div data-sk-focus="text">
+                  <div className={`${styles.rrBadge} inline-flex items-center gap-2 text-[15px] font-medium`}>
+                    <LocationTabIcon className="h-5 w-5" />
+                    <span>{eyebrowText}</span>
+                  </div>
+
+                  <h2
+                    className={`${styles.rrDisplay} mt-3 text-[clamp(42px,5.8cqw,80px)] font-semibold leading-[0.95] tracking-[-0.04em]`}
+                  >
+                    <AnimatedWords key={headingText} text={headingText} startDelay={40} stepMs={48} />
+                  </h2>
+
+                  <p className="mt-5 max-w-[360px] text-[16px] font-medium leading-[1.5] opacity-85">
+                    <AnimatedWords
+                      key={subtextText}
+                      text={subtextText}
+                      startDelay={140}
+                      stepMs={18}
+                    />
+                  </p>
                 </div>
 
-                <h2
-                  className={`${styles.rrDisplay} mt-3 text-[clamp(42px,5.8cqw,80px)] font-semibold leading-[0.95] tracking-[-0.04em]`}
-                >
-                  <AnimatedWords text="Our Gym Clubs" startDelay={40} stepMs={48} />
-                </h2>
-
-                <p className="mt-5 max-w-[360px] text-[16px] font-medium leading-[1.5] opacity-85">
-                  <AnimatedWords
-                    text="We run sessions across our top-tier facilities"
-                    startDelay={140}
-                    stepMs={18}
-                  />
-                </p>
-
                 <div className="mt-7">
-                  <RrCeoCard label="Talk to CEO" variant="dark" />
+                  <RrCeoCard label={ceoLabel} variant="dark" />
                 </div>
               </div>
             </div>
 
             {/* Right Sticky-Stacking Framed Club Cards */}
-            <div ref={deckRef} className={styles.rrSplitRight}>
-              {GYM_CLUBS.map((club, idx) => {
-                const start = idx / GYM_CLUBS.length;
+            <div ref={deckRef} className={styles.rrSplitRight} data-sk-focus="items">
+              {activeClubs.map((club, idx) => {
+                const start = idx / activeClubs.length;
                 const localP = Math.max(0, Math.min(1, (deckProgress - start) * 2.2));
-                const stackScale = idx < GYM_CLUBS.length - 1 ? 1 - localP * 0.04 : 1;
+                const stackScale = idx < activeClubs.length - 1 ? 1 - localP * 0.04 : 1;
 
                 return (
                   <article
-                    key={club.slug}
+                    key={`${club.slug}-${idx}`}
                     style={{
                       top: `${88 + idx * 22}px`,
                       zIndex: idx + 1,
@@ -137,14 +190,11 @@ export function RrGymClubsSection() {
                     } as React.CSSProperties}
                     className={`${styles.rrCardStack} group overflow-hidden border p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.28)]`}
                   >
-                    <div className="relative aspect-[550/360] w-full overflow-hidden rounded-[8px] bg-[#090909]">
-                      <Image
+                    <div className="relative aspect-[550/360] w-full overflow-hidden rounded-[8px] bg-[#090909]" data-sk-focus="media">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
                         src={club.image.src}
                         alt={club.image.alt}
-                        width={club.image.width}
-                        height={club.image.height}
-                        loading="eager"
-                        sizes="(max-width: 1024px) 100vw, 620px"
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
 
@@ -187,7 +237,9 @@ export function RrGymClubsSection() {
         </div>
       </section>
 
-      <RrVisualBreakImage image={ASSETS.breakSled} />
+      <div data-sk-focus="media">
+        <RrVisualBreakImage image={breakImage} />
+      </div>
       <RrOrangeTicker inverted />
     </div>
   );

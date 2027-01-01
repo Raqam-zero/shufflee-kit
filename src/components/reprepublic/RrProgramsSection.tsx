@@ -24,7 +24,26 @@ import { PlusCloseIcon, ProgramsTabIcon, StarFillIcon } from "./RepRepublicIcons
 import { RrCeoCard, RrRollingButton, RrVisualBreakImage } from "./RepRepublicPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./RepRepublic.module.css";
+
+interface RrProgramsData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  ceoLabel?: string;
+  enrollLabel?: string;
+  breakImage?: string;
+  programs?: Array<{
+    number?: string;
+    title?: string;
+    description?: string;
+    meta?: string;
+    trusted?: string;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
 
 function SortableProgramRow({
   program,
@@ -80,11 +99,45 @@ function SortableProgramRow({
 }
 
 export function RrProgramsSection() {
-  const [orderedPrograms, setOrderedPrograms] = useState<ProgramItem[]>(PROGRAMS);
+  const sec = useSectionData<RrProgramsData>();
+
+  const schemaPrograms: ProgramItem[] = React.useMemo(() => {
+    if (Array.isArray(sec.programs) && sec.programs.length > 0) {
+      return sec.programs.map((p, idx) => {
+        const base = PROGRAMS[idx % PROGRAMS.length];
+        return {
+          id: `rr-prog-custom-${idx}`,
+          number: str(p.number) ?? `0${idx + 1}`,
+          title: str(p.title) ?? base.title,
+          description: str(p.description) ?? base.description,
+          meta: str(p.meta) ?? base.meta,
+          trusted: str(p.trusted) ?? base.trusted,
+          variant: idx % 2 === 0 ? "elevated" : "primary",
+        };
+      });
+    }
+    return PROGRAMS;
+  }, [sec.programs]);
+
+  const [orderedPrograms, setOrderedPrograms] = useState<ProgramItem[]>(schemaPrograms);
+  useEffect(() => {
+    setOrderedPrograms(schemaPrograms);
+  }, [schemaPrograms]);
+
   const [plannerOpen, setPlannerOpen] = useState(false);
   const deckRef = useRef<HTMLDivElement>(null);
   const { scrollContainerRef } = useCanvasScroll();
   const [deckProgress, setDeckProgress] = useState(0);
+
+  const eyebrowText = str(sec.eyebrow) ?? "Programs";
+  const headingText = str(sec.heading) ?? "Find Your Program";
+  const subtextText =
+    str(sec.subtext) ??
+    "Inspire every member to reach their full potential through smart, safe, and high-energy training.";
+  const ceoLabel = str(sec.ceoLabel) ?? "Ask CEO";
+  const enrollLabel = str(sec.enrollLabel) ?? "Enroll Now";
+  const breakImgSrc = str(sec.breakImage);
+  const breakImage = breakImgSrc ? { ...ASSETS.marquee2, src: breakImgSrc } : ASSETS.marquee2;
 
   useEffect(() => {
     if (
@@ -156,33 +209,36 @@ export function RrProgramsSection() {
             {/* Left Sticky Column */}
             <div className={styles.rrSplitLeft}>
               <div className={styles.rrSplitSticky}>
-                <div
-                  className={`${styles.rrBadge} inline-flex items-center gap-2 text-[15px] font-medium`}
-                  style={{ color: "var(--color-accent, #ff4400)" }}
-                >
-                  <ProgramsTabIcon className="h-5 w-5" />
-                  <span>Programs</span>
+                <div data-sk-focus="text">
+                  <div
+                    className={`${styles.rrBadge} inline-flex items-center gap-2 text-[15px] font-medium`}
+                    style={{ color: "var(--color-accent, #ff4400)" }}
+                  >
+                    <ProgramsTabIcon className="h-5 w-5" />
+                    <span>{eyebrowText}</span>
+                  </div>
+
+                  <h2
+                    className={`${styles.rrDisplay} mt-3 text-[clamp(42px,5.8cqw,80px)] font-semibold leading-[0.95] tracking-[-0.04em]`}
+                  >
+                    <AnimatedWords key={headingText} text={headingText} startDelay={40} stepMs={45} />
+                  </h2>
+
+                  <p
+                    className="mt-5 max-w-[380px] text-[16px] font-medium leading-[1.5]"
+                    style={{ color: "var(--color-muted, #9a9a94)" }}
+                  >
+                    <AnimatedWords
+                      key={subtextText}
+                      text={subtextText}
+                      startDelay={140}
+                      stepMs={16}
+                    />
+                  </p>
                 </div>
 
-                <h2
-                  className={`${styles.rrDisplay} mt-3 text-[clamp(42px,5.8cqw,80px)] font-semibold leading-[0.95] tracking-[-0.04em]`}
-                >
-                  <AnimatedWords text="Find Your Program" startDelay={40} stepMs={45} />
-                </h2>
-
-                <p
-                  className="mt-5 max-w-[380px] text-[16px] font-medium leading-[1.5]"
-                  style={{ color: "var(--color-muted, #9a9a94)" }}
-                >
-                  <AnimatedWords
-                    text="Inspire every member to reach their full potential through smart, safe, and high-energy training."
-                    startDelay={140}
-                    stepMs={16}
-                  />
-                </p>
-
                 <div className="mt-7 flex flex-col items-start gap-4">
-                  <RrCeoCard label="Ask CEO" variant="surface" />
+                  <RrCeoCard label={ceoLabel} variant="surface" />
 
                   <Dialog.Root open={plannerOpen} onOpenChange={setPlannerOpen}>
                     <Dialog.Trigger asChild>
@@ -256,7 +312,7 @@ export function RrProgramsSection() {
             </div>
 
             {/* Right Sticky-Stacking Program Cards */}
-            <div ref={deckRef} className={styles.rrSplitRight}>
+            <div ref={deckRef} className={styles.rrSplitRight} data-sk-focus="items">
               {orderedPrograms.map((program, idx) => {
                 const isElevated = program.variant === "elevated";
                 const start = idx / orderedPrograms.length;
@@ -328,9 +384,11 @@ export function RrProgramsSection() {
                           </div>
                         </div>
 
-                        <RrRollingButton variant="primary" className="h-11 px-6">
-                          Enroll Now
-                        </RrRollingButton>
+                        <div data-sk-focus="buttons">
+                          <RrRollingButton variant="primary" href="#rr-footer" className="h-11 px-6">
+                            {enrollLabel}
+                          </RrRollingButton>
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -341,7 +399,9 @@ export function RrProgramsSection() {
         </div>
       </section>
 
-      <RrVisualBreakImage image={ASSETS.marquee2} />
+      <div data-sk-focus="media">
+        <RrVisualBreakImage image={breakImage} />
+      </div>
     </div>
   );
 }

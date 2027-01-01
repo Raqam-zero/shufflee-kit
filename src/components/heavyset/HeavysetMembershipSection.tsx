@@ -5,57 +5,135 @@ import { CheckIcon } from "./HeavysetIcons";
 import { HS_PLANS } from "./heavysetData";
 import { HsPillButton } from "./HeavysetPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
 
+interface HsPlanView {
+  id: string;
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  ctaLabel: string;
+  featured: boolean;
+  features: string[];
+}
+
+interface HeavysetMembershipData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  plans?: Array<{
+    name?: string;
+    price?: string;
+    period?: string;
+    description?: string;
+    ctaLabel?: string;
+    featured?: boolean;
+    features?: string[];
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function HeavysetMembershipSection() {
+  const sec = useSectionData<HeavysetMembershipData>();
+  const eyebrowText = str(sec.eyebrow);
+  const customHeading = str(sec.heading);
+  const subtextText =
+    str(sec.subtext) ??
+    "Month to month on every plan. Freeze or cancel from the app whenever you need.";
+
+  const activePlans: HsPlanView[] =
+    Array.isArray(sec.plans) && sec.plans.length > 0
+      ? sec.plans.map((p, idx) => {
+          const base = HS_PLANS[idx % HS_PLANS.length];
+          return {
+            id: `plan-custom-${idx}`,
+            name: str(p.name) ?? base.name,
+            price: str(p.price) ?? base.price,
+            period: str(p.period) ?? base.period,
+            description: str(p.description) ?? base.description,
+            ctaLabel: str(p.ctaLabel) ?? base.ctaLabel,
+            featured: typeof p.featured === "boolean" ? p.featured : base.featured,
+            features:
+              Array.isArray(p.features) && p.features.length > 0
+                ? p.features
+                : [...base.features],
+          };
+        })
+      : HS_PLANS.map((base) => ({
+          ...base,
+          features: [...base.features],
+        }));
+
   return (
     <section
+      id="hs-membership"
       data-sk-surface="light"
       className={`${styles.hsRoot} ${styles.hsSection}`}
       style={{ backgroundColor: "#f5f5f0", color: "#0a0a0a" }}
     >
       <div className={styles.hsContainer}>
         <div className={styles.hsSectionHeader}>
-          <div>
-            <span className={`${styles.hsMonoLabel} block mb-4 text-[#0a0a0a]`}>
-              <span
-                className="inline-block rounded-full px-2.5 py-0.5 mr-2"
-                style={{
-                  backgroundColor: "var(--color-accent, #c6ff00)",
-                  color: "var(--color-accent-contrast, #0a0a0a)",
-                }}
-              >
-                [ 04 ]
+          <div data-sk-focus="text">
+            {eyebrowText ? (
+              <span className={`${styles.hsMonoLabel} block mb-4 text-[#0a0a0a]`}>
+                {eyebrowText}
               </span>
-              MEMBERSHIP
-            </span>
+            ) : (
+              <span className={`${styles.hsMonoLabel} block mb-4 text-[#0a0a0a]`}>
+                <span
+                  className="inline-block rounded-full px-2.5 py-0.5 mr-2"
+                  style={{
+                    backgroundColor: "var(--color-accent, #c6ff00)",
+                    color: "var(--color-accent-contrast, #0a0a0a)",
+                  }}
+                >
+                  [ 04 ]
+                </span>
+                MEMBERSHIP
+              </span>
+            )}
             <h2 className={styles.hsSectionHeading}>
-              <span className={`${styles.hsBlurLine} block text-[#0a0a0a]`}>
-                <AnimatedWords text="NO" startDelay={80} stepMs={55} />
-              </span>
-              <span className={`${styles.hsBlurLine} block text-[#0a0a0a]`}>
-                <AnimatedWords text="CONTRACTS." startDelay={140} stepMs={55} />
-              </span>
-              <span
-                className={`${styles.hsBlurLine} block`}
-                style={{ color: "var(--color-accent-on-light, #c6ff00)" }}
-              >
-                <AnimatedWords text="NO EXCUSES." startDelay={240} stepMs={55} />
-              </span>
+              {customHeading ? (
+                <span className={`${styles.hsBlurLine} block text-[#0a0a0a]`}>
+                  <AnimatedWords key={customHeading} text={customHeading} startDelay={80} stepMs={55} />
+                </span>
+              ) : (
+                <>
+                  <span className={`${styles.hsBlurLine} block text-[#0a0a0a]`}>
+                    <AnimatedWords text="NO" startDelay={80} stepMs={55} />
+                  </span>
+                  <span className={`${styles.hsBlurLine} block text-[#0a0a0a]`}>
+                    <AnimatedWords text="CONTRACTS." startDelay={140} stepMs={55} />
+                  </span>
+                  <span
+                    className={`${styles.hsBlurLine} block`}
+                    style={{ color: "var(--color-accent-on-light, #c6ff00)" }}
+                  >
+                    <AnimatedWords text="NO EXCUSES." startDelay={240} stepMs={55} />
+                  </span>
+                </>
+              )}
             </h2>
           </div>
 
-          <p className="max-w-[360px] text-[clamp(16px,1.3cqw,19px)] leading-[1.55] tracking-[-0.01em] text-[rgba(10,10,10,0.74)]">
+          <p
+            data-sk-focus="text"
+            className="max-w-[360px] text-[clamp(16px,1.3cqw,19px)] leading-[1.55] tracking-[-0.01em] text-[rgba(10,10,10,0.74)]"
+          >
             <AnimatedWords
-              text="Month to month on every plan. Freeze or cancel from the app whenever you need."
+              key={subtextText}
+              text={subtextText}
               startDelay={200}
               stepMs={18}
             />
           </p>
         </div>
 
-        <div className={styles.hsPlansGrid}>
-          {HS_PLANS.map((plan, idx) => {
+        <div className={styles.hsPlansGrid} data-sk-focus="items">
+          {activePlans.map((plan, idx) => {
             const isFeatured = plan.featured;
             const cardStyle: React.CSSProperties = isFeatured
               ? ({
@@ -72,7 +150,7 @@ export function HeavysetMembershipSection() {
                 } as React.CSSProperties);
             return (
               <article
-                key={plan.id}
+                key={`${plan.id}-${idx}`}
                 data-sk-surface={isFeatured ? "accent" : undefined}
                 className={`${styles.hsPlanCard} ${styles.hsCard} ${isFeatured ? styles.hsFeaturedGlowCard : ""}`}
                 style={cardStyle}
@@ -114,12 +192,15 @@ export function HeavysetMembershipSection() {
                     {plan.description}
                   </p>
 
-                  <HsPillButton
-                    variant={isFeatured || plan.id === "elite" ? "orange" : "outline-dark"}
-                    fullWidth
-                  >
-                    {plan.ctaLabel}
-                  </HsPillButton>
+                  <div data-sk-focus="buttons">
+                    <HsPillButton
+                      variant={isFeatured || plan.id === "elite" ? "orange" : "outline-dark"}
+                      href="#hs-cta"
+                      fullWidth
+                    >
+                      {plan.ctaLabel}
+                    </HsPillButton>
+                  </div>
 
                   <div
                     className="my-7 h-px w-full"
@@ -131,9 +212,9 @@ export function HeavysetMembershipSection() {
                   />
 
                   <ul className="flex flex-col gap-3.5">
-                    {plan.features.map((feature) => (
+                    {plan.features.map((feature, fIdx) => (
                       <li
-                        key={feature}
+                        key={`${feature}-${fIdx}`}
                         className="flex items-center gap-3 text-[15px] leading-[1.45]"
                       >
                         <CheckIcon

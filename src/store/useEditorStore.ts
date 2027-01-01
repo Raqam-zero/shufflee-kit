@@ -96,9 +96,11 @@ function syncSharedHeaderFooterFromIndex(
   const nextFooter = findVisibleByCat(nextIndex.sections, "footer");
 
   const headerChanged =
-    (prevHeader?.sectionId ?? null) !== (nextHeader?.sectionId ?? null);
+    (prevHeader?.sectionId ?? null) !== (nextHeader?.sectionId ?? null) ||
+    JSON.stringify(prevHeader?.data ?? null) !== JSON.stringify(nextHeader?.data ?? null);
   const footerChanged =
-    (prevFooter?.sectionId ?? null) !== (nextFooter?.sectionId ?? null);
+    (prevFooter?.sectionId ?? null) !== (nextFooter?.sectionId ?? null) ||
+    JSON.stringify(prevFooter?.data ?? null) !== JSON.stringify(nextFooter?.data ?? null);
 
   if (!headerChanged && !footerChanged) return nextConfig;
 
@@ -116,10 +118,16 @@ function syncSharedHeaderFooterFromIndex(
             ...secs[existingIdx],
             sectionId: nextHeader.sectionId,
             hidden: false,
+            data: nextHeader.data ? JSON.parse(JSON.stringify(nextHeader.data)) : undefined,
           };
         } else {
           secs = [
-            { ...nextHeader, uid: createUid(), hidden: false },
+            {
+              ...nextHeader,
+              uid: createUid(),
+              hidden: false,
+              data: nextHeader.data ? JSON.parse(JSON.stringify(nextHeader.data)) : undefined,
+            },
             ...secs,
           ];
         }
@@ -140,11 +148,17 @@ function syncSharedHeaderFooterFromIndex(
             ...secs[existingIdx],
             sectionId: nextFooter.sectionId,
             hidden: false,
+            data: nextFooter.data ? JSON.parse(JSON.stringify(nextFooter.data)) : undefined,
           };
         } else {
           secs = [
             ...secs,
-            { ...nextFooter, uid: createUid(), hidden: false },
+            {
+              ...nextFooter,
+              uid: createUid(),
+              hidden: false,
+              data: nextFooter.data ? JSON.parse(JSON.stringify(nextFooter.data)) : undefined,
+            },
           ];
         }
       } else {
@@ -247,6 +261,8 @@ interface EditorStoreState {
   duplicateSection: (uid: string) => string | null;
   removeSection: (uid: string) => void;
   updateSectionPadding: (uid: string, paddingScale: "compact" | "normal" | "spacious") => void;
+  updateSectionData: (uid: string, patch: Record<string, unknown>) => void;
+  resetSectionData: (uid: string) => void;
   updateSettings: (partial: Partial<SiteSettings>) => void;
   updateContent: (partial: Partial<SiteContent>) => void;
   updatePricingPlan: (
@@ -291,7 +307,7 @@ export const useEditorStore = create<EditorStoreState>()(
               : rawNext;
           const next = syncSharedHeaderFooterFromIndex(current, syncedActive);
           const sliced = state.history.slice(0, state.historyIdx + 1);
-          const nextHistory = [...sliced, next];
+          const nextHistory = [...sliced, next].slice(-40);
           const now = Date.now();
           const nextProjects = state.activeProjectId
             ? state.projects.map((p) =>
@@ -664,10 +680,12 @@ export const useEditorStore = create<EditorStoreState>()(
         get().commitConfig((prev) => {
           const pIdx = prev.sections.findIndex((s) => s.uid === uid);
           if (pIdx === -1) return prev;
+          const src = prev.sections[pIdx];
           const copy: PageSectionInstance = {
-            ...prev.sections[pIdx],
+            ...src,
             uid: newUid,
             locked: false,
+            data: src.data ? JSON.parse(JSON.stringify(src.data)) : undefined,
           };
           const next = [...prev.sections];
           next.splice(pIdx + 1, 0, copy);
@@ -689,6 +707,56 @@ export const useEditorStore = create<EditorStoreState>()(
           sections: prev.sections.map((s) =>
             s.uid === uid ? { ...s, paddingScale } : s
           ),
+        }));
+      },
+
+      updateSectionData: (uid, patch) => {
+        get().commitConfig((prev) => {
+          const target = prev.sections.find((s) => s.uid === uid);
+          const entry = target ? getSectionById(target.sectionId) : undefined;
+          let nextContent = prev.content;
+          if (entry?.category === "header") {
+            const brandVal =
+              typeof patch.brandName === "string" ? patch.brandName : undefined;
+            const ctaVal =
+              typeof patch.ctaLabel === "string" ? patch.ctaLabel : undefined;
+            if (brandVal !== undefined || ctaVal !== undefined) {
+              nextContent = {
+                ...prev.content,
+                ...(brandVal !== undefined ? { siteName: brandVal } : {}),
+                ...(ctaVal !== undefined ? { headerCtaLabel: ctaVal } : {}),
+              };
+            }
+          }
+          return {
+            ...prev,
+            content: nextContent,
+            sections: prev.sections.map((s) => {
+              if (s.uid !== uid) return s;
+              const merged = { ...(s.data ?? {}), ...patch };
+              for (const key of Object.keys(merged)) {
+                if (merged[key] === undefined) {
+                  delete merged[key];
+                }
+              }
+              return {
+                ...s,
+                data: Object.keys(merged).length > 0 ? merged : undefined,
+              };
+            }),
+          };
+        });
+      },
+
+      resetSectionData: (uid) => {
+        get().commitConfig((prev) => ({
+          ...prev,
+          sections: prev.sections.map((s) => {
+            if (s.uid !== uid) return s;
+            const next = { ...s };
+            delete next.data;
+            return next;
+          }),
         }));
       },
 

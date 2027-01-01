@@ -1,12 +1,41 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { SHIFT_ZONES } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
+interface ShiftZoneItem {
+  name: string;
+  area: string;
+  desc: string;
+  image: string;
+}
+
+interface ShiftZonesData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  zones?: ShiftZoneItem[];
+}
+
 export function ShiftZonesSection() {
+  const sec = useSectionData<ShiftZonesData>();
+  const eyebrow = sec.eyebrow ?? "(02) Facilities";
+  const heading = sec.heading ?? "Five zones, one floor";
+  const subtext =
+    sec.subtext ??
+    "Everything is on one level, so you can move from the racks to the ring without looking for a staircase.";
+  const zones = sec.zones?.length
+    ? sec.zones
+    : SHIFT_ZONES.map((z) => ({
+        name: z.name,
+        area: z.area,
+        desc: z.desc,
+        image: z.image,
+      }));
+
   return (
     <section
       id="sh-zones"
@@ -19,47 +48,45 @@ export function ShiftZonesSection() {
     >
       <div className={styles.shContainer}>
         <div className={styles.shSplitHeader}>
-          <div>
+          <div data-sk-focus="text">
             <p
               className={`${styles.shEyebrow} mb-3`}
               style={{ color: "var(--color-accent, #ffd000)" }}
             >
-              (02) Facilities
+              {eyebrow}
             </p>
             <h2
               className={`${styles.shDisplay} text-[clamp(36px,5.2cqw,74px)] font-semibold leading-[0.94] tracking-[-0.03em]`}
             >
-              <AnimatedWords text="Five zones, one floor" startDelay={40} stepMs={48} />
+              <AnimatedWords key={heading} text={heading} startDelay={40} stepMs={48} />
             </h2>
           </div>
 
           <p
+            data-sk-focus="text"
             className="max-w-[380px] text-[15px] leading-[1.55]"
             style={{ color: "var(--color-muted, rgba(246,246,243,0.68))" }}
           >
-            Everything is on one level, so you can move from the racks to the ring
-            without looking for a staircase.
+            {subtext}
           </p>
         </div>
 
-        <div className={styles.shZonesGrid}>
-          {SHIFT_ZONES.map((zone, idx) => (
+        <div data-sk-focus="items" className={styles.shZonesGrid}>
+          {zones.map((zone, idx) => (
             <article
-              key={zone.name}
+              key={`${zone.name}-${idx}`}
               style={{ "--sk-elem-delay": `${(idx % 3) * 65}ms` } as React.CSSProperties}
               className={`${styles.shCard} group flex flex-col`}
             >
               <div
+                data-sk-focus="media"
                 style={{ borderRadius: "min(var(--radius, 4px), 8px)" }}
                 className="relative mb-4 aspect-[440/300] w-full overflow-hidden bg-[#0d0f0f]"
               >
-                <Image
-                  src={zone.image}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={zone.image || SHIFT_ZONES[idx % SHIFT_ZONES.length].image}
                   alt={zone.name}
-                  width={zone.width}
-                  height={zone.height}
-                  loading="eager"
-                  sizes="(max-width: 768px) 100vw, 33vw"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               </div>

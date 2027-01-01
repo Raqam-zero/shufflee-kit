@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import styles from "./PricingSection.module.css";
@@ -261,8 +262,29 @@ function RollingPlanButton({
   );
 }
 
+interface StrongXPricingData {
+  heading?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  bannerText?: string;
+  sharedFeatures?: string[];
+  plans?: Array<{
+    title?: string;
+    badge?: string;
+    branches?: string;
+    price1m?: number;
+    price3m?: number;
+    price6m?: number;
+    price12m?: number;
+    featured?: boolean;
+  }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function PricingSection() {
   const { isAr, t } = useLanguage();
+  const sec = useSectionData<StrongXPricingData>();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.1 });
   const rawReduced = useReducedMotion();
@@ -273,7 +295,44 @@ export function PricingSection() {
 
   const activeDurationObj =
     DURATION_OPTIONS.find((d) => d.key === duration) ?? DURATION_OPTIONS[3];
-  const sharedFeatures = isAr ? SHARED_FEATURES_AR : SHARED_FEATURES_EN;
+
+  const headingText = str(sec.heading) ?? t("الباقات والأسعار", "PRICING");
+  const cardCtaLabel = str(sec.ctaLabel) ?? t("اختر هذه الباقة", "Choose this plan");
+  const cardCtaHref = str(sec.ctaHref) ?? WHATSAPP_URL;
+  const customBanner = str(sec.bannerText);
+
+  const sharedFeatures =
+    Array.isArray(sec.sharedFeatures) && sec.sharedFeatures.length > 0
+      ? sec.sharedFeatures
+      : isAr
+        ? SHARED_FEATURES_AR
+        : SHARED_FEATURES_EN;
+
+  const activePlans: MembershipPlan[] =
+    Array.isArray(sec.plans) && sec.plans.length > 0
+      ? sec.plans.map((p, idx) => {
+          const title = str(p.title) ?? `TIER ${idx + 1}`;
+          const badge = str(p.badge);
+          const branches = str(p.branches) ?? "All branches";
+          return {
+            id: `plan-custom-${idx}`,
+            title,
+            titleAr: title,
+            badge,
+            badgeAr: badge,
+            branches,
+            branchesAr: branches,
+            prices: {
+              "1m": typeof p.price1m === "number" ? p.price1m : 300,
+              "3m": typeof p.price3m === "number" ? p.price3m : 600,
+              "6m": typeof p.price6m === "number" ? p.price6m : 900,
+              "12m": typeof p.price12m === "number" ? p.price12m : 1500,
+            },
+            featured: Boolean(p.featured),
+            delay: Math.min(0.45, 0.2 + idx * 0.1),
+          };
+        })
+      : MEMBERSHIP_PLANS;
 
   return (
     <section
@@ -281,7 +340,7 @@ export function PricingSection() {
       id="pricing"
       className={styles.section}
       data-section="pricing"
-      aria-label={t("الباقات والأسعار", "Pricing")}
+      aria-label={headingText}
     >
       <div className={styles.bgDollars} aria-hidden="true">
         <span className={styles.bgRingLeft} />
@@ -293,11 +352,12 @@ export function PricingSection() {
         <div className={styles.headerBlock}>
           <motion.h3
             className={styles.heading}
+            data-sk-focus="text"
             initial={prefersReduced ? false : { opacity: 0, y: 24 }}
             animate={inView || prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <AnimatedWords text={t("الباقات والأسعار", "PRICING")} startDelay={60} stepMs={60} />
+            <AnimatedWords key={headingText} text={headingText} startDelay={60} stepMs={60} />
           </motion.h3>
 
           <div
@@ -356,8 +416,8 @@ export function PricingSection() {
 
         {activeFilter === "memberships" && (
           <>
-            <div className={styles.cardsGrid}>
-              {MEMBERSHIP_PLANS.map((plan) => {
+            <div className={styles.cardsGrid} data-sk-focus="items">
+              {activePlans.map((plan) => {
                 const price = plan.prices[duration];
                 const planTitle = isAr ? plan.titleAr : plan.title;
                 const planBranches = isAr ? plan.branchesAr : plan.branches;
@@ -389,8 +449,8 @@ export function PricingSection() {
                           <span className={styles.priceUnitLight}>{unitLabel}</span>
                         </div>
                         <ul className={styles.featuresList}>
-                          {sharedFeatures.map((feat) => (
-                            <li key={feat} className={styles.featureItem}>
+                          {sharedFeatures.map((feat, fIdx) => (
+                            <li key={`${feat}-${fIdx}`} className={styles.featureItem}>
                               <span className={styles.featureCheckLight} aria-hidden="true">
                                 <Check size={12} strokeWidth={2.5} />
                               </span>
@@ -399,11 +459,13 @@ export function PricingSection() {
                           ))}
                         </ul>
                       </div>
-                      <RollingPlanButton
-                        href={WHATSAPP_URL}
-                        label={t("اختر هذه الباقة", "Choose this plan")}
-                        variant="black"
-                      />
+                      <div data-sk-focus="buttons">
+                        <RollingPlanButton
+                          href={cardCtaHref}
+                          label={cardCtaLabel}
+                          variant="black"
+                        />
+                      </div>
                     </motion.div>
                   );
                 }
@@ -433,8 +495,8 @@ export function PricingSection() {
                           <span className={styles.priceUnitDark}>{unitLabel}</span>
                         </div>
                         <ul className={styles.featuresList}>
-                          {sharedFeatures.map((feat) => (
-                            <li key={feat} className={styles.featureItem}>
+                          {sharedFeatures.map((feat, fIdx) => (
+                            <li key={`${feat}-${fIdx}`} className={styles.featureItem}>
                               <span className={styles.featureCheckDark} aria-hidden="true">
                                 <Check size={12} strokeWidth={2.5} />
                               </span>
@@ -443,24 +505,32 @@ export function PricingSection() {
                           ))}
                         </ul>
                       </div>
-                      <RollingPlanButton
-                        href={WHATSAPP_URL}
-                        label={t("اختر هذه الباقة", "Choose this plan")}
-                        variant="olive"
-                      />
+                      <div data-sk-focus="buttons">
+                        <RollingPlanButton
+                          href={cardCtaHref}
+                          label={cardCtaLabel}
+                          variant="olive"
+                        />
+                      </div>
                     </div>
                   </motion.div>
                 );
               })}
             </div>
 
-            <div className={styles.hoursStrip}>
-              <span className={styles.hoursStripHighlight}>
-                {t("مفتوح 24 ساعة: ", "Open 24 Hours: ")}
-              </span>
-              {t(
-                "كورنيش الشاطئ وحي النور (الدمام)، الثقبة (الخبر)، الشويكة (القطيف)، الشهابية والبندرية والهايبر والمدن والقرى الشرقية (الأحساء).",
-                "Al-Shati Corniche & Al-Noor (Dammam), Al-Thuqba (Al Khobar), Al-Shweikah (Qatif), Al-Shahabiyah, Al-Bandariyah, Al-Hyper & Eastern Cities & Villages (Al-Ahsa)."
+            <div className={styles.hoursStrip} data-sk-focus="text">
+              {customBanner ? (
+                <span>{customBanner}</span>
+              ) : (
+                <>
+                  <span className={styles.hoursStripHighlight}>
+                    {t("مفتوح 24 ساعة: ", "Open 24 Hours: ")}
+                  </span>
+                  {t(
+                    "كورنيش الشاطئ وحي النور (الدمام)، الثقبة (الخبر)، الشويكة (القطيف)، الشهابية والبندرية والهايبر والمدن والقرى الشرقية (الأحساء).",
+                    "Al-Shati Corniche & Al-Noor (Dammam), Al-Thuqba (Al Khobar), Al-Shweikah (Qatif), Al-Shahabiyah, Al-Bandariyah, Al-Hyper & Eastern Cities & Villages (Al-Ahsa)."
+                  )}
+                </>
               )}
             </div>
           </>

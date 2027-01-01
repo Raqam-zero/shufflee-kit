@@ -3,10 +3,24 @@
 import { useEffect, useState } from "react";
 import type React from "react";
 
+export interface NavbarNavItem {
+  label: string;
+  href: string;
+}
+
 export interface NavbarProps {
   scrollContainerRef?: React.RefObject<HTMLElement | null>;
   brandName?: string;
   ctaLabel?: string;
+  ctaHref?: string;
+  logoImage?: string;
+  avatarImage?: string;
+  navLinks?: NavbarNavItem[];
+  announcementText?: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+  badgeText?: string;
+  menuLabel?: string;
   unified?: boolean;
 }
 

@@ -1,16 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import type { NavbarProps } from "./types";
+import type { NavbarNavItem, NavbarProps } from "./types";
 
-const NAV_LINKS = [
-  "Features",
-  "Integrations",
-  "Pricing",
-  "About",
-  "Blog",
-  "Contact",
-] as const;
+const DEFAULT_LINKS: NavbarNavItem[] = [
+  { label: "Features", href: "#finvero-features" },
+  { label: "Integrations", href: "#finvero-integrations" },
+  { label: "Pricing", href: "#finvero-pricing" },
+  { label: "About", href: "#finvero-about" },
+  { label: "Blog", href: "#finvero-blog" },
+  { label: "Contact", href: "#finvero-contact" },
+];
 
 function SparkleIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   return (
@@ -20,10 +20,18 @@ function SparkleIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
-export function Navbar08({ brandName, ctaLabel }: NavbarProps = {}) {
+export function Navbar08({
+  brandName,
+  ctaLabel,
+  ctaHref,
+  logoImage,
+  navLinks,
+}: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const logoText = brandName ? brandName.toLowerCase() : "finvero";
   const actionText = ctaLabel || "Get Started";
+  const actionHref = ctaHref || "#finvero-start";
+  const links = navLinks && navLinks.length > 0 ? navLinks : DEFAULT_LINKS;
 
   return (
     <div
@@ -32,16 +40,28 @@ export function Navbar08({ brandName, ctaLabel }: NavbarProps = {}) {
     >
       <header className="mx-auto flex h-[56px] w-full max-w-[1060px] items-center justify-between rounded-full bg-[#0C0F16] pl-[20px] pr-2 shadow-[0_14px_34px_rgba(0,0,0,0.32)]">
         {/* Left: lime-green rounded-square icon + white lowercase wordmark */}
-        <a href="#finvero-top" data-fm-brand="" className="flex items-center gap-2.5">
-          <span
-            data-fm-accent=""
-            className="flex h-[28px] w-[28px] items-center justify-center rounded-[7px] bg-[#C6FA2E] text-[#0C0F16]"
-          >
-            <SparkleIcon className="h-3.5 w-3.5" />
-          </span>
-          <span className="font-[family-name:var(--font-inter)] text-[16px] font-bold tracking-[-0.02em] text-white">
-            {logoText}
-          </span>
+        <a
+          href="#finvero-top"
+          data-fm-brand=""
+          data-sk-focus={logoImage ? "media" : "text"}
+          className="flex items-center gap-2.5"
+        >
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={logoImage} alt={logoText} className="h-7 w-auto max-w-[140px] object-contain" />
+          ) : (
+            <>
+              <span
+                data-fm-accent=""
+                className="flex h-[28px] w-[28px] items-center justify-center rounded-[7px] bg-[#C6FA2E] text-[#0C0F16]"
+              >
+                <SparkleIcon className="h-3.5 w-3.5" />
+              </span>
+              <span className="font-[family-name:var(--font-inter)] text-[16px] font-bold tracking-[-0.02em] text-white">
+                {logoText}
+              </span>
+            </>
+          )}
         </a>
 
         {/* Center links */}
@@ -49,14 +69,14 @@ export function Navbar08({ brandName, ctaLabel }: NavbarProps = {}) {
           aria-label="Finvero Navigation"
           className="hidden items-center gap-[28px] md:flex"
         >
-          {NAV_LINKS.map((item) => (
+          {links.map((item, idx) => (
             <a
-              key={item}
-              href={`#finvero-${item.toLowerCase()}`}
+              key={`${item.label}-${idx}`}
+              href={item.href || "#"}
               data-fm-link=""
               className="font-[family-name:var(--font-inter)] text-[12.5px] font-semibold text-[#E5E7EB] transition-colors hover:text-[#C6FA2E]"
             >
-              {item}
+              {item.label}
             </a>
           ))}
         </nav>
@@ -64,7 +84,7 @@ export function Navbar08({ brandName, ctaLabel }: NavbarProps = {}) {
         {/* Right CTA: Get Started lime pill with black circle + lime sparkle */}
         <div className="flex items-center gap-2">
           <a
-            href="#finvero-start"
+            href={actionHref}
             data-fm-cta=""
             className="hidden h-[40px] items-center gap-2.5 rounded-full bg-[#C6FA2E] pl-4 pr-1.5 font-[family-name:var(--font-inter)] text-[12.5px] font-semibold text-[#0C0F16] transition-transform hover:scale-[1.02] md:inline-flex"
           >
@@ -95,19 +115,19 @@ export function Navbar08({ brandName, ctaLabel }: NavbarProps = {}) {
       {mobileOpen && (
         <div className="mx-auto mt-2 w-full max-w-[1060px] rounded-2xl bg-[#0C0F16] p-5 shadow-xl md:hidden">
           <nav className="flex flex-col gap-3">
-            {NAV_LINKS.map((item) => (
+            {links.map((item, idx) => (
               <a
-                key={item}
-                href={`#finvero-${item.toLowerCase()}`}
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
                 data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[13px] font-semibold text-[#E5E7EB]"
               >
-                {item}
+                {item.label}
               </a>
             ))}
             <a
-              href="#finvero-start"
+              href={actionHref}
               data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[40px] w-fit items-center gap-2.5 rounded-full bg-[#C6FA2E] pl-4 pr-1.5 text-[12.5px] font-semibold text-[#0C0F16]"

@@ -1,15 +1,55 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import { SHIFT_TRAINERS } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
+interface ShiftTrainerItem {
+  id?: string;
+  name: string;
+  role: string;
+  specialty: string;
+  years: number | string;
+  bio?: string;
+  image: string;
+}
+
+interface ShiftTrainersData {
+  eyebrow?: string;
+  heading?: string;
+  subtext?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  trainers?: ShiftTrainerItem[];
+}
+
 export function ShiftTrainersSection() {
-  const [activeId, setActiveId] = useState(SHIFT_TRAINERS[0].id);
+  const sec = useSectionData<ShiftTrainersData>();
+  const eyebrow = sec.eyebrow ?? "(04) Trainers";
+  const heading = sec.heading ?? "Coached, not counted";
+  const subtext =
+    sec.subtext ??
+    "Eleven coaches, most of them with us since day one. They plan the classes, run the floor and remember how your knee felt last week.";
+  const ctaLabel = sec.ctaLabel ?? "Meet the team";
+  const ctaHref = sec.ctaHref ?? "#sh-pricing";
+
+  const trainersList = sec.trainers?.length
+    ? sec.trainers.map((t, idx) => ({
+        id: t.id || `trainer-${idx}`,
+        name: t.name,
+        role: t.role,
+        specialty: t.specialty,
+        years: t.years,
+        bio: t.bio,
+        image: t.image || SHIFT_TRAINERS[idx % SHIFT_TRAINERS.length].image,
+      }))
+    : SHIFT_TRAINERS;
+
+  const [activeId, setActiveId] = useState(trainersList[0]?.id ?? "");
   const activeTrainer =
-    SHIFT_TRAINERS.find((t) => t.id === activeId) ?? SHIFT_TRAINERS[0];
+    trainersList.find((t) => t.id === activeId) ?? trainersList[0];
 
   return (
     <section
@@ -23,31 +63,32 @@ export function ShiftTrainersSection() {
     >
       <div className={styles.shContainer}>
         <div className={styles.shSplitHeader}>
-          <div>
+          <div data-sk-focus="text">
             <p
               className={`${styles.shEyebrow} mb-3`}
               style={{ color: "var(--color-accent, #ffd000)" }}
             >
-              (04) Trainers
+              {eyebrow}
             </p>
             <h2
               className={`${styles.shDisplay} max-w-[680px] text-[clamp(38px,5.6cqw,82px)] font-semibold leading-[0.92] tracking-[-0.03em]`}
             >
-              <AnimatedWords text="Coached, not counted" startDelay={40} stepMs={48} />
+              <AnimatedWords key={heading} text={heading} startDelay={40} stepMs={48} />
             </h2>
           </div>
 
           <div className="max-w-[380px] space-y-5">
             <p
+              data-sk-focus="text"
               className="text-[15px] leading-[1.55]"
               style={{ color: "var(--color-muted, rgba(246,246,243,0.65))" }}
             >
-              Eleven coaches, most of them with us since day one. They plan the classes,
-              run the floor and remember how your knee felt last week.
+              {subtext}
             </p>
             <a
-              href="#sh-pricing"
+              href={ctaHref}
               data-sk-btn="secondary"
+              data-sk-focus="buttons"
               style={{
                 borderColor: "var(--color-border, rgba(246,246,243,0.2))",
                 color: "var(--color-text, #f6f6f3)",
@@ -55,14 +96,14 @@ export function ShiftTrainersSection() {
               }}
               className={`${styles.shPill} inline-flex items-center justify-center border px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-80`}
             >
-              Meet the team
+              {ctaLabel}
             </a>
           </div>
         </div>
 
         <div className={styles.shTrainersGrid}>
           {/* Left Featured Portrait Crossfader */}
-          <div className={styles.shTrainersPortraitCol}>
+          <div data-sk-focus="media" className={styles.shTrainersPortraitCol}>
             <div
               style={{
                 borderRadius: "min(var(--radius, 4px), 8px)",
@@ -70,45 +111,44 @@ export function ShiftTrainersSection() {
               }}
               className={`${styles.shCard} relative aspect-[440/600] w-full overflow-hidden`}
             >
-              {SHIFT_TRAINERS.map((trainer) => (
-                <Image
+              {trainersList.map((trainer) => (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
                   key={trainer.id}
                   src={trainer.image}
                   alt={trainer.name}
-                  width={trainer.width}
-                  height={trainer.height}
-                  loading="eager"
-                  sizes="(max-width: 1024px) 100vw, 440px"
                   className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
-                    trainer.id === activeTrainer.id
+                    trainer.id === activeTrainer?.id
                       ? "opacity-100"
                       : "opacity-0 pointer-events-none"
                   }`}
                 />
               ))}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-              <div className="absolute right-6 bottom-6 left-6 text-[#f6f6f3]">
-                <h3 className={`${styles.shDisplay} text-[28px] font-semibold leading-none tracking-[-0.015em]`}>
-                  {activeTrainer.name}
-                </h3>
-                <p
-                  className={`${styles.shEyebrow} mt-2`}
-                  style={{ color: "var(--color-accent, #ffd000)" }}
-                >
-                  {activeTrainer.role} · {activeTrainer.specialty}
-                </p>
-              </div>
+              {activeTrainer && (
+                <div className="absolute right-6 bottom-6 left-6 text-[#f6f6f3]">
+                  <h3 className={`${styles.shDisplay} text-[28px] font-semibold leading-none tracking-[-0.015em]`}>
+                    {activeTrainer.name}
+                  </h3>
+                  <p
+                    className={`${styles.shEyebrow} mt-2`}
+                    style={{ color: "var(--color-accent, #ffd000)" }}
+                  >
+                    {activeTrainer.role} · {activeTrainer.specialty}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Right Interactive Trainer Rows */}
-          <div className={styles.shTrainersListCol}>
+          <div data-sk-focus="items" className={styles.shTrainersListCol}>
             <div
               className="border-t"
               style={{ borderColor: "var(--color-border, rgba(246,246,243,0.16))" }}
             >
-              {SHIFT_TRAINERS.map((trainer) => {
-                const isActive = trainer.id === activeTrainer.id;
+              {trainersList.map((trainer) => {
+                const isActive = trainer.id === activeTrainer?.id;
                 return (
                   <button
                     key={trainer.id}
@@ -126,13 +166,10 @@ export function ShiftTrainersSection() {
                   >
                     <div className="flex min-w-0 items-center gap-5">
                       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[3px] bg-[#171a1a]">
-                        <Image
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
                           src={trainer.image}
                           alt={trainer.name}
-                          width={trainer.width}
-                          height={trainer.height}
-                          loading="eager"
-                          sizes="56px"
                           className="h-full w-full object-cover object-top"
                         />
                       </div>

@@ -1,15 +1,65 @@
 "use client";
 
 import React, { useRef } from "react";
-import Image from "next/image";
 import { SHIFT_FOOTER_IMAGE } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { useScrollElementProgress } from "@/components/reprepublic/RepRepublicPrimitives";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
+
+interface ShiftFooterLink {
+  label: string;
+  href: string;
+}
+
+interface ShiftFooterData {
+  bgImage?: string;
+  ctaHeading?: string;
+  primaryCtaLabel?: string;
+  primaryCtaHref?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
+  address?: string;
+  hoursText?: string;
+  email?: string;
+  phone?: string;
+  copyright?: string;
+  hoursBadge?: string;
+  exploreLinks?: ShiftFooterLink[];
+}
+
+const DEFAULT_EXPLORE_LINKS: ShiftFooterLink[] = [
+  { label: "Classes", href: "#sh-classes" },
+  { label: "Schedule", href: "#sh-timetable" },
+  { label: "Pricing", href: "#sh-pricing" },
+  { label: "Trainers", href: "#sh-trainers" },
+  { label: "About", href: "#sh-manifesto" },
+];
 
 export function ShiftFooterSection() {
   const footerRef = useRef<HTMLElement>(null);
   const { offset } = useScrollElementProgress(footerRef, 48);
+  const sec = useSectionData<ShiftFooterData>();
+
+  const bgImage = sec.bgImage || SHIFT_FOOTER_IMAGE.src;
+  const ctaHeading = sec.ctaHeading ?? "See you at the gym.";
+  const primaryCtaLabel = sec.primaryCtaLabel ?? "Try a free class";
+  const primaryCtaHref = sec.primaryCtaHref ?? "#sh-join";
+  const secondaryCtaLabel = sec.secondaryCtaLabel ?? "View pricing";
+  const secondaryCtaHref = sec.secondaryCtaHref ?? "#sh-pricing";
+  const addressLines = (sec.address ?? "Drukkerijweg 12\n1014 AB Amsterdam")
+    .split(/\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const hoursLines = (sec.hoursText ?? "Mon–Fri 06:00–23:00\nSat–Sun 08:00–20:00")
+    .split(/\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const email = sec.email ?? "desk@shifthall.nl";
+  const phone = sec.phone ?? "+31 20 123 45 67";
+  const copyright = sec.copyright ?? "© 2026 SHIFT Gym, Amsterdam";
+  const hoursBadge = sec.hoursBadge ?? "Open daily · 06:00 – 23:00";
+  const exploreLinks = sec.exploreLinks?.length ? sec.exploreLinks : DEFAULT_EXPLORE_LINKS;
 
   return (
     <footer
@@ -18,18 +68,18 @@ export function ShiftFooterSection() {
       className={`${styles.shRoot} relative overflow-hidden bg-[#0d0f0f] text-[#f6f6f3]`}
     >
       {/* Atmospheric Gym Photo Backdrop with parallax */}
-      <div className="pointer-events-none absolute inset-0 select-none overflow-hidden">
+      <div
+        data-sk-focus="media"
+        className="pointer-events-none absolute inset-0 select-none overflow-hidden"
+      >
         <div
           className="h-full w-full will-change-transform"
           style={{ transform: `translate3d(0, ${offset.toFixed(1)}px, 0) scale(1.12)` }}
         >
-          <Image
-            src={SHIFT_FOOTER_IMAGE.src}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={bgImage}
             alt={SHIFT_FOOTER_IMAGE.alt}
-            width={SHIFT_FOOTER_IMAGE.width}
-            height={SHIFT_FOOTER_IMAGE.height}
-            loading="eager"
-            sizes="100vw"
             className="h-full w-full object-cover object-center opacity-35"
           />
         </div>
@@ -46,14 +96,15 @@ export function ShiftFooterSection() {
         {/* Top CTA Row */}
         <div className="flex flex-col justify-between gap-8 pb-20 lg:flex-row lg:items-end">
           <h2
+            data-sk-focus="text"
             className={`${styles.shDisplay} max-w-[900px] text-[clamp(38px,5.6cqw,82px)] font-semibold leading-[0.92] tracking-[-0.03em] text-[#f6f6f3]`}
           >
-            <AnimatedWords text="See you at the gym." startDelay={40} stepMs={48} />
+            <AnimatedWords key={ctaHeading} text={ctaHeading} startDelay={40} stepMs={48} />
           </h2>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <div data-sk-focus="buttons" className="flex shrink-0 flex-wrap items-center gap-3">
             <a
-              href="#sh-join"
+              href={primaryCtaHref}
               data-sk-btn="primary"
               style={{
                 backgroundColor: "var(--color-btn-bg, var(--color-accent, #ffd000))",
@@ -62,15 +113,15 @@ export function ShiftFooterSection() {
               }}
               className={`${styles.shPill} inline-flex items-center justify-center px-6 py-3.5 text-[12px] font-semibold uppercase tracking-[0.06em] transition-opacity hover:opacity-90`}
             >
-              Try a free class
+              {primaryCtaLabel}
             </a>
             <a
-              href="#sh-pricing"
+              href={secondaryCtaHref}
               data-sk-btn="secondary"
               style={{ borderRadius: "min(var(--radius, 3px), 6px)" }}
               className="inline-flex items-center justify-center border border-white/20 bg-black/25 px-6 py-3.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#f6f6f3] transition-colors hover:bg-white/10"
             >
-              View pricing
+              {secondaryCtaLabel}
             </a>
           </div>
         </div>
@@ -79,37 +130,33 @@ export function ShiftFooterSection() {
         <div
           className={`${styles.shFooterGrid} border-t border-white/15 pt-10 pb-16 text-[14px]`}
         >
-          <div className="space-y-3">
+          <div data-sk-focus="text" className="space-y-3">
             <p className={`${styles.shEyebrow} text-white/60`}>Visit</p>
             <div className="space-y-1.5 text-white/90">
-              <p>Drukkerijweg 12</p>
-              <p>1014 AB Amsterdam</p>
+              {addressLines.map((line, idx) => (
+                <p key={idx}>{line}</p>
+              ))}
               <p className="pt-1 underline underline-offset-4">Get directions</p>
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div data-sk-focus="text" className="space-y-3">
             <p className={`${styles.shEyebrow} text-white/60`}>Hours</p>
             <div className="space-y-1.5 text-white/90">
-              <p>Mon–Fri 06:00–23:00</p>
-              <p>Sat–Sun 08:00–20:00</p>
+              {hoursLines.map((line, idx) => (
+                <p key={idx}>{line}</p>
+              ))}
               <p className="text-white/60">Holidays 09:00–17:00</p>
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div data-sk-focus="links" className="space-y-3">
             <p className={`${styles.shEyebrow} text-white/60`}>Explore</p>
             <ul className="space-y-1.5 text-white/65">
-              {[
-                { label: "Classes", href: "#sh-classes" },
-                { label: "Schedule", href: "#sh-timetable" },
-                { label: "Pricing", href: "#sh-pricing" },
-                { label: "Trainers", href: "#sh-trainers" },
-                { label: "About", href: "#sh-manifesto" },
-              ].map((item) => (
-                <li key={item.label}>
+              {exploreLinks.map((item, idx) => (
+                <li key={`${item.label}-${idx}`}>
                   <a
-                    href={item.href}
+                    href={item.href || "#"}
                     className="transition-colors hover:text-white"
                   >
                     {item.label}
@@ -119,11 +166,11 @@ export function ShiftFooterSection() {
             </ul>
           </div>
 
-          <div className="space-y-3">
+          <div data-sk-focus="text" className="space-y-3">
             <p className={`${styles.shEyebrow} text-white/60`}>Contact</p>
             <ul className="space-y-1.5 text-white/65">
-              <li>desk@shifthall.nl</li>
-              <li>+31 20 123 45 67</li>
+              <li>{email}</li>
+              <li>{phone}</li>
               <li>Instagram</li>
               <li>TikTok</li>
             </ul>
@@ -131,9 +178,12 @@ export function ShiftFooterSection() {
         </div>
 
         {/* Bottom Legal Bar */}
-        <div className="flex flex-col justify-between gap-2 border-t border-white/15 pt-6 text-[12px] text-white/60 sm:flex-row sm:items-center">
-          <p>© 2026 SHIFT Gym, Amsterdam</p>
-          <p>Open daily · 06:00 – 23:00</p>
+        <div
+          data-sk-focus="text"
+          className="flex flex-col justify-between gap-2 border-t border-white/15 pt-6 text-[12px] text-white/60 sm:flex-row sm:items-center"
+        >
+          <p>{copyright}</p>
+          <p>{hoursBadge}</p>
         </div>
       </div>
     </footer>

@@ -20,6 +20,7 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   EditorThemeMode,
+  InspectorFocusGroup,
   SectionCategory,
   SectionDropIndicator,
   SectionRegistryEntry,
@@ -30,7 +31,7 @@ import {
 import { getSectionById } from "@/registry/sectionRegistry";
 import { InitialEditorSnapshot } from "@/lib/ssrState";
 import { buildTokenStyle, getCanvasButtonDataAttrs } from "@/lib/tokens";
-import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import { SectionDataProvider, SiteConfigProvider } from "@/context/SiteConfigContext";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import {
   CreateProjectInput,
@@ -108,11 +109,15 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
   const storeToggleLockSection = useEditorStore((s) => s.toggleLockSection);
   const storeToggleHideSection = useEditorStore((s) => s.toggleHideSection);
   const storeUpdateSectionPadding = useEditorStore((s) => s.updateSectionPadding);
+  const storeUpdateSectionData = useEditorStore((s) => s.updateSectionData);
+  const storeResetSectionData = useEditorStore((s) => s.resetSectionData);
   const storeUpdateSettings = useEditorStore((s) => s.updateSettings);
 
   const [viewMode, setViewMode] = useState<EditorViewMode>("browser");
   const [activeCategory, setActiveCategory] = useState<SectionCategory | null>(null);
   const [selectedSectionUid, setSelectedSectionUid] = useState<string | null>(null);
+  const [focusGroup, setFocusGroup] = useState<InspectorFocusGroup>("all");
+  const [focusSignal, setFocusSignal] = useState(0);
   const [justAddedUid, setJustAddedUid] = useState<string | null>(null);
   const [insertTarget, setInsertTarget] = useState<{
     uid: string;
@@ -138,6 +143,7 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
     useState<ExportDestinationId>("zip");
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [allProjectsModalOpen, setAllProjectsModalOpen] = useState(false);
+  const [previewFontPairingId, setPreviewFontPairingId] = useState<string | null>(null);
   const [projectDetailsModal, setProjectDetailsModal] = useState<{
     open: boolean;
     editingProject: ShuffleProject | null;
@@ -936,15 +942,31 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
                   justAddedUid={justAddedUid}
                   dropIndicator={dropIndicator}
                   isAnyDragging={Boolean(activeDragEntry || activeDragUid)}
-                  settings={activeConfig.settings}
+                  settings={
+                    previewFontPairingId
+                      ? {
+                          ...activeConfig.settings,
+                          fontPairingId:
+                            previewFontPairingId as SiteSettings["fontPairingId"],
+                        }
+                      : activeConfig.settings
+                  }
                   content={activeConfig.content}
                   replayKey={replayKey}
                   hasHydrated={hasHydrated}
                   isDraggingFromLibrary={activeDragEntry !== null}
                   onChangeDevice={setDevice}
-                  onSelectSection={setSelectedSectionUid}
+                  onSelectSection={(uid, fg) => {
+                    setSelectedSectionUid(uid);
+                    if (uid) {
+                      setFocusGroup(fg ?? "all");
+                      setFocusSignal((n) => n + 1);
+                    }
+                  }}
                   onSelectAndScrollSection={(uid) => {
                     setSelectedSectionUid(uid);
+                    setFocusGroup("all");
+                    setFocusSignal((n) => n + 1);
                     triggerFlashUid(uid);
                   }}
                   onShuffleSection={handleShuffleSection}
@@ -981,6 +1003,8 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
             onRedo={handleRedo}
             onSelectAndScrollSection={(uid) => {
               setSelectedSectionUid(uid);
+              setFocusGroup("all");
+              setFocusSignal((n) => n + 1);
               triggerFlashUid(uid);
             }}
             onMoveSection={handleMoveSection}
@@ -998,11 +1022,20 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
           />
         </main>
 
-        {/* Right Inspector: Segmented Global Settings + Responsive Drawer */}
+        {/* Right Inspector: Section Content Editor & Global Site Styles */}
         <RightInspector
           theme={activeEditorTheme}
           settings={activeConfig.settings}
+          selectedSection={selectedSection}
+          focusGroup={focusGroup}
+          focusSignal={focusSignal}
           onUpdateSettings={handleUpdateSettings}
+          onPreviewFontPairing={(id) => setPreviewFontPairingId(id)}
+          onUpdateSectionData={storeUpdateSectionData}
+          onResetSectionData={(uid) => {
+            storeResetSectionData(uid);
+            showToast("Section content reset to default");
+          }}
           onReplayAnimations={() => setReplayKey((k) => k + 1)}
           mobileOpen={mobileInspectorOpen}
           onMobileOpenChange={setMobileInspectorOpen}
@@ -1129,23 +1162,25 @@ export function ShuffleEditorApp({ initialSnapshot = null }: ShuffleEditorAppPro
                 className="sk-canvas"
               >
                 <SiteConfigProvider content={activeConfig.content} settings={activeConfig.settings}>
-                  <MotionWrapper
-                    textAnimation={activeConfig.settings.textAnimation}
-                    elementsAnimation={activeConfig.settings.elementsAnimation}
-                    sectionAnimation={activeConfig.settings.sectionAnimation}
-                    replayKey={replayKey}
-                    immediate
-                    opaqueShell
-                    density={inst.paddingScale ?? "normal"}
-                    sectionCategory={entry.category}
-                  >
-                    <SectionComp
-                      content={activeConfig.content}
-                      compact={compact}
-                      isMobile={isMobile}
-                      paddingScale={inst.paddingScale}
-                    />
-                  </MotionWrapper>
+                  <SectionDataProvider data={inst.data}>
+                    <MotionWrapper
+                      textAnimation={activeConfig.settings.textAnimation}
+                      elementsAnimation={activeConfig.settings.elementsAnimation}
+                      sectionAnimation={activeConfig.settings.sectionAnimation}
+                      replayKey={replayKey}
+                      immediate
+                      opaqueShell
+                      density={inst.paddingScale ?? "normal"}
+                      sectionCategory={entry.category}
+                    >
+                      <SectionComp
+                        content={activeConfig.content}
+                        compact={compact}
+                        isMobile={isMobile}
+                        paddingScale={inst.paddingScale}
+                      />
+                    </MotionWrapper>
+                  </SectionDataProvider>
                 </SiteConfigProvider>
               </div>
             </div>

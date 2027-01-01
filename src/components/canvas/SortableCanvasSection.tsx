@@ -6,13 +6,39 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CATEGORY_LABELS, getSectionById, getSectionCurtainMeta } from "@/registry/sectionRegistry";
 import {
   DevicePreset,
+  InspectorFocusGroup,
   PageSectionInstance,
   SiteContent,
   StrongXAnimationId,
 } from "@/types/shufflekit";
 import { useCanvasScroll } from "@/components/canvas/CanvasScrollContext";
+import { SectionDataProvider } from "@/context/SiteConfigContext";
 import { MotionWrapper } from "@/components/sections/MotionWrapper";
 import { GridDuplicateIcon } from "@/components/icons/ShuffleIcons";
+
+function detectFocusGroup(target: HTMLElement | null, isHeader: boolean): InspectorFocusGroup {
+  if (!target) return "all";
+  const explicit = target.closest<HTMLElement>("[data-sk-focus]")?.dataset.skFocus;
+  if (
+    explicit === "text" ||
+    explicit === "media" ||
+    explicit === "buttons" ||
+    explicit === "links" ||
+    explicit === "items"
+  ) {
+    return explicit;
+  }
+  if (target.closest("video, iframe, img, picture")) return "media";
+  if (target.closest("button, [data-sk-btn], [data-fm-cta]")) return "buttons";
+  if (target.closest("nav, [data-fm-link]")) return "links";
+  if (isHeader && target.closest("a")) return "links";
+  if (target.closest("article")) return "items";
+  if (target.closest("h1, h2, h3, h4, p, blockquote")) return "text";
+  if (target.matches("[class*='heroStage'], [class*='heroSection'], section")) {
+    return "media";
+  }
+  return "all";
+}
 
 interface SortableCanvasSectionProps {
   instance: PageSectionInstance;
@@ -36,7 +62,7 @@ interface SortableCanvasSectionProps {
   elementsAnimation: StrongXAnimationId;
   sectionAnimation: StrongXAnimationId;
   replayKey: number;
-  onSelect: () => void;
+  onSelect: (focusGroup?: InspectorFocusGroup) => void;
   onShuffleSection: () => void;
   onMoveSection: (dir: -1 | 1) => void;
   onDuplicate: () => void;
@@ -209,6 +235,28 @@ export function SortableCanvasSection({
           <Image src="/assets/editor/shuffle.svg" alt="" width={iconSz} height={iconSz} unoptimized />
           {!isMobile && <span>Shuffle</span>}
         </button>
+
+        <span
+          className={`${compact ? "mx-0.5 h-3.5" : "mx-1 h-5"} w-px bg-white/25 transition-opacity ${
+            isSelected ? "opacity-100" : "opacity-0 group-hover/section:opacity-100"
+          }`}
+        />
+
+        <button
+          type="button"
+          aria-label="Edit this section"
+          title="Edit section content"
+          onClick={() => onSelect("all")}
+          className={`inline-flex h-[calc(100%-6px)] items-center justify-center rounded-md font-semibold text-white transition-all hover:bg-white/15 ${
+            isMobile
+              ? "px-1.5 text-[11px]"
+              : isTablet
+                ? `px-2 ${textSz}`
+                : `px-2.5 ${textSz}`
+          } ${isSelected ? "opacity-100" : "hidden group-hover/section:inline-flex"}`}
+        >
+          <span>Edit</span>
+        </button>
       </div>
     </div>
   );
@@ -292,7 +340,8 @@ export function SortableCanvasSection({
       style={style}
       onClick={(e) => {
         e.stopPropagation();
-        onSelect();
+        const focus = detectFocusGroup(e.target as HTMLElement | null, isHeaderSection);
+        onSelect(focus);
       }}
       data-section-uid={instance.uid}
       data-section-id={instance.sectionId}
@@ -444,12 +493,14 @@ export function SortableCanvasSection({
           density={currentDensity}
           sectionCategory={entry.category}
         >
-          <SectionComp
-            content={content}
-            compact={compact}
-            isMobile={isMobile}
-            paddingScale={instance.paddingScale}
-          />
+          <SectionDataProvider data={instance.data}>
+            <SectionComp
+              content={content}
+              compact={compact}
+              isMobile={isMobile}
+              paddingScale={instance.paddingScale}
+            />
+          </SectionDataProvider>
         </MotionWrapper>
       </div>
     </div>

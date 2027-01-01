@@ -3,23 +3,41 @@
 import React from "react";
 import { HS_REVIEWS } from "./heavysetData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
 
+interface HeavysetReviewsData {
+  eyebrow?: string;
+  reviews?: Array<{ quote?: string; author?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function HeavysetReviewsSection() {
-  const track = [...HS_REVIEWS, ...HS_REVIEWS];
+  const sec = useSectionData<HeavysetReviewsData>();
+  const eyebrowText = str(sec.eyebrow) ?? "[ 05 ] MEMBERS SAY";
+  const baseReviews =
+    Array.isArray(sec.reviews) && sec.reviews.length > 0
+      ? sec.reviews.map((r, idx) => ({
+          quote: str(r.quote) ?? "Great gym!",
+          author: str(r.author) ?? `Member ${idx + 1}`,
+        }))
+      : HS_REVIEWS;
+
+  const track = [...baseReviews, ...baseReviews];
 
   return (
     <section className={`${styles.hsRoot} ${styles.hsSection} overflow-x-clip`}>
-      <div className={`${styles.hsContainer} mb-10 text-center`}>
+      <div className={`${styles.hsContainer} mb-10 text-center`} data-sk-focus="text">
         <span
           className={styles.hsMonoLabel}
           style={{ color: "var(--color-accent, #c6ff00)" }}
         >
-          <AnimatedWords text="[ 05 ] MEMBERS SAY" startDelay={40} stepMs={45} />
+          <AnimatedWords key={eyebrowText} text={eyebrowText} startDelay={40} stepMs={45} />
         </span>
       </div>
 
-      <div className="w-full overflow-hidden">
+      <div className="w-full overflow-hidden" data-sk-focus="items">
         <div className={styles.hsMarqueeReviewsTrack}>
           {track.map((review, idx) => (
             <article

@@ -3,24 +3,43 @@
 import React, { useState } from "react";
 import { BrandMarkSmallIcon, PlusCloseIcon } from "./RepRepublicIcons";
 import { RrRollingButton, RrRollingNavLink } from "./RepRepublicPrimitives";
-import { useSiteConfig } from "@/context/SiteConfigContext";
+import { useSectionData, useSiteConfig } from "@/context/SiteConfigContext";
 import styles from "./RepRepublic.module.css";
 
-const NAV_LINKS = [
-  { label: "About" },
-  { label: "Programs" },
-  { label: "Process" },
-  { label: "Locations" },
-  { label: "Blog" },
+const DEFAULT_NAV_LINKS = [
+  { label: "About", href: "#rr-experience" },
+  { label: "Programs", href: "#rr-programs" },
+  { label: "Process", href: "#rr-process" },
+  { label: "Locations", href: "#rr-clubs" },
+  { label: "Blog", href: "#rr-blogs" },
 ];
 
 export function RrHeaderSection() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { content } = useSiteConfig();
+  const sec = useSectionData<{
+    brandName?: string;
+    logoImage?: string;
+    navLinks?: { label: string; href: string }[];
+    ctaLabel?: string;
+    ctaHref?: string;
+  }>();
+
   const brandLabel =
-    content.siteName && content.siteName !== "StrongX"
-      ? content.siteName.toUpperCase()
-      : "REP REPUBLIC";
+    typeof sec.brandName === "string" && sec.brandName.trim() !== ""
+      ? sec.brandName.toUpperCase()
+      : content.siteName && content.siteName !== "StrongX"
+        ? content.siteName.toUpperCase()
+        : "REP REPUBLIC";
+  const logoImage = typeof sec.logoImage === "string" && sec.logoImage ? sec.logoImage : "";
+  const navLinks =
+    Array.isArray(sec.navLinks) && sec.navLinks.length > 0 ? sec.navLinks : DEFAULT_NAV_LINKS;
+  const ctaLabel =
+    typeof sec.ctaLabel === "string" && sec.ctaLabel.trim() !== ""
+      ? sec.ctaLabel
+      : content.headerCtaLabel || "Join Today";
+  const ctaHref =
+    typeof sec.ctaHref === "string" && sec.ctaHref.trim() !== "" ? sec.ctaHref : "#rr-cta";
 
   return (
     <header className={`${styles.rrRoot} ${styles.rrHeader}`}>
@@ -28,23 +47,36 @@ export function RrHeaderSection() {
         <a
           href="#top"
           data-sk-brand="true"
+          data-sk-focus={logoImage ? "media" : "text"}
           aria-label={`${brandLabel} Home`}
           className="inline-flex items-center gap-2 shrink-0"
           style={{ color: "var(--color-accent, #fff569)" }}
         >
-          <BrandMarkSmallIcon className="h-[22px] w-[22px]" />
-          <span
-            className={`${styles.rrDisplay} text-[16px] font-bold uppercase tracking-[-0.03em]`}
-            style={{ color: "var(--color-text, #f5f5f0)" }}
-          >
-            {brandLabel}
-          </span>
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={logoImage}
+              alt={brandLabel}
+              className="h-7 w-auto max-w-[150px] object-contain"
+            />
+          ) : (
+            <>
+              <BrandMarkSmallIcon className="h-[22px] w-[22px]" />
+              <span
+                className={`${styles.rrDisplay} text-[16px] font-bold uppercase tracking-[-0.03em]`}
+                style={{ color: "var(--color-text, #f5f5f0)" }}
+              >
+                {brandLabel}
+              </span>
+            </>
+          )}
         </a>
 
         <nav aria-label="Primary Navigation" className={styles.rrDesktopNav}>
-          {NAV_LINKS.map((item) => (
+          {navLinks.map((item, idx) => (
             <RrRollingNavLink
-              key={item.label}
+              key={`${item.label}-${idx}`}
+              href={item.href || "#"}
               style={{ color: "var(--color-accent, #fff569)" }}
             >
               {item.label}
@@ -53,8 +85,8 @@ export function RrHeaderSection() {
         </nav>
 
         <div className={styles.rrDesktopNav}>
-          <RrRollingButton variant="primary" className="h-10 px-5 text-[14px]">
-            {content.headerCtaLabel || "Join Today"}
+          <RrRollingButton href={ctaHref} variant="primary" className="h-10 px-5 text-[14px]">
+            {ctaLabel}
           </RrRollingButton>
         </div>
 
@@ -83,18 +115,20 @@ export function RrHeaderSection() {
           className="border-t px-4 py-4 shadow-xl"
         >
           <div className="flex flex-col gap-3">
-            {NAV_LINKS.map((item) => (
-              <div
-                key={item.label}
+            {navLinks.map((item, idx) => (
+              <a
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
+                onClick={() => setMenuOpen(false)}
                 className={`${styles.rrDisplay} py-1 text-[16px] font-semibold`}
                 style={{ color: "var(--color-text, #f5f5f0)" }}
               >
                 {item.label}
-              </div>
+              </a>
             ))}
             <div className="pt-2">
-              <RrRollingButton variant="primary" className="h-10 w-full">
-                Join Today
+              <RrRollingButton href={ctaHref} variant="primary" className="h-10 w-full">
+                {ctaLabel}
               </RrRollingButton>
             </div>
           </div>

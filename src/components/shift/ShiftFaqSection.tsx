@@ -4,9 +4,28 @@ import React from "react";
 import * as Accordion from "@radix-ui/react-accordion";
 import { SHIFT_FAQ } from "./shiftData";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
+interface ShiftFaqItem {
+  question: string;
+  answer: string;
+}
+
+interface ShiftFaqData {
+  eyebrow?: string;
+  heading?: string;
+  faqs?: ShiftFaqItem[];
+}
+
 export function ShiftFaqSection() {
+  const sec = useSectionData<ShiftFaqData>();
+  const eyebrow = sec.eyebrow ?? "(07) Common questions";
+  const heading = sec.heading ?? "Good to know";
+  const faqs = sec.faqs?.length
+    ? sec.faqs
+    : SHIFT_FAQ.map((item) => ({ question: item.q, answer: item.a }));
+
   return (
     <section
       id="sh-faq"
@@ -19,28 +38,31 @@ export function ShiftFaqSection() {
     >
       <div className={styles.shContainer}>
         <div className="max-w-[820px]">
-          <p
-            className={`${styles.shEyebrow} mb-3`}
-            style={{ color: "var(--color-accent, #ffd000)" }}
-          >
-            (07) Common questions
-          </p>
-          <h2
-            className={`${styles.shDisplay} mb-10 text-[clamp(36px,5.2cqw,74px)] font-semibold leading-[0.94] tracking-[-0.03em]`}
-          >
-            <AnimatedWords text="Good to know" startDelay={40} stepMs={50} />
-          </h2>
+          <div data-sk-focus="text">
+            <p
+              className={`${styles.shEyebrow} mb-3`}
+              style={{ color: "var(--color-accent, #ffd000)" }}
+            >
+              {eyebrow}
+            </p>
+            <h2
+              className={`${styles.shDisplay} mb-10 text-[clamp(36px,5.2cqw,74px)] font-semibold leading-[0.94] tracking-[-0.03em]`}
+            >
+              <AnimatedWords key={heading} text={heading} startDelay={40} stepMs={50} />
+            </h2>
+          </div>
 
           <Accordion.Root
             type="single"
             collapsible
+            data-sk-focus="items"
             className="border-t"
             style={{ borderColor: "var(--color-border, rgba(246,246,243,0.16))" }}
           >
-            {SHIFT_FAQ.map((item, idx) => (
+            {faqs.map((item, idx) => (
               <Accordion.Item
-                key={item.q}
-                value={item.q}
+                key={`${item.question}-${idx}`}
+                value={`${item.question}-${idx}`}
                 style={{
                   borderColor: "var(--color-border, rgba(246,246,243,0.16))",
                   "--sk-elem-delay": `${idx * 45}ms`,
@@ -50,7 +72,7 @@ export function ShiftFaqSection() {
                 <Accordion.Header>
                   <Accordion.Trigger className="group flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left">
                     <span className="text-[17px] font-semibold tracking-[-0.015em]">
-                      {item.q}
+                      {item.question}
                     </span>
                     <span
                       aria-hidden="true"
@@ -67,7 +89,7 @@ export function ShiftFaqSection() {
                     className="max-w-[680px] pb-5 text-[15px] leading-[1.6]"
                     style={{ color: "var(--color-muted, rgba(246,246,243,0.68))" }}
                   >
-                    {item.a}
+                    {item.answer}
                   </div>
                 </Accordion.Content>
               </Accordion.Item>

@@ -5,17 +5,21 @@ import { getImageProps } from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSectionData } from "@/context/SiteConfigContext";
+import {
+  buildYouTubeEmbedSrc,
+  isDirectVideoSource,
+  parseYouTubeVideoId,
+} from "@/lib/tokens";
 import { useIsExternalMotion } from "@/components/sections/MotionWrapper";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
 import { Header } from "./Header";
 import { PrimaryButton } from "./PrimaryButton";
 import styles from "./HeroSection.module.css";
 
-const WHATSAPP_URL = "https://wa.me/966544477777";
-
-const HERO_VIDEO_ID = "9J3gUemvjLg";
-const HERO_VIDEO_START_SEC = 8;
-const HERO_VIDEO_SRC = `https://www.youtube-nocookie.com/embed/${HERO_VIDEO_ID}?autoplay=1&mute=1&start=${HERO_VIDEO_START_SEC}&controls=0&showinfo=0&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1&enablejsapi=1`;
+const DEFAULT_WHATSAPP_URL = "https://wa.me/966544477777";
+const DEFAULT_VIDEO_ID = "9J3gUemvjLg";
+const DEFAULT_VIDEO_START = 8;
 
 const HERO_INITIAL = {
   opacity: 1,
@@ -37,8 +41,28 @@ function springDelay(delay: number) {
   };
 }
 
+interface StrongXHeroData {
+  badge?: string;
+  headlineLine1?: string;
+  headlineLine2?: string;
+  headlineLine3?: string;
+  subtext?: string;
+  primaryCtaLabel?: string;
+  primaryCtaHref?: string;
+  mobileCtaLabel?: string;
+  mobileCtaHref?: string;
+  enableVideo?: boolean;
+  videoUrl?: string;
+  videoStartSec?: number;
+  desktopImage?: string;
+  mobileImage?: string;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function HeroSection() {
   const { t } = useLanguage();
+  const sec = useSectionData<StrongXHeroData>();
   const prefersReduced = useReducedMotion();
   const externalMotion = useIsExternalMotion();
   const initialVariant = prefersReduced || externalMotion ? false : HERO_INITIAL;
@@ -46,6 +70,36 @@ export function HeroSection() {
   const [mountVideo, setMountVideo] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+
+  const enableVideo = sec.enableVideo !== false;
+  const customVideoRaw = str(sec.videoUrl);
+  const videoSourceRaw = customVideoRaw ?? DEFAULT_VIDEO_ID;
+  const startSec =
+    typeof sec.videoStartSec === "number" && Number.isFinite(sec.videoStartSec) && sec.videoStartSec >= 0
+      ? Math.floor(sec.videoStartSec)
+      : DEFAULT_VIDEO_START;
+
+  const isDirectVideo = isDirectVideoSource(videoSourceRaw);
+  const youtubeId = !isDirectVideo ? parseYouTubeVideoId(videoSourceRaw) : null;
+  const youtubeEmbedSrc = youtubeId ? buildYouTubeEmbedSrc(youtubeId, startSec) : "";
+
+  const desktopImg = str(sec.desktopImage) ?? "/images/powergym/carousel/slide-1.jpg";
+  const mobileImg = str(sec.mobileImage) ?? "/images/powergym/carousel/slide-3.jpg";
+
+  const badgeText = str(sec.badge) ?? t("موثوق من أكثر من 100 ألف عضو", "Trusted by 100k+ clients");
+  const line1Text = str(sec.headlineLine1) ?? t("غيّر جسمك", "Transform");
+  const line2Text = str(sec.headlineLine2) ?? t("ونمط حياتك", "body and mind");
+  const line3Text = str(sec.headlineLine3) ?? t("في باور جيم", "at Power Gym");
+  const subtextText =
+    str(sec.subtext) ??
+    t(
+      "بخبرة تمتد لثلاثين عاماً في عالم اللياقة والصحة، تواصل صالات القوة الرياضية تصدّرها كخيار أول في المملكة العربية السعودية.",
+      "With thirty years of experience in the health and wellness industry, our fitness solution continues to be a top option throughout Saudi Arabia."
+    );
+  const primaryLabel = str(sec.primaryCtaLabel) ?? t("اكتشف المزيد", "See more");
+  const primaryHref = str(sec.primaryCtaHref) ?? "#our-services";
+  const mobileLabel = str(sec.mobileCtaLabel) ?? t("اشترك الآن", "Join Now");
+  const mobileHref = str(sec.mobileCtaHref) ?? DEFAULT_WHATSAPP_URL;
 
   const seekAndPlayFromStart = () => {
     const win = iframeRef.current?.contentWindow;
@@ -58,7 +112,7 @@ export function HeroSection() {
       JSON.stringify({
         event: "command",
         func: "seekTo",
-        args: [HERO_VIDEO_START_SEC, true],
+        args: [startSec, true],
       }),
       "*"
     );
@@ -68,9 +122,18 @@ export function HeroSection() {
     );
   };
 
-  // Defer YouTube background iframe until first user interaction so LCP/TBT/Best Practices stay 100
   useEffect(() => {
-    if (prefersReduced) return;
+    setVideoReady(false);
+    setVideoFailed(false);
+  }, [videoSourceRaw, startSec, enableVideo]);
+
+  // Defer YouTube background iframe until first user interaction unless customized
+  useEffect(() => {
+    if (prefersReduced || !enableVideo) return;
+    if (customVideoRaw) {
+      setMountVideo(true);
+      return;
+    }
     let triggered = false;
     const activate = () => {
       if (triggered) return;
@@ -88,10 +151,10 @@ export function HeroSection() {
     return () => {
       events.forEach((ev) => window.removeEventListener(ev, activate));
     };
-  }, [prefersReduced]);
+  }, [prefersReduced, enableVideo, customVideoRaw]);
 
   useEffect(() => {
-    if (prefersReduced || !mountVideo) return;
+    if (prefersReduced || !mountVideo || !enableVideo || !youtubeId) return;
 
     const timer = window.setTimeout(() => {
       setVideoReady((ready) => {
@@ -122,11 +185,11 @@ export function HeroSection() {
           seekAndPlayFromStart();
           return;
         }
-        if (currentTime !== null && currentTime < HERO_VIDEO_START_SEC - 0.5) {
+        if (currentTime !== null && currentTime < startSec - 0.5) {
           seekAndPlayFromStart();
           return;
         }
-        if (state === 1 && (currentTime === null || currentTime >= HERO_VIDEO_START_SEC - 0.5)) {
+        if (state === 1 && (currentTime === null || currentTime >= startSec - 0.5)) {
           setVideoReady(true);
         }
       } catch {
@@ -139,8 +202,9 @@ export function HeroSection() {
       window.clearTimeout(timer);
       window.removeEventListener("message", handleMessage);
     };
-  }, [prefersReduced, mountVideo]);
+  }, [prefersReduced, mountVideo, enableVideo, youtubeId, startSec]);
 
+  const useNextImageProps = desktopImg.startsWith("/") && mobileImg.startsWith("/");
   const common = {
     alt: "Power Gym training hall with yellow-and-black equipment",
     sizes: "100vw",
@@ -148,34 +212,61 @@ export function HeroSection() {
     priority: true,
   };
 
-  const {
-    props: { srcSet: desktopSrcSet },
-  } = getImageProps({
-    ...common,
-    src: "/images/powergym/carousel/slide-1.jpg",
-    width: 2000,
-    height: 1125,
-  });
-
-  const {
-    props: { srcSet: tabletSrcSet },
-  } = getImageProps({
-    ...common,
-    src: "/images/powergym/carousel/slide-1.jpg",
-    width: 2000,
-    height: 1125,
-  });
-
-  const {
-    props: { srcSet: mobileSrcSet, ...mobileRest },
-  } = getImageProps({
-    ...common,
-    sizes: "(max-width: 809px) 640px, 100vw",
-    quality: 60,
-    src: "/images/powergym/carousel/slide-3.jpg",
-    width: 2000,
-    height: 1125,
-  });
+  const pictureElement = useNextImageProps
+    ? (() => {
+        const {
+          props: { srcSet: desktopSrcSet },
+        } = getImageProps({
+          ...common,
+          src: desktopImg,
+          width: 2000,
+          height: 1125,
+        });
+        const {
+          props: { srcSet: tabletSrcSet },
+        } = getImageProps({
+          ...common,
+          src: desktopImg,
+          width: 2000,
+          height: 1125,
+        });
+        const {
+          props: { srcSet: mobileSrcSet, ...mobileRest },
+        } = getImageProps({
+          ...common,
+          sizes: "(max-width: 809px) 640px, 100vw",
+          quality: 60,
+          src: mobileImg,
+          width: 2000,
+          height: 1125,
+        });
+        return (
+          <picture className={styles.bgPicture}>
+            <source media="(min-width: 1200px)" srcSet={desktopSrcSet} />
+            <source media="(min-width: 810px)" srcSet={tabletSrcSet} />
+            <img
+              {...mobileRest}
+              srcSet={mobileSrcSet}
+              alt="Hero background"
+              loading="eager"
+              fetchPriority="high"
+              className={styles.bgImage}
+            />
+          </picture>
+        );
+      })()
+    : (
+      <picture className={styles.bgPicture}>
+        <source media="(min-width: 810px)" srcSet={desktopImg} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={mobileImg}
+          alt="Hero background"
+          loading="eager"
+          className={styles.bgImage}
+        />
+      </picture>
+    );
 
   return (
     <section
@@ -189,33 +280,39 @@ export function HeroSection() {
       {/* Spacer for fixed 56px mobile/tablet header */}
       <div className={styles.mobileHeaderSpacer} aria-hidden="true" />
 
-      <div className={styles.heroStage}>
-        {/* Fixed Background Layer (stays pinned in viewport as content scrolls over) */}
-        <div className={styles.bgParallaxLayer} aria-hidden="true">
-          <picture className={styles.bgPicture}>
-            <source media="(min-width: 1200px)" srcSet={desktopSrcSet} />
-            <source media="(min-width: 810px)" srcSet={tabletSrcSet} />
-            <img
-              {...mobileRest}
-              srcSet={mobileSrcSet}
-              alt="Power Gym training hall with yellow-and-black equipment"
-              loading="eager"
-              fetchPriority="high"
-              className={styles.bgImage}
-            />
-          </picture>
+      <div className={styles.heroStage} data-sk-focus="media">
+        {/* Fixed Background Layer */}
+        <div className={styles.bgParallaxLayer} data-sk-focus="media" aria-hidden="true">
+          {pictureElement}
 
-          {/* Muted Looping YouTube Background Video (deferred until interaction/idle, no cookies) */}
-          {mountVideo && !prefersReduced && !videoFailed && (
+          {/* Direct MP4/WebM/Uploaded Video */}
+          {enableVideo && isDirectVideo && (
+            <div className={`${styles.bgVideoWrap} ${styles.bgVideoReady}`} aria-hidden="true">
+              <video
+                key={videoSourceRaw}
+                className={styles.bgVideo}
+                style={{ objectFit: "cover" }}
+                src={videoSourceRaw}
+                autoPlay
+                muted
+                loop
+                playsInline
+              />
+            </div>
+          )}
+
+          {/* Muted Looping YouTube Background Video */}
+          {enableVideo && !isDirectVideo && youtubeEmbedSrc && (mountVideo || Boolean(customVideoRaw)) && !prefersReduced && !videoFailed && (
             <div
               className={`${styles.bgVideoWrap} ${videoReady ? styles.bgVideoReady : ""}`}
               aria-hidden="true"
             >
               <iframe
+                key={youtubeEmbedSrc}
                 ref={iframeRef}
                 className={styles.bgVideo}
-                src={HERO_VIDEO_SRC}
-                title="Power Gym Hero Background Video"
+                src={youtubeEmbedSrc}
+                title="Hero Background Video"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 tabIndex={-1}
                 onLoad={() => {
@@ -236,11 +333,11 @@ export function HeroSection() {
         </div>
 
         {/* Dark Overlay */}
-        <div className={styles.overlay} aria-hidden="true" />
+        <div className={styles.overlay} data-sk-focus="media" aria-hidden="true" />
 
         {/* Centered Hero Content */}
-        <div className={styles.content}>
-          <div className={styles.headlineStack}>
+        <div className={styles.content} data-sk-focus="text">
+          <div className={styles.headlineStack} data-sk-focus="text">
             <div className={styles.badgeGroup}>
               <motion.div
                 className={styles.badgeOuter}
@@ -255,9 +352,7 @@ export function HeroSection() {
                   />
                 )}
                 <div className={styles.badgeInner}>
-                  <span className={styles.badgeText}>
-                    {t("موثوق من أكثر من 100 ألف عضو", "Trusted by 100k+ clients")}
-                  </span>
+                  <span className={styles.badgeText}>{badgeText}</span>
                 </div>
               </motion.div>
 
@@ -269,7 +364,8 @@ export function HeroSection() {
                   transition={springDelay(0.2)}
                 >
                   <AnimatedWords
-                    text={t("غيّر جسمك", "Transform")}
+                    key={line1Text}
+                    text={line1Text}
                     startDelay={60}
                     stepMs={55}
                   />
@@ -281,7 +377,8 @@ export function HeroSection() {
                   transition={springDelay(0.3)}
                 >
                   <AnimatedWords
-                    text={t("ونمط حياتك", "body and mind")}
+                    key={line2Text}
+                    text={line2Text}
                     startDelay={140}
                     stepMs={55}
                   />
@@ -293,7 +390,8 @@ export function HeroSection() {
                   transition={springDelay(0.4)}
                 >
                   <AnimatedWords
-                    text={t("في باور جيم", "at Power Gym")}
+                    key={line3Text}
+                    text={line3Text}
                     startDelay={280}
                     stepMs={55}
                   />
@@ -308,10 +406,8 @@ export function HeroSection() {
               transition={springDelay(0.5)}
             >
               <AnimatedWords
-                text={t(
-                  "بخبرة تمتد لثلاثين عاماً في عالم اللياقة والصحة، تواصل صالات القوة الرياضية تصدّرها كخيار أول في المملكة العربية السعودية.",
-                  "With thirty years of experience in the health and wellness industry, our fitness solution continues to be a top option throughout Saudi Arabia."
-                )}
+                key={subtextText}
+                text={subtextText}
                 startDelay={340}
                 stepMs={18}
               />
@@ -320,14 +416,15 @@ export function HeroSection() {
 
           <motion.div
             className={styles.ctaWrap}
+            data-sk-focus="buttons"
             initial={initialVariant}
             animate={HERO_ANIMATE}
             transition={springDelay(0.6)}
           >
             <div className={styles.ctaDesktop}>
               <PrimaryButton
-                label={t("اكتشف المزيد", "See more")}
-                href="#our-services"
+                label={primaryLabel}
+                href={primaryHref}
                 showIcon={true}
                 rollOnHover={false}
                 className={styles.heroCtaBtn}
@@ -335,12 +432,12 @@ export function HeroSection() {
             </div>
 
             <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={mobileHref}
+              target={mobileHref.startsWith("http") ? "_blank" : undefined}
+              rel={mobileHref.startsWith("http") ? "noopener noreferrer" : undefined}
               className={styles.ctaMobileJoin}
             >
-              <span>{t("اشترك الآن", "Join Now")}</span>
+              <span>{mobileLabel}</span>
               <ArrowUpRight
                 size={17}
                 strokeWidth={2.5}

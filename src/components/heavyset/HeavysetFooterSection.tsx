@@ -5,12 +5,62 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { PlusIcon } from "./HeavysetIcons";
 import { HsPillButton } from "./HeavysetPrimitives";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Heavyset.module.css";
 
+interface HeavysetFooterData {
+  newsletterTitle?: string;
+  newsletterText?: string;
+  newsletterBtn?: string;
+  wordmark?: string;
+  copyright?: string;
+  locationLine?: string;
+  trainLinks?: Array<{ label?: string; href?: string }>;
+  infoLinks?: Array<{ label?: string; href?: string }>;
+}
+
+const str = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v : undefined);
+
 export function HeavysetFooterSection() {
+  const sec = useSectionData<HeavysetFooterData>();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+
+  const newsletterTitle = str(sec.newsletterTitle) ?? "STAY IN THE LOOP";
+  const newsletterText =
+    str(sec.newsletterText) ??
+    "New programs, open-gym events and member-only drops. One email a month.";
+  const newsletterBtn = str(sec.newsletterBtn) ?? "Join the list";
+  const wordmarkText = str(sec.wordmark) ?? "HEAVYSET";
+  const copyrightText =
+    str(sec.copyright) ?? "© 2026 Heavyset Training Co. All rights reserved.";
+  const locationLineText =
+    str(sec.locationLine) ?? "OPEN 24/7 · BROOKLYN · AUSTIN · LA";
+
+  const trainLinks =
+    Array.isArray(sec.trainLinks) && sec.trainLinks.length > 0
+      ? sec.trainLinks.map((l, i) => ({
+          label: str(l.label) ?? `Link ${i + 1}`,
+          href: str(l.href) ?? "#",
+        }))
+      : [
+          { label: "Classes", href: "#hs-programs" },
+          { label: "Coaches", href: "#hs-coaches" },
+          { label: "Membership", href: "#hs-membership" },
+        ];
+
+  const infoLinks =
+    Array.isArray(sec.infoLinks) && sec.infoLinks.length > 0
+      ? sec.infoLinks.map((l, i) => ({
+          label: str(l.label) ?? `Link ${i + 1}`,
+          href: str(l.href) ?? "#",
+        }))
+      : [
+          { label: "Free trial", href: "#hs-cta" },
+          { label: "Contact", href: "#hs-footer" },
+          { label: "Privacy", href: "#privacy" },
+        ];
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,6 +70,7 @@ export function HeavysetFooterSection() {
 
   return (
     <footer
+      id="hs-footer"
       className={`${styles.hsRoot} border-t pt-[72px] pb-[32px]`}
       style={{ borderColor: "var(--color-border, rgba(245,245,240,0.12))" }}
     >
@@ -27,19 +78,20 @@ export function HeavysetFooterSection() {
         {/* Top Row */}
         <div className={styles.hsFooterTop}>
           {/* Newsletter */}
-          <div className={`${styles.hsFooterNewsletter} flex flex-col items-start gap-4`}>
+          <div className={`${styles.hsFooterNewsletter} flex flex-col items-start gap-4`} data-sk-focus="text">
             <span
               className={styles.hsMonoLabel}
               style={{ color: "var(--color-accent, #c6ff00)" }}
             >
-              STAY IN THE LOOP
+              {newsletterTitle}
             </span>
             <p
               className="text-[16px] leading-[1.55] max-w-[340px]"
               style={{ color: "var(--color-muted, rgba(245,245,240,0.78))" }}
             >
               <AnimatedWords
-                text="New programs, open-gym events and member-only drops. One email a month."
+                key={newsletterText}
+                text={newsletterText}
                 startDelay={80}
                 stepMs={18}
               />
@@ -55,8 +107,8 @@ export function HeavysetFooterSection() {
               }}
             >
               <Dialog.Trigger asChild>
-                <div>
-                  <HsPillButton variant="tertiary">Join the list</HsPillButton>
+                <div data-sk-focus="buttons">
+                  <HsPillButton variant="tertiary">{newsletterBtn}</HsPillButton>
                 </div>
               </Dialog.Trigger>
               <Dialog.Portal>
@@ -75,7 +127,7 @@ export function HeavysetFooterSection() {
                         className={`${styles.hsMonoLabel} block mb-2`}
                         style={{ color: "var(--color-accent, #c6ff00)" }}
                       >
-                        STAY IN THE LOOP
+                        {newsletterTitle}
                       </span>
                       <Dialog.Title
                         className={`${styles.hsDisplay} text-[26px] leading-[1.05] font-extrabold uppercase tracking-[-0.03em]`}
@@ -158,7 +210,7 @@ export function HeavysetFooterSection() {
           </div>
 
           {/* Link Columns */}
-          <div className={styles.hsFooterLinksGrid}>
+          <div className={styles.hsFooterLinksGrid} data-sk-focus="links">
             <div className="flex flex-col gap-3.5">
               <span
                 className={styles.hsMonoLabel}
@@ -166,9 +218,9 @@ export function HeavysetFooterSection() {
               >
                 TRAIN
               </span>
-              {["Classes", "Coaches", "Membership"].map((l) => (
-                <a key={l} href={`#${l.toLowerCase()}`} className="text-[15px] hover:opacity-80">
-                  {l}
+              {trainLinks.map((l, idx) => (
+                <a key={`${l.label}-${idx}`} href={l.href} className="text-[15px] hover:opacity-80">
+                  {l.label}
                 </a>
               ))}
             </div>
@@ -180,9 +232,9 @@ export function HeavysetFooterSection() {
               >
                 INFO
               </span>
-              {["Free trial", "Contact", "Privacy"].map((l) => (
-                <a key={l} href={`#${l.toLowerCase().replace(/\s+/g, "-")}`} className="text-[15px] hover:opacity-80">
-                  {l}
+              {infoLinks.map((l, idx) => (
+                <a key={`${l.label}-${idx}`} href={l.href} className="text-[15px] hover:opacity-80">
+                  {l.label}
                 </a>
               ))}
             </div>
@@ -204,25 +256,25 @@ export function HeavysetFooterSection() {
         </div>
 
         {/* Giant Full-Width Wordmark */}
-        <div className="py-6 select-none overflow-hidden">
+        <div className="py-6 select-none overflow-hidden" data-sk-focus="text">
           <p className={styles.hsFooterWordmark}>
-            <AnimatedWords text="HEAVYSET" startDelay={120} stepMs={60} />
+            <AnimatedWords key={wordmarkText} text={wordmarkText} startDelay={120} stepMs={60} />
           </p>
         </div>
 
         {/* Bottom Legal Bar */}
-        <div className={styles.hsFooterBottom}>
+        <div className={styles.hsFooterBottom} data-sk-focus="text">
           <p
             className="text-[13px]"
             style={{ color: "var(--color-muted, rgba(245,245,240,0.5))" }}
           >
-            © 2026 Heavyset Training Co. All rights reserved.
+            {copyrightText}
           </p>
           <p
             className={styles.hsMonoLabel}
             style={{ color: "var(--color-muted, rgba(245,245,240,0.5))" }}
           >
-            OPEN 24/7 · BROOKLYN · AUSTIN · LA
+            {locationLineText}
           </p>
         </div>
       </div>

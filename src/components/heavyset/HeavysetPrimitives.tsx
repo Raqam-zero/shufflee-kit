@@ -12,6 +12,7 @@ interface HsPillButtonProps {
   className?: string;
   style?: React.CSSProperties;
   fullWidth?: boolean;
+  href?: string;
   onClick?: () => void;
 }
 
@@ -21,6 +22,7 @@ export function HsPillButton({
   className = "",
   style,
   fullWidth = false,
+  href,
   onClick,
 }: HsPillButtonProps) {
   let containerStyle: React.CSSProperties;
@@ -85,16 +87,12 @@ export function HsPillButton({
       ? "tertiary"
       : "secondary";
 
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-sk-btn={btnRole}
-      style={{ ...containerStyle, ...style }}
-      className={`${styles.hsPill} group inline-flex items-center justify-between gap-3 rounded-full pl-5 pr-2 py-2 text-[15px] leading-[18px] font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer select-none ${
-        fullWidth ? "w-full" : ""
-      } ${className}`}
-    >
+  const sharedClasses = `${styles.hsPill} group inline-flex items-center justify-between gap-3 rounded-full pl-5 pr-2 py-2 text-[15px] leading-[18px] font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer select-none ${
+    fullWidth ? "w-full" : ""
+  } ${className}`;
+
+  const innerContent = (
+    <>
       <span>{children}</span>
       <span
         data-sk-btn-badge=""
@@ -107,6 +105,33 @@ export function HsPillButton({
           className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
         />
       </span>
+    </>
+  );
+
+  if (href && !onClick) {
+    return (
+      <a
+        href={href}
+        target={href.startsWith("http") ? "_blank" : undefined}
+        rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+        data-sk-btn={btnRole}
+        style={{ ...containerStyle, ...style }}
+        className={sharedClasses}
+      >
+        {innerContent}
+      </a>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-sk-btn={btnRole}
+      style={{ ...containerStyle, ...style }}
+      className={sharedClasses}
+    >
+      {innerContent}
     </button>
   );
 }
@@ -115,7 +140,13 @@ export function HsPillButton({
  * Exact 96x96 acid-lime circular "LET'S GO" cursor follower from Heavyset.
  * Active on interactive live preview when pointer enters the section (disabled inside pointer-events: none editor canvas).
  */
-export function HsLetsGoCursorZone({ children }: { children: React.ReactNode }) {
+export function HsLetsGoCursorZone({
+  children,
+  label = "LET'S GO",
+}: {
+  children: React.ReactNode;
+  label?: string;
+}) {
   const zoneRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
@@ -221,7 +252,7 @@ export function HsLetsGoCursorZone({ children }: { children: React.ReactNode }) 
             transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
-          LET&apos;S GO
+          {label}
         </span>
       </div>
     </div>

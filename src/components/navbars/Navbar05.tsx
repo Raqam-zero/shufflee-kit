@@ -1,14 +1,27 @@
 "use client";
 
 import React, { useState } from "react";
-import type { NavbarProps } from "./types";
+import type { NavbarNavItem, NavbarProps } from "./types";
 
-const NAV_LINKS = ["MENU", "OUR STORY", "PRIVATE DINING", "VISIT"] as const;
+const DEFAULT_LINKS: NavbarNavItem[] = [
+  { label: "MENU", href: "#morelle-menu" },
+  { label: "OUR STORY", href: "#morelle-our-story" },
+  { label: "PRIVATE DINING", href: "#morelle-private-dining" },
+  { label: "VISIT", href: "#morelle-visit" },
+];
 
-export function Navbar05({ brandName, ctaLabel }: NavbarProps = {}) {
+export function Navbar05({
+  brandName,
+  ctaLabel,
+  ctaHref,
+  logoImage,
+  navLinks,
+}: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const logoText = brandName ? brandName.toLowerCase() : "morelle";
   const actionText = ctaLabel ? ctaLabel.toUpperCase() : "RESERVE A TABLE";
+  const actionHref = ctaHref || "#morelle-reserve";
+  const links = navLinks && navLinks.length > 0 ? navLinks : DEFAULT_LINKS;
 
   return (
     <header
@@ -22,14 +35,14 @@ export function Navbar05({ brandName, ctaLabel }: NavbarProps = {}) {
             aria-label="Morelle Navigation"
             className="hidden items-center gap-[28px] md:flex"
           >
-            {NAV_LINKS.map((label) => (
+            {links.map((item, idx) => (
               <a
-                key={label}
-                href={`#morelle-${label.toLowerCase().replace(/\s+/g, "-")}`}
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
                 data-fm-link=""
                 className="whitespace-nowrap font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-75"
               >
-                {label}
+                {item.label}
               </a>
             ))}
           </nav>
@@ -52,15 +65,21 @@ export function Navbar05({ brandName, ctaLabel }: NavbarProps = {}) {
         <a
           href="#morelle-top"
           data-fm-brand=""
+          data-sk-focus={logoImage ? "media" : "text"}
           className="justify-self-center border-b border-[#F6EFE2]/85 pb-0.5 font-[family-name:var(--font-playfair)] text-[28px] leading-none text-[#F6EFE2]"
         >
-          {logoText}
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={logoImage} alt={logoText} className="h-8 w-auto max-w-[140px] object-contain" />
+          ) : (
+            logoText
+          )}
         </a>
 
         {/* Right: solid deep burgundy CTA */}
         <div className="flex justify-end">
           <a
-            href="#morelle-reserve"
+            href={actionHref}
             data-fm-cta=""
             className="hidden h-[44px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#5C1220] px-[24px] font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#490E19] md:inline-flex"
           >
@@ -72,19 +91,19 @@ export function Navbar05({ brandName, ctaLabel }: NavbarProps = {}) {
       {mobileOpen && (
         <div className="bg-[#1C1411]/95 px-5 py-4 backdrop-blur-md md:hidden">
           <nav className="flex flex-col gap-3">
-            {NAV_LINKS.map((label) => (
+            {links.map((item, idx) => (
               <a
-                key={label}
-                href={`#morelle-${label.toLowerCase().replace(/\s+/g, "-")}`}
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
                 data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className="font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white"
               >
-                {label}
+                {item.label}
               </a>
             ))}
             <a
-              href="#morelle-reserve"
+              href={actionHref}
               data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[44px] items-center justify-center rounded-[4px] bg-[#5C1220] px-[24px] font-[family-name:var(--font-inter)] text-[11px] font-medium uppercase tracking-[0.12em] text-white"

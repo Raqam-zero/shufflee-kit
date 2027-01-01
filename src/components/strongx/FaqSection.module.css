@@ -44,7 +44,7 @@
 }
 
 .heading {
-  font-family: var(--font-orbitron), sans-serif;
+  font-family: var(--font-heading, var(--font-orbitron), sans-serif);
   font-weight: 400;
   font-size: var(--type-section);
   line-height: 0.96;
@@ -110,7 +110,7 @@
 }
 
 .question {
-  font-family: var(--font-plus-jakarta), sans-serif;
+  font-family: var(--font-body, var(--font-plus-jakarta), sans-serif);
   font-weight: 700;
   font-size: 16px;
   line-height: 1.45;
@@ -124,7 +124,7 @@
 .answer {
   padding: 0 20px 18px 54px;
   margin: 0;
-  font-family: var(--font-plus-jakarta), sans-serif;
+  font-family: var(--font-body, var(--font-plus-jakarta), sans-serif);
   font-weight: 400;
   font-size: 15px;
   line-height: 1.6;

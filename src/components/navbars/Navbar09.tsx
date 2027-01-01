@@ -1,21 +1,29 @@
 "use client";
 
 import React, { useState } from "react";
-import type { NavbarProps } from "./types";
+import type { NavbarNavItem, NavbarProps } from "./types";
 
-const NAV_LINKS = [
-  "Home",
-  "About",
-  "Programs",
-  "Tuition",
-  "Journal",
-  "Contact",
-] as const;
+const DEFAULT_LINKS: NavbarNavItem[] = [
+  { label: "Home", href: "#kidolia-home" },
+  { label: "About", href: "#kidolia-about" },
+  { label: "Programs", href: "#kidolia-programs" },
+  { label: "Tuition", href: "#kidolia-tuition" },
+  { label: "Journal", href: "#kidolia-journal" },
+  { label: "Contact", href: "#kidolia-contact" },
+];
 
-export function Navbar09({ brandName, ctaLabel }: NavbarProps = {}) {
+export function Navbar09({
+  brandName,
+  ctaLabel,
+  ctaHref,
+  logoImage,
+  navLinks,
+}: NavbarProps = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const logoText = brandName ? brandName.toUpperCase() : "KIDOLIA";
   const actionText = ctaLabel ? ctaLabel.toUpperCase() : "BOOK A VISIT";
+  const actionHref = ctaHref || "#kidolia-visit";
+  const links = navLinks && navLinks.length > 0 ? navLinks : DEFAULT_LINKS;
 
   return (
     <header
@@ -24,47 +32,59 @@ export function Navbar09({ brandName, ctaLabel }: NavbarProps = {}) {
     >
       <div className="flex h-full w-full items-center justify-between px-5 md:px-[32px]">
         {/* Left: red four-point sparkle icon + KIDOLIA slab-serif uppercase */}
-        <a href="#kidolia-top" data-fm-brand="" className="flex items-center gap-2">
-          <svg
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            data-fm-accent-text=""
-            className="h-[20px] w-[20px] text-[#E02B2B]"
-            aria-hidden="true"
-          >
-            <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z" />
-          </svg>
-          <span
-            data-fm-accent-text=""
-            className="font-[family-name:var(--font-zilla-slab)] text-[18px] font-bold uppercase tracking-[0.02em] text-[#E02B2B]"
-          >
-            {logoText}
-          </span>
+        <a
+          href="#kidolia-top"
+          data-fm-brand=""
+          data-sk-focus={logoImage ? "media" : "text"}
+          className="flex items-center gap-2"
+        >
+          {logoImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={logoImage} alt={logoText} className="h-8 w-auto max-w-[140px] object-contain" />
+          ) : (
+            <>
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                data-fm-accent-text=""
+                className="h-[20px] w-[20px] text-[#E02B2B]"
+                aria-hidden="true"
+              >
+                <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z" />
+              </svg>
+              <span
+                data-fm-accent-text=""
+                className="font-[family-name:var(--font-zilla-slab)] text-[18px] font-bold uppercase tracking-[0.02em] text-[#E02B2B]"
+              >
+                {logoText}
+              </span>
+            </>
+          )}
         </a>
 
         {/* Right-clustered links + BOOK A VISIT CTA */}
         <div className="hidden items-center gap-[28px] md:flex">
           <nav aria-label="KIDOLIA Navigation" className="flex items-center gap-[28px]">
-            {NAV_LINKS.map((item) => {
-              const isHome = item === "Home";
+            {links.map((item, idx) => {
+              const isHome = idx === 0;
               return (
                 <a
-                  key={item}
-                  href={`#kidolia-${item.toLowerCase()}`}
+                  key={`${item.label}-${idx}`}
+                  href={item.href || "#"}
                   data-fm-link=""
                   data-fm-accent-text={isHome ? "" : undefined}
                   className={`font-[family-name:var(--font-inter)] text-[12.5px] font-medium transition-opacity hover:opacity-75 ${
                     isHome ? "text-[#E02B2B]" : "text-[#3D2416]"
                   }`}
                 >
-                  {item}
+                  {item.label}
                 </a>
               );
             })}
           </nav>
 
           <a
-            href="#kidolia-visit"
+            href={actionHref}
             data-fm-cta=""
             className="inline-flex h-[40px] items-center justify-center rounded-full bg-[#E02B2B] px-5 font-[family-name:var(--font-zilla-slab)] text-[11px] font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#C72323]"
           >
@@ -90,21 +110,21 @@ export function Navbar09({ brandName, ctaLabel }: NavbarProps = {}) {
       {mobileOpen && (
         <div className="bg-[#FDF7EB] px-5 py-4 md:hidden">
           <nav className="flex flex-col gap-3">
-            {NAV_LINKS.map((item) => (
+            {links.map((item, idx) => (
               <a
-                key={item}
-                href={`#kidolia-${item.toLowerCase()}`}
+                key={`${item.label}-${idx}`}
+                href={item.href || "#"}
                 data-fm-link=""
                 onClick={() => setMobileOpen(false)}
                 className={`font-[family-name:var(--font-inter)] text-[13px] font-medium ${
-                  item === "Home" ? "text-[#E02B2B]" : "text-[#3D2416]"
+                  idx === 0 ? "text-[#E02B2B]" : "text-[#3D2416]"
                 }`}
               >
-                {item}
+                {item.label}
               </a>
             ))}
             <a
-              href="#kidolia-visit"
+              href={actionHref}
               data-fm-cta=""
               onClick={() => setMobileOpen(false)}
               className="mt-1 inline-flex h-[40px] w-fit items-center justify-center rounded-full bg-[#E02B2B] px-5 font-[family-name:var(--font-zilla-slab)] text-[11px] font-bold uppercase tracking-[0.06em] text-white"

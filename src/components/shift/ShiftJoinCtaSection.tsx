@@ -5,13 +5,33 @@ import * as Select from "@radix-ui/react-select";
 import { SHIFT_PRICING_PLANS } from "./shiftData";
 import { ArrowRightIcon, ChevronDownIcon } from "./ShiftIcons";
 import { AnimatedWords } from "@/components/sections/AnimatedWords";
+import { useSectionData } from "@/context/SiteConfigContext";
 import styles from "./Shift.module.css";
 
+interface ShiftJoinCtaData {
+  eyebrow?: string;
+  heading?: string;
+  step1Label?: string;
+  step2Label?: string;
+  step3Label?: string;
+  submitLabel?: string;
+  successMessage?: string;
+}
+
 export function ShiftJoinCtaSection() {
+  const sec = useSectionData<ShiftJoinCtaData>();
   const [planId, setPlanId] = useState("monthly");
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  const eyebrow = sec.eyebrow ?? "Join online";
+  const heading = sec.heading ?? "Join SHIFT";
+  const step1Label = sec.step1Label ?? "1 Plan";
+  const step2Label = sec.step2Label ?? "2 Your details";
+  const step3Label = sec.step3Label ?? "3 Ready";
+  const submitLabel = sec.submitLabel ?? "Claim free first class";
+  const customSuccessMessage = sec.successMessage;
 
   const selectedPlan =
     SHIFT_PRICING_PLANS.find((p) => p.id === planId) ?? SHIFT_PRICING_PLANS[1];
@@ -28,21 +48,21 @@ export function ShiftJoinCtaSection() {
     >
       <div className={styles.shContainer}>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-          <div>
+          <div data-sk-focus="text">
             <p
               className={`${styles.shEyebrow} mb-3`}
               style={{ color: "var(--color-accent, #ffd000)" }}
             >
-              Join online
+              {eyebrow}
             </p>
             <h2
               className={`${styles.shDisplay} text-[clamp(42px,6.4cqw,92px)] font-bold leading-[0.88] tracking-[-0.035em]`}
             >
-              <AnimatedWords text="Join SHIFT" startDelay={40} stepMs={50} />
+              <AnimatedWords key={heading} text={heading} startDelay={40} stepMs={50} />
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-sk-focus="text" className="flex flex-wrap items-center gap-2">
             <span
               className={`${styles.shEyebrow} rounded-[2px] px-3.5 py-2`}
               style={{
@@ -50,7 +70,7 @@ export function ShiftJoinCtaSection() {
                 color: "var(--color-accent-contrast, #0d0f0f)",
               }}
             >
-              1 Plan
+              {step1Label}
             </span>
             <span
               className={`${styles.shEyebrow} rounded-[2px] px-3.5 py-2`}
@@ -59,7 +79,7 @@ export function ShiftJoinCtaSection() {
                 color: "var(--color-accent-contrast, #0d0f0f)",
               }}
             >
-              2 Your details
+              {step2Label}
             </span>
             <span
               style={{
@@ -73,7 +93,7 @@ export function ShiftJoinCtaSection() {
               }}
               className={`${styles.shEyebrow} rounded-[2px] border px-3.5 py-2`}
             >
-              3 Ready
+              {step3Label}
             </span>
           </div>
         </div>
@@ -87,7 +107,7 @@ export function ShiftJoinCtaSection() {
           className={`${styles.shCard} max-w-[780px] border p-7 sm:p-10`}
         >
           {submitted ? (
-            <div className="space-y-5">
+            <div data-sk-focus="text" className="space-y-5">
               <p
                 className={styles.shEyebrow}
                 style={{ color: "var(--color-accent, #ffd000)" }}
@@ -101,8 +121,14 @@ export function ShiftJoinCtaSection() {
                 className="text-[15px] leading-relaxed"
                 style={{ color: "var(--color-muted, rgba(246,246,243,0.72))" }}
               >
-                Your <strong>{selectedPlan.name}</strong> membership ({selectedPlan.price}{" "}
-                {selectedPlan.period}) is reserved. First session is free at checkout.
+                {customSuccessMessage ? (
+                  customSuccessMessage
+                ) : (
+                  <>
+                    Your <strong>{selectedPlan.name}</strong> membership ({selectedPlan.price}{" "}
+                    {selectedPlan.period}) is reserved. First session is free at checkout.
+                  </>
+                )}
               </p>
               <button
                 type="button"
@@ -205,7 +231,7 @@ export function ShiftJoinCtaSection() {
                 />
               </div>
 
-              <div className="sm:col-span-2 pt-2">
+              <div data-sk-focus="buttons" className="sm:col-span-2 pt-2">
                 <button
                   type="submit"
                   data-sk-btn="primary"
@@ -216,7 +242,7 @@ export function ShiftJoinCtaSection() {
                   }}
                   className="group inline-flex w-full items-center justify-center gap-2.5 py-4 text-[13px] font-semibold uppercase tracking-[0.06em] cursor-pointer"
                 >
-                  <span>Claim free first class</span>
+                  <span>{submitLabel}</span>
                   <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
               </div>
